@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  LIST_TEXTS,
   MARKET_LANGS,
   MARKET_TEXTS,
   fitQuestionText,
@@ -51,6 +52,28 @@ describe("market job language (rule 7)", () => {
   it("keeps English on the bare path", () => {
     expect(marketLangHref("/jobs/m/M-7", "en")).toBe("/jobs/m/M-7");
     expect(marketLangHref("/jobs/m/M-7", "ro")).toBe("/jobs/m/M-7?lang=ro");
+  });
+
+  it("keeps a search on /jobs when the language changes", () => {
+    expect(marketLangHref("/jobs?search=welder", "no")).toBe("/jobs?search=welder&lang=no");
+    expect(marketLangHref("/jobs?search=welder", "en")).toBe("/jobs?search=welder");
+  });
+
+  it("writes the /jobs list in all three languages, the English one as it was", () => {
+    const keys = Object.keys(LIST_TEXTS.en).sort();
+    for (const lang of MARKET_LANGS) expect(Object.keys(LIST_TEXTS[lang]).sort()).toEqual(keys);
+    expect(LIST_TEXTS.en.heading(12)).toBe("12 open jobs in Norway");
+    expect(LIST_TEXTS.en.heading(0)).toBe("Open jobs in Norway");
+    expect(LIST_TEXTS.en.matching(1)).toBe("1 matching job");
+    expect(LIST_TEXTS.no.heading(1)).toBe("1 ledig jobb i Norge");
+    expect(LIST_TEXTS.ro.heading(3)).toBe("3 joburi disponibile în Norvegia");
+    expect(LIST_TEXTS.ro.matching(1)).toBe("1 rezultat");
+    const dash = new RegExp(`[${String.fromCharCode(0x2013)}${String.fromCharCode(0x2014)}]`);
+    for (const lang of MARKET_LANGS) {
+      for (const value of Object.values(LIST_TEXTS[lang])) {
+        if (typeof value === "string") expect(value).not.toMatch(dash);
+      }
+    }
   });
 
   it("has every text in all three languages", () => {

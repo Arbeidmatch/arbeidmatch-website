@@ -7,6 +7,7 @@ import { filterJobSearch } from "@/lib/job-search";
 import Link from "next/link";
 import { fetchMarketJobs, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
 import { filterMarketSearch } from "@/lib/market-jobs/pure";
+import { LIST_TEXTS, marketLangHref, parseMarketLang, type MarketLang } from "@/lib/market-jobs/i18n";
 
 /**
  * Every open job, and the way into the pages that answer a narrower question.
@@ -54,7 +55,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE.url] },
 };
 
-export default async function JobsPage({ searchParams }: { searchParams: Promise<{ search?: string | string[]; location?: string | string[] }> }) {
+export default async function JobsPage({ searchParams }: { searchParams: Promise<{ search?: string | string[]; location?: string | string[]; lang?: string | string[] }> }) {
   const { jobs, totalOpen, ok } = await getBoard();
   const facets = await listFacets();
   const params = await searchParams;
@@ -68,6 +69,16 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const market = await fetchMarketJobs(await previewTokenFromCookies());
   const marketShown = filterMarketSearch(market.jobs, search, location);
   const shownCount = filtered.length + marketShown.length;
+  // EN | NO | RO (rule 7) only where market jobs are on the list: a staff preview
+  // today, everyone after Go public. Until then a visitor's /jobs is exactly the
+  // English page it was, whatever ?lang= says.
+  const withMarket = market.jobs.length > 0;
+  const lang: MarketLang = withMarket ? parseMarketLang(params.lang) : "en";
+  const t = LIST_TEXTS[lang];
+  const query = new URLSearchParams();
+  if (search) query.set("search", search);
+  if (location) query.set("location", location);
+  const listPath = query.size > 0 ? `/jobs?${query.toString()}` : "/jobs";
 
   // Only lists that have something in them. A chip leading to an empty page is
   // worse than no chip, and the facet list is computed from the live board so
@@ -85,19 +96,21 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   return (
     <>
     {searching && <div className="ams"><div className="w jl-search">
-      {search && <span>Trade: {search}. </span>}{location && <span>Location: {location}. </span>}
-      <Link href="/jobs" className="pill">Clear filters</Link>
+      {search && <span>{t.trade}: {search}. </span>}{location && <span>{t.location}: {location}. </span>}
+      <Link href={marketLangHref("/jobs", lang)} className="pill">{t.clearFilters}</Link>
     </div></div>}
     <JobsListing
       jobs={filtered}
       ok={ok}
-      heading={searching ? (ok ? `${shownCount} matching ${shownCount === 1 ? "job" : "jobs"}` : "Search results") : totalOpen + marketShown.length > 0 ? `${totalOpen + marketShown.length} open jobs in Norway` : "Open jobs in Norway"}
-      lede="Work for people with a trade. What each job runs on, and for how long, is written in the advert itself. EU or EEA citizenship (passport or national ID card) is required on every one of them, and we do not sponsor visas."
+      heading={searching ? (ok ? t.matching(shownCount) : t.searchResults) : t.heading(totalOpen + marketShown.length)}
+      lede={t.lede}
       related={related}
       total={totalOpen + market.jobs.length}
       signup
       marketJobs={marketShown}
       marketPrivateTest={market.privateTest}
+      lang={lang}
+      langSwitchPath={withMarket ? listPath : undefined}
     />
     </>
   );

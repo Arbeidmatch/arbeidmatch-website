@@ -4,9 +4,11 @@ import { Icon } from "@/components/site/Icon";
 import { JobPostingJsonLd } from "@/components/seo/JobPostingJsonLd";
 import { jobCardImage, jobUrl, rateLine, type PublicJob } from "@/lib/jobs-fetch";
 import { signupPlacement } from "@/lib/jobs-signup-placement";
+import { LIST_TEXTS, MARKET_LANG_TAG, MARKET_TEXTS, marketLangHref, type ListTexts, type MarketLang } from "@/lib/market-jobs/i18n";
 import { mergeNewestFirst } from "@/lib/market-jobs/pure";
 import type { MarketSiteCard } from "@/lib/market-jobs/types";
 import { MarketJobCard } from "./MarketJobCard";
+import { MarketLanguageSwitch } from "./MarketLanguageSwitch";
 
 /**
  * The way in for somebody whose job is not on the board yet: the closing band
@@ -14,22 +16,22 @@ import { MarketJobCard } from "./MarketJobCard";
  * as sheets over the page; the profile sheet sends the same request the
  * /candidate-register page sends.
  */
-function SignupBand() {
+function SignupBand({ t }: { t: ListTexts }) {
   return (
     <section className="sec" style={{ background: "var(--sage)" }} aria-labelledby="jobs-signup-heading">
       <div className="w close">
         <div>
           <h2 id="jobs-signup-heading" className="h3">
-            Sign up for the next job
+            {t.signupTitle}
           </h2>
-          <p>Tell us about your trade once, and we contact you when a job that fits you opens.</p>
+          <p>{t.signupLead}</p>
         </div>
         <div className="close-acts">
           <button type="button" className="btn ghost" data-sheet="register">
-            Create your profile
+            {t.createProfile}
           </button>
           <button type="button" className="btn gold" data-sheet="alerts">
-            Choose your job alerts
+            {t.chooseAlerts}
           </button>
         </div>
       </div>
@@ -42,24 +44,27 @@ function SignupBand() {
  * frame, the trade, the title, where and who employs, the pay, and the whole
  * card one link to the advert.
  */
-export function JobCard({ job }: { job: PublicJob }) {
+export function JobCard({ job, lang = "en" }: { job: PublicJob; lang?: MarketLang }) {
+  const t = LIST_TEXTS[lang];
+  // Our adverts are written in English: on a Norwegian or Romanian list their own words say so to a screen reader.
+  const own = lang === "en" ? undefined : "en";
   const href = jobUrl(job);
   const where = (job.location ?? "").trim() || (job.country ?? "").trim() || "Norway";
   const rate = rateLine(job);
   // HIS WORDS, 4 October 2026: the card never names the client, so it says what the reader can know.
-  const employs = job.engagement === "staffing" ? "Employed by ArbeidMatch" : job.engagement === "recruitment" ? "Network partner" : null;
+  const employs = job.engagement === "staffing" ? t.employedByUs : job.engagement === "recruitment" ? t.networkPartner : null;
   const dsb = job.public_requires_dsb || job.industry === "electrical";
   const body = (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="jc-ph" src={jobCardImage(job)} alt="" loading="lazy" />
       <span className="jc-b">
-        <span className="eb">{job.category || "Open position"}</span>
-        <h3>{job.title}</h3>
+        <span className="eb" lang={job.category ? own : undefined}>{job.category || t.openPosition}</span>
+        <h3 lang={own}>{job.title}</h3>
         <p>{[where, employs].filter(Boolean).join(" · ")}</p>
         <span className="jc-m">EU/EEA{dsb ? " · DSB certified" : ""}</span>
         <span className="jc-f">
-          <span>{rate ?? "Pay in the advert"}</span>
+          <span>{rate ?? t.payInAdvert}</span>
           <Icon name="arrow" />
         </span>
       </span>
@@ -98,6 +103,8 @@ export function JobsListing({
   signup = false,
   marketJobs = [],
   marketPrivateTest = false,
+  lang = "en",
+  langSwitchPath,
 }: {
   jobs: PublicJob[];
   ok: boolean;
@@ -119,18 +126,30 @@ export function JobsListing({
   marketJobs?: MarketSiteCard[];
   /** The ATS said this list is a private test: every market card says so. */
   marketPrivateTest?: boolean;
+  /** The language of the frame, the market cards and our cards' fixed labels (rule 7). Our adverts keep their own words. */
+  lang?: MarketLang;
+  /** Where the EN | NO | RO switch points, with the list's own query; no switch without it. */
+  langSwitchPath?: string;
 }) {
+  const t = LIST_TEXTS[lang];
   const entries = mergeNewestFirst(jobs, marketJobs, (job) => job.published_at ?? job.created_at);
   const placement = signup ? signupPlacement(entries.length) : null;
   const pills = (related ?? []).slice(0, FILTER_PILLS);
   const more = (related ?? []).slice(FILTER_PILLS);
   return (
-    <main className="ams page" lang="en">
+    <main className="ams page" lang={MARKET_LANG_TAG[lang]}>
       <JobPostingJsonLd jobs={jobs} />
 
       <section className="dark band">
         <div className="w">
-          <span className="eb">Open jobs</span>
+          {langSwitchPath ? (
+            <div className="mj-top">
+              <span className="eb">{MARKET_TEXTS[lang].openJobs}</span>
+              <MarketLanguageSwitch path={langSwitchPath} current={lang} />
+            </div>
+          ) : (
+            <span className="eb">{MARKET_TEXTS[lang].openJobs}</span>
+          )}
           <h1>{heading}</h1>
           <p className="lede" style={{ maxWidth: 640 }}>
             {lede}
@@ -138,13 +157,13 @@ export function JobsListing({
         </div>
       </section>
 
-      {placement === "above" ? <SignupBand /> : null}
+      {placement === "above" ? <SignupBand t={t} /> : null}
 
       <section className="sec">
         <div className="w">
-          <nav className="pills" style={{ marginTop: 0 }} aria-label="Filter jobs">
-            <Link className={`pill${current ? "" : " on"}`} href="/jobs" aria-current={current ? undefined : "page"}>
-              All{typeof total === "number" && total > 0 ? <b>{total}</b> : null}
+          <nav className="pills" style={{ marginTop: 0 }} aria-label={t.filterJobs}>
+            <Link className={`pill${current ? "" : " on"}`} href={marketLangHref("/jobs", lang)} aria-current={current ? undefined : "page"}>
+              {t.all}{typeof total === "number" && total > 0 ? <b>{total}</b> : null}
             </Link>
             {current ? (
               <Link className="pill on" href={current.href} aria-current="page">
@@ -160,26 +179,26 @@ export function JobsListing({
           {/* An empty board and an unreachable ATS look identical to a visitor,
               and they are not the same thing to whoever has to fix it. */}
           {!ok ? (
-            <p className="jl-note">The jobs could not be loaded just now. Please try again shortly.</p>
+            <p className="jl-note">{t.couldNotLoad}</p>
           ) : entries.length === 0 ? (
             <p className="jl-note">
-              Nothing open here at the moment. <Link href="/jobs">See every open job</Link>.
+              {t.nothingOpen} <Link href={marketLangHref("/jobs", lang)}>{MARKET_TEXTS[lang].seeEveryJob}</Link>.
             </p>
           ) : (
             <div className="jgrid">
               {entries.map((entry) =>
                 entry.kind === "own" ? (
-                  <JobCard key={entry.job.id} job={entry.job} />
+                  <JobCard key={entry.job.id} job={entry.job} lang={lang} />
                 ) : (
-                  <MarketJobCard key={entry.card.id} card={entry.card} privateTest={marketPrivateTest} />
+                  <MarketJobCard key={entry.card.id} card={entry.card} privateTest={marketPrivateTest} lang={lang} />
                 ),
               )}
             </div>
           )}
 
           {more.length > 0 ? (
-            <nav className="jl-more" aria-label="Other open lists">
-              <h2 className="eb">Also open</h2>
+            <nav className="jl-more" aria-label={t.otherLists}>
+              <h2 className="eb">{t.alsoOpen}</h2>
               <div className="pills">
                 {more.map((item) => (
                   <Link key={item.href} className="pill" href={item.href}>
@@ -192,7 +211,7 @@ export function JobsListing({
         </div>
       </section>
 
-      {placement === "below" ? <SignupBand /> : null}
+      {placement === "below" ? <SignupBand t={t} /> : null}
     </main>
   );
 }

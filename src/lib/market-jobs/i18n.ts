@@ -33,9 +33,9 @@ export function parseMarketLang(raw: string | string[] | null | undefined): Mark
   return "en";
 }
 
-/** The same path in another language; English is the bare path. */
+/** The same path in another language; English is the bare path. A path may already carry a query (a search on /jobs). */
 export function marketLangHref(path: string, lang: MarketLang): string {
-  return lang === "en" ? path : `${path}?lang=${lang}`;
+  return lang === "en" ? path : `${path}${path.includes("?") ? "&" : "?"}lang=${lang}`;
 }
 
 const MONTHS: Record<MarketLang, string[]> = {
@@ -686,3 +686,104 @@ export function tradeName(trade: { key: string; en: string; no: string }, lang: 
 export function capitalised(value: string): string {
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
 }
+
+/**
+ * What the /jobs list says itself, in the chosen language (ORDER 514, rule 7).
+ * Our own adverts keep the words they were written in; only the frame around
+ * them, the market cards and the fixed labels on our cards follow the switch.
+ */
+export type ListTexts = {
+  heading: (open: number) => string;
+  matching: (count: number) => string;
+  searchResults: string;
+  lede: string;
+  trade: string;
+  location: string;
+  clearFilters: string;
+  all: string;
+  filterJobs: string;
+  couldNotLoad: string;
+  nothingOpen: string;
+  alsoOpen: string;
+  otherLists: string;
+  signupTitle: string;
+  signupLead: string;
+  createProfile: string;
+  chooseAlerts: string;
+  openPosition: string;
+  payInAdvert: string;
+  employedByUs: string;
+  networkPartner: string;
+};
+
+export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
+  en: {
+    heading: (n) => (n > 0 ? `${n} open jobs in Norway` : "Open jobs in Norway"),
+    matching: (n) => `${n} matching ${n === 1 ? "job" : "jobs"}`,
+    searchResults: "Search results",
+    lede: "Work for people with a trade. What each job runs on, and for how long, is written in the advert itself. EU or EEA citizenship (passport or national ID card) is required on every one of them, and we do not sponsor visas.",
+    trade: "Trade",
+    location: "Location",
+    clearFilters: "Clear filters",
+    all: "All",
+    filterJobs: "Filter jobs",
+    couldNotLoad: "The jobs could not be loaded just now. Please try again shortly.",
+    nothingOpen: "Nothing open here at the moment.",
+    alsoOpen: "Also open",
+    otherLists: "Other open lists",
+    signupTitle: "Sign up for the next job",
+    signupLead: "Tell us about your trade once, and we contact you when a job that fits you opens.",
+    createProfile: "Create your profile",
+    chooseAlerts: "Choose your job alerts",
+    openPosition: "Open position",
+    payInAdvert: "Pay in the advert",
+    employedByUs: "Employed by ArbeidMatch",
+    networkPartner: "Network partner",
+  },
+  no: {
+    heading: (n) => (n > 0 ? `${n} ${n === 1 ? "ledig jobb" : "ledige jobber"} i Norge` : "Ledige jobber i Norge"),
+    matching: (n) => `${n} treff`,
+    searchResults: "Søkeresultater",
+    lede: "Arbeid for folk med fag. Hva hver jobb går ut på, og hvor lenge, står i selve annonsen. EU- eller EØS-statsborgerskap (pass eller nasjonalt ID-kort) kreves på alle, og vi sponser ikke visum.",
+    trade: "Fag",
+    location: "Sted",
+    clearFilters: "Fjern filtre",
+    all: "Alle",
+    filterJobs: "Filtrer jobber",
+    couldNotLoad: "Jobbene kunne ikke lastes akkurat nå. Prøv igjen om litt.",
+    nothingOpen: "Ingenting ledig her akkurat nå.",
+    alsoOpen: "Også ledige",
+    otherLists: "Andre lister med ledige jobber",
+    signupTitle: "Meld deg på neste jobb",
+    signupLead: "Fortell oss om faget ditt én gang, så kontakter vi deg når en jobb som passer deg blir ledig.",
+    createProfile: "Lag profilen din",
+    chooseAlerts: "Velg jobbvarsler",
+    openPosition: "Ledig stilling",
+    payInAdvert: "Lønn står i annonsen",
+    employedByUs: "Ansatt i ArbeidMatch",
+    networkPartner: "Nettverkspartner",
+  },
+  ro: {
+    heading: (n) => (n > 0 ? `${n} ${n === 1 ? "job disponibil" : "joburi disponibile"} în Norvegia` : "Joburi disponibile în Norvegia"),
+    matching: (n) => `${n} ${n === 1 ? "rezultat" : "rezultate"}`,
+    searchResults: "Rezultatele căutării",
+    lede: "Muncă pentru oameni cu o meserie. Ce presupune fiecare job și cât durează scrie în anunț. Cetățenia UE sau SEE (pașaport sau carte de identitate) este obligatorie la fiecare, iar noi nu sponsorizăm vize.",
+    trade: "Meserie",
+    location: "Locul",
+    clearFilters: "Șterge filtrele",
+    all: "Toate",
+    filterJobs: "Filtrează joburile",
+    couldNotLoad: "Joburile nu au putut fi încărcate acum. Încearcă din nou puțin mai târziu.",
+    nothingOpen: "Nimic disponibil aici acum.",
+    alsoOpen: "Alte liste",
+    otherLists: "Alte liste cu joburi disponibile",
+    signupTitle: "Înscrie-te pentru următorul job",
+    signupLead: "Spune-ne o dată ce meserie ai, iar noi te contactăm când se deschide un job potrivit pentru tine.",
+    createProfile: "Creează-ți profilul",
+    chooseAlerts: "Alege alertele de joburi",
+    openPosition: "Post disponibil",
+    payInAdvert: "Salariul e în anunț",
+    employedByUs: "Angajat de ArbeidMatch",
+    networkPartner: "Partener din rețea",
+  },
+};
