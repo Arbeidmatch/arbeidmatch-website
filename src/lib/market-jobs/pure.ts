@@ -1,4 +1,4 @@
-import type { MarketEventKind, MarketSiteCard, PassReason, ReportReason } from "./types";
+import type { MapPoint, MarketEventKind, MarketSiteCard, PassReason, ReportReason } from "./types";
 
 /**
  * The parts of the market jobs (ORDER 514) that decide something without
@@ -232,4 +232,41 @@ export function cleanFitAnswers(body: unknown): Record<string, boolean> {
     if (FIT_ID.test(k) && typeof v === "boolean") out[k] = v;
   }
   return out;
+}
+
+/**
+ * Where the job is (board 3): a picture of Kartverket's public topographic map
+ * around the municipality, drawn by their free map service as a plain image,
+ * so the page loads no map script and sends nothing but the picture request.
+ * The box is widened by the latitude so the map is not stretched; the job sits
+ * in the middle, where the page draws its pin.
+ */
+export const MAP_WIDTH = 800;
+export const MAP_HEIGHT = 300;
+
+export function mapImageUrl(p: MapPoint, width = MAP_WIDTH, height = MAP_HEIGHT, latSpan = 0.08): string {
+  const lonSpan = (latSpan * (width / height)) / Math.cos((p.lat * Math.PI) / 180);
+  const r = (n: number) => n.toFixed(5);
+  // WMS 1.3.0 in EPSG:4326 takes the box as latitude first.
+  const bbox = [p.lat - latSpan / 2, p.lon - lonSpan / 2, p.lat + latSpan / 2, p.lon + lonSpan / 2].map(r).join(",");
+  const q = new URLSearchParams({
+    SERVICE: "WMS",
+    VERSION: "1.3.0",
+    REQUEST: "GetMap",
+    LAYERS: "topo",
+    STYLES: "",
+    CRS: "EPSG:4326",
+    BBOX: bbox,
+    WIDTH: String(width),
+    HEIGHT: String(height),
+    FORMAT: "image/png",
+  });
+  return `https://wms.geonorge.no/skwms1/wms.topo?${q.toString()}`;
+}
+
+/** Open the map: the same point on OpenStreetMap, where it can be moved and zoomed. */
+export function openMapUrl(p: MapPoint): string {
+  const lat = p.lat.toFixed(5);
+  const lon = p.lon.toFixed(5);
+  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=12/${lat}/${lon}`;
 }

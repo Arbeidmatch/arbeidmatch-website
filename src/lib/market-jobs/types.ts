@@ -47,8 +47,12 @@ export type MarketSiteDetail = MarketSiteCard & {
   fit?: FitQuestion[];
   /** Check my pay: the trade's legal minimum, also when the advert names pay. Absent from an ATS that predates it. */
   legalMinimum?: StartingPay | null;
+  /** Where the job is: the municipality's point; null or absent draws no map. */
+  map?: MapPoint | null;
   similar: MarketSiteCard[];
 };
+
+export type MapPoint = { lat: number; lon: number };
 
 export type MarketJobsList = { jobs: MarketSiteCard[]; privateTest: boolean; staff: boolean };
 

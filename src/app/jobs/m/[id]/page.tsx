@@ -13,7 +13,7 @@ import {
 } from "@/components/jobs/MarketJobClient";
 import { Icon } from "@/components/site/Icon";
 import { fetchMarketJob, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
-import { isMarketId, marketCardView } from "@/lib/market-jobs/pure";
+import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, openMapUrl } from "@/lib/market-jobs/pure";
 import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
 
 /**
@@ -62,6 +62,35 @@ function TextWithUsual({ value }: { value: { text: string; usual: string | null 
       {value.text}
       {value.usual ? <span className="mj-usual"> {value.usual}</span> : null}
     </>
+  );
+}
+
+/** Board 3: where the job is. Only the municipality is known, so the workplace itself is left to the interview. */
+function WhereTheJobIs({ job, placeLine }: { job: MarketSiteDetail; placeLine: string }) {
+  if (!job.map) return null;
+  return (
+    <div className="card mj-where">
+      <div className="mj-where-h">
+        <h2 className="mj-h2">
+          <Icon name="pin" />
+          Where the job is
+        </h2>
+        <a href={openMapUrl(job.map)} target="_blank" rel="noopener noreferrer">
+          Open the map
+        </a>
+      </div>
+      <div className="mj-map">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a picture from the public map service, not a site asset */}
+        <img src={mapImageUrl(job.map)} width={MAP_WIDTH} height={MAP_HEIGHT} alt={`Map of ${job.place ?? placeLine}`} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+        <span className="mj-map-pin" aria-hidden="true">
+          <Icon name="pin" />
+        </span>
+      </div>
+      <p className="mj-where-t">
+        {job.place ?? placeLine}. When the advert gives only the town, the exact workplace is discussed at the interview.
+      </p>
+      <p className="mj-map-src">© Kartverket</p>
+    </div>
   );
 }
 
@@ -223,6 +252,8 @@ export default async function MarketJobPage({ params }: Props) {
                 <RecommendButton id={job.id} fit={job.fit} className="btn navy" />
               </div>
             </div>
+
+            <WhereTheJobIs job={job} placeLine={v.placeLine} />
 
             <div className="card">
               <h2 className="mj-h2">About the job</h2>

@@ -5,8 +5,10 @@ import {
   cleanPreviewToken,
   filterMarketSearch,
   isMarketId,
+  mapImageUrl,
   marketCardView,
   mergeNewestFirst,
+  openMapUrl,
   payMonth,
   safePreviewNext,
   spacedNumber,
@@ -179,5 +181,22 @@ describe("payMonth (Check my pay)", () => {
     expect(spacedNumber(44900)).toBe("44 900");
     expect(spacedNumber(900)).toBe("900");
     expect(spacedNumber(1234567)).toBe("1 234 567");
+  });
+});
+
+describe("the map of where the job is", () => {
+  it("asks Kartverket's map service for a box around the point, wider by the latitude", () => {
+    const url = new URL(mapImageUrl({ lat: 60, lon: 11 }));
+    expect(url.host).toBe("wms.geonorge.no");
+    const [s, w, n, e] = (url.searchParams.get("BBOX") ?? "").split(",").map(Number);
+    expect((s + n) / 2).toBeCloseTo(60, 4);
+    expect((w + e) / 2).toBeCloseTo(11, 4);
+    // 800x300 at 60 degrees north: the longitude span is 2 * (800/300) times the latitude span.
+    expect((e - w) / (n - s)).toBeCloseTo((2 * 800) / 300, 2);
+    expect(url.searchParams.get("CRS")).toBe("EPSG:4326");
+  });
+
+  it("opens the same point on a movable map", () => {
+    expect(openMapUrl({ lat: 59.93, lon: 11.07 })).toBe("https://www.openstreetmap.org/?mlat=59.93000&mlon=11.07000#map=12/59.93000/11.07000");
   });
 });
