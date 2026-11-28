@@ -10,6 +10,7 @@ import {
   mergeNewestFirst,
   openMapUrl,
   payMonth,
+  staffPictureUrl,
   safePreviewNext,
   spacedNumber,
   validateEventBody,
@@ -198,5 +199,15 @@ describe("the map of where the job is", () => {
 
   it("opens the same point on a movable map", () => {
     expect(openMapUrl({ lat: 59.93, lon: 11.07 })).toBe("https://www.openstreetmap.org/?mlat=59.93000&mlon=11.07000#map=12/59.93000/11.07000");
+  });
+});
+
+describe("staffPictureUrl (rule 16)", () => {
+  it("opens the job's own picture editor in RecOS", () => {
+    expect(staffPictureUrl("https://ats.arbeidmatch.no/", "3f2a-1")).toBe("https://ats.arbeidmatch.no/jobs/3f2a-1?edit=image");
+  });
+
+  it("keeps an odd id inside the path", () => {
+    expect(staffPictureUrl("https://ats.arbeidmatch.no", "a/b?c")).toBe("https://ats.arbeidmatch.no/jobs/a%2Fb%3Fc?edit=image");
   });
 });

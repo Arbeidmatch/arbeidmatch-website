@@ -109,6 +109,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       signup
       marketJobs={marketShown}
       marketPrivateTest={market.privateTest}
+      staffPictures={market.staff}
       lang={lang}
       langSwitchPath={withMarket ? listPath : undefined}
     />

@@ -37,6 +37,15 @@ export function marketSignInPath(id: string): string {
 }
 
 /**
+ * Rule 16: where a signed-in member of staff changes one of our job's pictures,
+ * the job's own picture editor in RecOS with its current picture selected.
+ * RecOS checks the edit right there; this only says where to go.
+ */
+export function staffPictureUrl(atsBase: string, jobId: string): string {
+  return `${atsBase.replace(/\/+$/, "")}/jobs/${encodeURIComponent(jobId)}?edit=image`;
+}
+
+/**
  * Where the preview route may send the browser on: the list or one market
  * job, nothing else. Anything else (another path, another host, a protocol
  * relative address) falls back to the list, so the route can never be used to

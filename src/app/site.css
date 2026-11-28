@@ -615,6 +615,11 @@
 .ams .mj-badge.navy{background:var(--navy);color:var(--white)}
 .ams .dark .mj-badge.navy{background:var(--white);color:var(--navy)}
 .ams .mj-test{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:var(--gold);color:var(--navy);font-size:14px;font-weight:700;margin:0 0 10px}
+/* ORDER 514 rule 16: Change picture (staff) on our own cards, beside the card link and over its photo. */
+.ams .jc-staff{position:relative;display:flex}
+.ams a.jc-pic{position:absolute;left:14px;top:14px;margin:0;gap:6px;min-height:44px;height:auto;text-decoration:none;z-index:1}
+.ams a.jc-pic svg.i{width:14px;height:14px;stroke-width:2.2}
+.ams a.jc-pic:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 .ams.mjpage .eb{font-size:13px}
 .ams .mj-place{color:var(--dim);font-size:17px}
 /* ORDER 514 rule 7: EN | NO | RO on a market job page, the globe and the active code only; the list opens below it. */

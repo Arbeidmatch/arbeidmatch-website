@@ -185,6 +185,8 @@ type Texts = {
   notFound: string;
   openJobs: string;
   privateTest: string;
+  changePicture: string;
+  staffOnly: string;
   closed: string;
   seeEveryJob: string;
   whatYouGet: string;
@@ -299,6 +301,8 @@ const EN: Texts = {
   notFound: "Job not found",
   openJobs: "Open jobs",
   privateTest: "Private test",
+  changePicture: "Change picture (staff)",
+  staffOnly: "Seen only by ArbeidMatch staff who are signed in",
   closed: "This job is closed",
   seeEveryJob: "See every open job",
   whatYouGet: "What you get",
@@ -420,6 +424,8 @@ const NO: Texts = {
   notFound: "Fant ikke jobben",
   openJobs: "Ledige jobber",
   privateTest: "Privat test",
+  changePicture: "Bytt bilde (ansatte)",
+  staffOnly: "Vises bare for innloggede ansatte i ArbeidMatch",
   closed: "Denne jobben er avsluttet",
   seeEveryJob: "Se alle ledige jobber",
   whatYouGet: "Dette får du",
@@ -541,6 +547,8 @@ const RO: Texts = {
   notFound: "Jobul nu a fost găsit",
   openJobs: "Joburi disponibile",
   privateTest: "Test privat",
+  changePicture: "Schimbă poza (staff)",
+  staffOnly: "Văzut doar de oamenii ArbeidMatch care sunt logați",
   closed: "Acest job s-a închis",
   seeEveryJob: "Vezi toate joburile disponibile",
   whatYouGet: "Ce primești",

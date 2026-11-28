@@ -2,10 +2,10 @@ import Link from "next/link";
 
 import { Icon } from "@/components/site/Icon";
 import { JobPostingJsonLd } from "@/components/seo/JobPostingJsonLd";
-import { jobCardImage, jobUrl, rateLine, type PublicJob } from "@/lib/jobs-fetch";
+import { atsBaseUrl, jobCardImage, jobUrl, rateLine, type PublicJob } from "@/lib/jobs-fetch";
 import { signupPlacement } from "@/lib/jobs-signup-placement";
 import { LIST_TEXTS, MARKET_LANG_TAG, MARKET_TEXTS, marketLangHref, type ListTexts, type MarketLang } from "@/lib/market-jobs/i18n";
-import { mergeNewestFirst } from "@/lib/market-jobs/pure";
+import { mergeNewestFirst, staffPictureUrl } from "@/lib/market-jobs/pure";
 import type { MarketSiteCard } from "@/lib/market-jobs/types";
 import { MarketJobCard } from "./MarketJobCard";
 import { MarketLanguageSwitch } from "./MarketLanguageSwitch";
@@ -42,9 +42,11 @@ function SignupBand({ t }: { t: ListTexts }) {
 /**
  * One job card of the approved mockup: the advert's own photo filling the
  * frame, the trade, the title, where and who employs, the pay, and the whole
- * card one link to the advert.
+ * card one link to the advert. A signed-in member of staff also gets "Change
+ * picture (staff)" on the photo (rule 16), straight to the job's picture editor
+ * in RecOS; it sits beside the card's link, never inside it.
  */
-export function JobCard({ job, lang = "en" }: { job: PublicJob; lang?: MarketLang }) {
+export function JobCard({ job, lang = "en", staffPicture = false }: { job: PublicJob; lang?: MarketLang; staffPicture?: boolean }) {
   const t = LIST_TEXTS[lang];
   // Our adverts are written in English: on a Norwegian or Romanian list their own words say so to a screen reader.
   const own = lang === "en" ? undefined : "en";
@@ -70,12 +72,22 @@ export function JobCard({ job, lang = "en" }: { job: PublicJob; lang?: MarketLan
       </span>
     </>
   );
-  return href ? (
+  const card = href ? (
     <a className="jc" href={href}>
       {body}
     </a>
   ) : (
     <div className="jc">{body}</div>
+  );
+  if (!staffPicture) return card;
+  return (
+    <div className="jc-staff">
+      {card}
+      <a className="mj-test jc-pic" href={staffPictureUrl(atsBaseUrl(), job.id)} title={MARKET_TEXTS[lang].staffOnly}>
+        <Icon name="edit" />
+        {MARKET_TEXTS[lang].changePicture}
+      </a>
+    </div>
   );
 }
 
@@ -103,6 +115,7 @@ export function JobsListing({
   signup = false,
   marketJobs = [],
   marketPrivateTest = false,
+  staffPictures = false,
   lang = "en",
   langSwitchPath,
 }: {
@@ -126,6 +139,8 @@ export function JobsListing({
   marketJobs?: MarketSiteCard[];
   /** The ATS said this list is a private test: every market card says so. */
   marketPrivateTest?: boolean;
+  /** A signed-in member of staff is looking: our cards offer Change picture (rule 16). */
+  staffPictures?: boolean;
   /** The language of the frame, the market cards and our cards' fixed labels (rule 7). Our adverts keep their own words. */
   lang?: MarketLang;
   /** Where the EN | NO | RO switch points, with the list's own query; no switch without it. */
@@ -188,7 +203,7 @@ export function JobsListing({
             <div className="jgrid">
               {entries.map((entry) =>
                 entry.kind === "own" ? (
-                  <JobCard key={entry.job.id} job={entry.job} lang={lang} />
+                  <JobCard key={entry.job.id} job={entry.job} lang={lang} staffPicture={staffPictures} />
                 ) : (
                   <MarketJobCard key={entry.card.id} card={entry.card} privateTest={marketPrivateTest} lang={lang} />
                 ),
