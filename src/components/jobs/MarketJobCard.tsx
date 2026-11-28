@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Icon } from "@/components/site/Icon";
+import { MARKET_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
 import { marketCardView } from "@/lib/market-jobs/pure";
 import type { MarketSiteCard } from "@/lib/market-jobs/types";
 
@@ -10,15 +11,20 @@ import type { MarketSiteCard } from "@/lib/market-jobs/types";
  * the trade and its Norwegian name, so the card never reads as if ArbeidMatch
  * were the employer. The employer is "local employer" and nothing more.
  */
-export function MarketJobCard({ card, privateTest = false }: { card: MarketSiteCard; privateTest?: boolean }) {
-  const v = marketCardView(card, privateTest);
+export function MarketJobCard({ card, privateTest = false, lang = "en" }: { card: MarketSiteCard; privateTest?: boolean; lang?: MarketLang }) {
+  const t = MARKET_TEXTS[lang];
+  const v = marketCardView(card, privateTest, lang);
   return (
     <Link className="jc mjc" href={v.href}>
       <span className="mjc-h">
-        {v.privateTest ? <span className="mj-test">Private test</span> : null}
+        {v.privateTest ? <span className="mj-test">{t.privateTest}</span> : null}
         <Icon name="wrench" />
         <span className="mjc-t">{v.tradeEn}</span>
-        {v.tradeNo ? <span className="mjc-no" lang="nb">Norwegian: {v.tradeNo}</span> : null}
+        {v.tradeNo ? (
+          <span className="mjc-no">
+            {t.norwegianLabel} <span lang="nb">{v.tradeNo}</span>
+          </span>
+        ) : null}
       </span>
       <span className="jc-b">
         <span className="mjc-top">
@@ -33,7 +39,10 @@ export function MarketJobCard({ card, privateTest = false }: { card: MarketSiteC
             {v.perks.join(", ")}
           </span>
         ) : null}
-        <span className="jc-m">EU/EEA{v.applyBy ? `, apply by ${v.applyBy}` : ""}</span>
+        <span className="jc-m">
+          {t.euEea}
+          {v.applyBy ? `, ${t.applyByShort(v.applyBy)}` : ""}
+        </span>
         <span className="jc-f">
           <span>{v.pay ?? ""}</span>
           <Icon name="arrow" />

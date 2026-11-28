@@ -4,9 +4,9 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { CreateProfile } from "@/components/candidate-login/CandidateLoginScreen";
 import { Icon } from "@/components/site/Icon";
+import { MARKET_TEXTS, fitQuestionText, floorSourceText, marketLangHref, type MarketLang } from "@/lib/market-jobs/i18n";
 import { marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayWeek } from "@/lib/market-jobs/pure";
 import type { FitAnswer, FitQuestion, StartingPay } from "@/lib/market-jobs/types";
-import { workingDays } from "@/lib/numbers";
 
 /**
  * How soon a report is checked, as the approved board promises it. The RecOS
@@ -101,26 +101,38 @@ function rateText(rate: number): string {
  * visitor picks. Shown only when RecOS sends the trade's rate; the rate is the
  * one the owner keeps in Settings, and nothing else is estimated.
  */
-export function CheckMyPayButton({ id, title, place, minimum, fit = [] }: { id: string; title: string; place: string | null; minimum: StartingPay; fit?: FitQuestion[] }) {
+export function CheckMyPayButton({
+  id,
+  title,
+  place,
+  minimum,
+  fit = [],
+  lang = "en",
+}: {
+  id: string;
+  title: string;
+  place: string | null;
+  minimum: StartingPay;
+  fit?: FitQuestion[];
+  lang?: MarketLang;
+}) {
+  const t = MARKET_TEXTS[lang];
   const [open, setOpen] = useState(false);
   const [week, setWeek] = useState<PayWeek>(37.5);
   const rate = Number(minimum.rate);
   if (!Number.isFinite(rate) || rate <= 0) return null;
   const pay = payMonth(rate, week);
-  const note =
-    week === "rotation"
-      ? "Rotation such as 2 weeks on, 2 weeks off works through a collective agreement or an approval from Arbeidstilsynet. Over the period it averages full time, so the monthly pay matches full time."
-      : pay.overtime > 0
-        ? `Includes ${pay.overtime} h overtime a week at the legal 40 % extra.`
-        : `${pay.hours} hours a week.`;
+  const note = week === "rotation" ? t.rotationNote : pay.overtime > 0 ? t.overtimeNote(pay.overtime) : t.hoursNote(pay.hours);
   return (
     <>
       <button type="button" className="btn navy" onClick={() => setOpen(true)}>
-        Check my pay
+        {t.checkMyPay}
       </button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="What this role pays you">
-        <p className="mj-pay-lead">{[title, place].filter(Boolean).join(", ")}. Choose your hours.</p>
-        <div className="mj-weeks" role="group" aria-label="Hours a week">
+      <Dialog open={open} onClose={() => setOpen(false)} title={t.payTitle}>
+        <p className="mj-pay-lead">
+          {[title, place].filter(Boolean).join(", ")}. {t.chooseHours}
+        </p>
+        <div className="mj-weeks" role="group" aria-label={t.hoursAWeek}>
           {PAY_WEEKS.map((option) => (
             <button
               key={option.label}
@@ -129,39 +141,37 @@ export function CheckMyPayButton({ id, title, place, minimum, fit = [] }: { id: 
               aria-pressed={week === option.key}
               onClick={() => setWeek(option.key)}
             >
-              {option.label}
+              {t.weekLabel(option.key)}
             </button>
           ))}
         </div>
         <div className="mj-paybox" aria-live="polite">
           <div>
-            <div className="mj-paycap">Legal minimum for you</div>
-            <b className="mj-paynum">{rateText(rate)} NOK/hour</b>
+            <div className="mj-paycap">{t.legalMinimumForYou}</div>
+            <b className="mj-paynum">{t.perHour(rateText(rate))}</b>
           </div>
           <div>
-            <div className="mj-paycap">Per month, before tax</div>
-            <b className="mj-paynum">about {spacedNumber(pay.month)} NOK</b>
+            <div className="mj-paycap">{t.perMonth}</div>
+            <b className="mj-paynum">{t.aboutNok(spacedNumber(pay.month))}</b>
           </div>
           <p className="mj-paywide">
-            <b>Working time in Norway:</b> up to 40 hours a week, often 37.5 by agreement. With a written agreement, days of up to 10 hours; with a
-            collective agreement, up to 12.5 hours. Overtime up to 10 hours a week, paid at least 40 % extra. Source:{" "}
+            <b>{t.workingTimeLabel}</b> {t.workingTime} {t.source}{" "}
             <a href={WORKING_TIME_URL} target="_blank" rel="noopener noreferrer">
-              Arbeidstilsynet, working time
+              {t.workingTimeLink}
             </a>
             .
           </p>
           <p className="mj-paywide mj-paynote">
-            {note} Holiday pay of at least 10.2 % comes on top. {minimum.source.text}. The employer agrees the exact pay with you, at this level or
-            higher.
+            {note} {t.holidayPay} {floorSourceText(minimum.source.text, lang)}. {t.employerAgrees}
           </p>
         </div>
         <div className="mj-dlg-a mj-pay-a">
           <a className="mj-paylink" href={minimum.source.url} target="_blank" rel="noopener noreferrer">
-            See the rates
+            {t.seeRates}
           </a>
-          <RecommendButton id={id} fit={fit} />
+          <RecommendButton id={id} fit={fit} lang={lang} />
           <button type="button" className="btn navy" onClick={() => setOpen(false)}>
-            Close
+            {t.close}
           </button>
         </div>
       </Dialog>
@@ -170,25 +180,20 @@ export function CheckMyPayButton({ id, title, place, minimum, fit = [] }: { id: 
 }
 
 /** Check source: the only place the source of the advert is named. */
-export function CheckSourceButton({ id, url }: { id: string; url: string }) {
+export function CheckSourceButton({ id, url, lang = "en" }: { id: string; url: string; lang?: MarketLang }) {
+  const t = MARKET_TEXTS[lang];
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="btn ghost" onClick={() => setOpen(true)}>
-        Check source
+        {t.checkSource}
       </button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Check source">
-        <p>
-          The advert opens on arbeidsplassen.nav.no, where the employer posted it. We checked the employer in the Norwegian business register before
-          the job appeared here.
-        </p>
-        <p>
-          Applying directly: your application goes straight to the employer, and the process is between you and them. ArbeidMatch follows up only
-          the candidates it recommends. To be recommended, press Back and choose Register free.
-        </p>
+      <Dialog open={open} onClose={() => setOpen(false)} title={t.checkSource}>
+        <p>{t.sourceOpens}</p>
+        <p>{t.sourceDirect}</p>
         <div className="mj-dlg-a">
           <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
-            Back
+            {t.back}
           </button>
           <button
             type="button"
@@ -199,7 +204,7 @@ export function CheckSourceButton({ id, url }: { id: string; url: string }) {
               setOpen(false);
             }}
           >
-            Continue
+            {t.continue}
           </button>
         </div>
       </Dialog>
@@ -213,11 +218,12 @@ export function CheckSourceButton({ id, url }: { id: string; url: string }) {
  * confirms the e-mail, the onboarding follows, and RecOS saves the request for
  * this job with the profile (rule 20), so nobody leaves the page to register.
  */
-function RegisterHere({ id }: { id: string }) {
+function RegisterHere({ id, lang }: { id: string; lang: MarketLang }) {
   return (
     <>
-      <p className="mj-reg-lead">Register free with your e-mail. We send you a link to confirm it and finish your profile; this job is saved with it.</p>
-      <CreateProfile lang="en" params={new URLSearchParams({ job: id })} onSignIn={() => window.location.assign(marketSignInPath(id))} embedded />
+      <p className="mj-reg-lead">{MARKET_TEXTS[lang].registerLead}</p>
+      {/* The one entry gate speaks English and Norwegian; a Romanian page opens it in English. */}
+      <CreateProfile lang={lang === "no" ? "no" : "en"} params={new URLSearchParams({ job: id })} onSignIn={() => window.location.assign(marketSignInPath(id))} embedded />
     </>
   );
 }
@@ -231,7 +237,8 @@ type FitState = "idle" | "busy" | "failed" | FitAnswer;
  * spot, register and add it; anything else, Jobs that fit me and no
  * recommendation for this job.
  */
-function FitDialog({ id, questions, open, onClose }: { id: string; questions: FitQuestion[]; open: boolean; onClose: () => void }) {
+function FitDialog({ id, questions, open, onClose, lang }: { id: string; questions: FitQuestion[]; open: boolean; onClose: () => void; lang: MarketLang }) {
+  const t = MARKET_TEXTS[lang];
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const [state, setState] = useState<FitState>("idle");
   const [registering, setRegistering] = useState(false);
@@ -266,26 +273,26 @@ function FitDialog({ id, questions, open, onClose }: { id: string; questions: Fi
   const total = questions.length;
   const result =
     state === "failed"
-      ? "We could not check right now. Try again in a moment."
+      ? t.fitFailed
       : state === "busy"
-        ? "Checking..."
+        ? t.checking
         : left > 0
-          ? `Answer the ${left} question${left === 1 ? "" : "s"} left to see your result.`
+          ? t.answerLeft(left)
           : verdict?.state === "fits"
-            ? `You meet all ${total} requirements. Press Recommend me.`
+            ? t.fitsAll(total)
             : verdict?.state === "add"
-              ? `You meet ${verdict.met} of ${total}. What is missing can be added to your profile: register free, add it, and we check again.`
+              ? t.fitsAdd(verdict.met, total)
               : verdict
-                ? `You meet ${verdict.met} of ${total}. We recommend candidates who meet all the requirements of this job. See the jobs that fit what you have.`
+                ? t.fitsOther(verdict.met, total)
                 : "";
 
   if (registering) {
     return (
-      <Dialog open={open} onClose={onClose} title="Register free">
-        <RegisterHere id={id} />
+      <Dialog open={open} onClose={onClose} title={t.registerFree}>
+        <RegisterHere id={id} lang={lang} />
         <div className="mj-dlg-a">
           <button type="button" className="btn ghost" onClick={() => setRegistering(false)}>
-            Back
+            {t.back}
           </button>
         </div>
       </Dialog>
@@ -293,17 +300,17 @@ function FitDialog({ id, questions, open, onClose }: { id: string; questions: Fi
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title="Check if I fit">
+    <Dialog open={open} onClose={onClose} title={t.checkIfIFit}>
       <ol className="mj-fit">
         {questions.map((q) => (
           <li key={q.id}>
-            <p>{q.text}</p>
-            <div className="mj-fit-a" role="group" aria-label={q.text}>
+            <p>{fitQuestionText(q.text, lang)}</p>
+            <div className="mj-fit-a" role="group" aria-label={fitQuestionText(q.text, lang)}>
               <button type="button" className={`btn ${answers[q.id] === true ? "navy" : "ghost"}`} aria-pressed={answers[q.id] === true} onClick={() => answer(q.id, true)}>
-                Yes
+                {t.yes}
               </button>
               <button type="button" className={`btn ${answers[q.id] === false ? "navy" : "ghost"}`} aria-pressed={answers[q.id] === false} onClick={() => answer(q.id, false)}>
-                No
+                {t.no}
               </button>
             </div>
           </li>
@@ -316,7 +323,7 @@ function FitDialog({ id, questions, open, onClose }: { id: string; questions: Fi
         <ul className="mj-fit-jobs">
           {state.jobsThatFit.map((j) => (
             <li key={j.id}>
-              <a href={marketJobPath(j.id)}>
+              <a href={marketLangHref(marketJobPath(j.id), lang)}>
                 {j.title}
                 {j.place ? `, ${j.place}` : ""}
               </a>
@@ -326,7 +333,7 @@ function FitDialog({ id, questions, open, onClose }: { id: string; questions: Fi
       ) : null}
       <div className="mj-dlg-a">
         <button type="button" className="btn ghost" onClick={onClose}>
-          Close
+          {t.close}
         </button>
         {verdict?.state === "fits" ? (
           <button
@@ -337,15 +344,15 @@ function FitDialog({ id, questions, open, onClose }: { id: string; questions: Fi
               setRegistering(true);
             }}
           >
-            Recommend me
+            {t.recommendMe}
           </button>
         ) : verdict?.state === "add" ? (
           <button type="button" className="btn gold" onClick={() => setRegistering(true)}>
-            Register free
+            {t.registerFree}
           </button>
         ) : verdict?.state === "jobs_that_fit" ? (
-          <a className="btn navy" href="/jobs">
-            Jobs that fit me
+          <a className="btn navy" href={marketLangHref("/jobs", lang)}>
+            {t.jobsThatFitMe}
           </a>
         ) : null}
       </div>
@@ -354,7 +361,21 @@ function FitDialog({ id, questions, open, onClose }: { id: string; questions: Fi
 }
 
 /** Recommend me opens Check if I fit first (rule 13); a job without stated requirements opens the registration in the same window. */
-export function RecommendButton({ id, fit = [], className = "btn gold", label = "Recommend me" }: { id: string; fit?: FitQuestion[]; className?: string; label?: string }) {
+export function RecommendButton({
+  id,
+  fit = [],
+  className = "btn gold",
+  label,
+  lang = "en",
+}: {
+  id: string;
+  fit?: FitQuestion[];
+  className?: string;
+  label?: string;
+  lang?: MarketLang;
+}) {
+  const t = MARKET_TEXTS[lang];
+  const text = label ?? t.recommendMe;
   const [open, setOpen] = useState(false);
   if (!fit.length) {
     return (
@@ -367,11 +388,11 @@ export function RecommendButton({ id, fit = [], className = "btn gold", label = 
             setOpen(true);
           }}
         >
-          {label}
+          {text}
         </button>
         {open ? (
-          <Dialog open={open} onClose={() => setOpen(false)} title="Register free">
-            <RegisterHere id={id} />
+          <Dialog open={open} onClose={() => setOpen(false)} title={t.registerFree}>
+            <RegisterHere id={id} lang={lang} />
           </Dialog>
         ) : null}
       </>
@@ -380,9 +401,9 @@ export function RecommendButton({ id, fit = [], className = "btn gold", label = 
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
-        {label}
+        {text}
       </button>
-      {open ? <FitDialog id={id} questions={fit} open={open} onClose={() => setOpen(false)} /> : null}
+      {open ? <FitDialog id={id} questions={fit} open={open} onClose={() => setOpen(false)} lang={lang} /> : null}
     </>
   );
 }
@@ -394,6 +415,7 @@ function ReasonForm({
   noteRequiredFor,
   onCancel,
   onSend,
+  lang,
 }: {
   reasons: Array<{ key: string; label: string }>;
   name: string;
@@ -401,7 +423,9 @@ function ReasonForm({
   noteRequiredFor: string;
   onCancel: () => void;
   onSend: (reason: string, note: string) => Promise<void>;
+  lang: MarketLang;
 }) {
+  const t = MARKET_TEXTS[lang];
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -419,7 +443,7 @@ function ReasonForm({
       }}
     >
       <fieldset className="mj-reasons">
-        <legend className="sr-only">Reason</legend>
+        <legend className="sr-only">{t.reason}</legend>
         {reasons.map((r) => (
           <label key={r.key} className="mj-reason">
             <input type="radio" name={name} value={r.key} checked={reason === r.key} onChange={() => setReason(r.key)} required />
@@ -433,10 +457,10 @@ function ReasonForm({
       <textarea id={noteId} className="mj-ta" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} required={needsNote} />
       <div className="mj-dlg-a">
         <button type="button" className="btn ghost" onClick={onCancel}>
-          Cancel
+          {t.cancel}
         </button>
         <button type="submit" className="btn navy" disabled={!valid || busy} aria-disabled={!valid || busy}>
-          Send
+          {t.send}
         </button>
       </div>
     </form>
@@ -444,7 +468,8 @@ function ReasonForm({
 }
 
 /** Report this advert, at the foot of the page. */
-export function ReportAdvert({ id }: { id: string }) {
+export function ReportAdvert({ id, lang = "en" }: { id: string; lang?: MarketLang }) {
+  const t = MARKET_TEXTS[lang];
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -452,7 +477,7 @@ export function ReportAdvert({ id }: { id: string }) {
     <>
       <button type="button" className="mj-report" onClick={() => setOpen(true)}>
         <Icon name="flag" />
-        Report this advert
+        {t.report}
       </button>
       <Dialog
         open={open}
@@ -461,26 +486,31 @@ export function ReportAdvert({ id }: { id: string }) {
           setDone(false);
           setFailed(false);
         }}
-        title="Report this advert"
+        title={t.report}
       >
         {done ? (
           <>
-            <p role="status">Thank you. We check it within {workingDays(REPORT_CHECK_DAYS, "en")}.</p>
+            <p role="status">{t.reportThanks(t.workingDays(REPORT_CHECK_DAYS))}</p>
             <div className="mj-dlg-a">
               <button type="button" className="btn navy" onClick={() => setOpen(false)}>
-                Close
+                {t.close}
               </button>
             </div>
           </>
         ) : (
           <>
-            <p>Choose a reason. It goes to our team.</p>
-            {failed ? <p role="alert" className="mj-err">The report could not be sent just now. Please try again.</p> : null}
+            <p>{t.reportLead}</p>
+            {failed ? (
+              <p role="alert" className="mj-err">
+                {t.reportFailed}
+              </p>
+            ) : null}
             <ReasonForm
-              reasons={REPORT_REASONS}
+              lang={lang}
+              reasons={REPORT_REASONS.map((r) => ({ key: r.key, label: t.reportReasons[r.key] }))}
               name="report-reason"
               noteRequiredFor="other"
-              noteLabel={(needed) => (needed ? "What is wrong (required)" : "Anything else (optional)")}
+              noteLabel={t.noteWrong}
               onCancel={() => setOpen(false)}
               onSend={async (reason, note) => {
                 const ok = await postEvent(id, { kind: "report", reason, ...(note ? { note } : {}) });
@@ -495,9 +525,10 @@ export function ReportAdvert({ id }: { id: string }) {
   );
 }
 
-function ShareLinks({ id, title, onShare }: { id: string; title: string; onShare: () => void }) {
+function ShareLinks({ id, title, onShare, lang }: { id: string; title: string; onShare: () => void; lang: MarketLang }) {
+  const t = MARKET_TEXTS[lang];
   const [copied, setCopied] = useState(false);
-  const url = `${SITE}${marketJobPath(id)}`;
+  const url = `${SITE}${marketLangHref(marketJobPath(id), lang)}`;
   const text = `${title}: ${url}`;
   return (
     <div className="mj-share">
@@ -514,7 +545,7 @@ function ShareLinks({ id, title, onShare }: { id: string; title: string; onShare
           onShare();
         }}
       >
-        {copied ? "Link copied" : "Copy link"}
+        {copied ? t.linkCopied : t.copyLink}
       </button>
       <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={onShare}>
         WhatsApp
@@ -523,10 +554,10 @@ function ShareLinks({ id, title, onShare }: { id: string; title: string; onShare
         Messenger
       </a>
       <a className="btn ghost" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`} onClick={onShare}>
-        E-mail
+        {t.email}
       </a>
       <span className="sr-only" role="status">
-        {copied ? "Link copied" : ""}
+        {copied ? t.linkCopied : ""}
       </span>
     </div>
   );
@@ -536,7 +567,8 @@ function ShareLinks({ id, title, onShare }: { id: string; title: string; onShare
  * Keep, Interested, Pass and Send, with Hide and Actions. Open on a computer,
  * hidden on a phone until Actions is pressed (CSS decides until the visitor does).
  */
-export function MarketActionRail({ id, title }: { id: string; title: string }) {
+export function MarketActionRail({ id, title, lang = "en" }: { id: string; title: string; lang?: MarketLang }) {
+  const t = MARKET_TEXTS[lang];
   const [open, setOpen] = useState<boolean | null>(null);
   const [kept, setKept] = useState(false);
   const [interested, setInterested] = useState(false);
@@ -557,7 +589,7 @@ export function MarketActionRail({ id, title }: { id: string; title: string }) {
           }}
         >
           <Icon name="badge" />
-          {kept ? "Kept" : "Keep"}
+          {kept ? t.kept : t.keep}
         </button>
         <button
           type="button"
@@ -569,15 +601,15 @@ export function MarketActionRail({ id, title }: { id: string; title: string }) {
           }}
         >
           <Icon name="check" />
-          Interested
+          {t.interested}
         </button>
         <button type="button" className="mj-act" aria-pressed={passed} onClick={() => setDialog("pass")}>
           <Icon name="x" />
-          {passed ? "Passed" : "Pass"}
+          {passed ? t.passed : t.pass}
         </button>
         <button type="button" className="mj-act" onClick={() => setDialog("send")}>
           <Icon name="arrow" />
-          Send
+          {t.send}
         </button>
       </div>
       <button
@@ -590,17 +622,18 @@ export function MarketActionRail({ id, title }: { id: string; title: string }) {
           setOpen(!shownNow);
         }}
       >
-        <span className="mj-hide">Hide</span>
-        <span className="mj-show">Actions</span>
+        <span className="mj-hide">{t.hide}</span>
+        <span className="mj-show">{t.actions}</span>
       </button>
 
-      <Dialog open={dialog === "pass"} onClose={() => setDialog(null)} title="Why pass?">
-        <p>Choose a reason. It goes to our team and helps us show better jobs.</p>
+      <Dialog open={dialog === "pass"} onClose={() => setDialog(null)} title={t.whyPass}>
+        <p>{t.passLead}</p>
         <ReasonForm
-          reasons={PASS_REASONS}
+          lang={lang}
+          reasons={PASS_REASONS.map((r) => ({ key: r.key, label: t.passReasons[r.key] }))}
           name="pass-reason"
           noteRequiredFor="other"
-          noteLabel={(needed) => (needed ? "Tell us why (required)" : "Anything else (optional)")}
+          noteLabel={t.noteWhy}
           onCancel={() => setDialog(null)}
           onSend={async (reason, note) => {
             await postEvent(id, { kind: "pass", reason, ...(note ? { note } : {}) });
@@ -610,9 +643,10 @@ export function MarketActionRail({ id, title }: { id: string; title: string }) {
         />
       </Dialog>
 
-      <Dialog open={dialog === "send"} onClose={() => setDialog(null)} title="Send to a friend">
-        <p>Know someone with this trade? Send them the job.</p>
+      <Dialog open={dialog === "send"} onClose={() => setDialog(null)} title={t.sendTitle}>
+        <p>{t.sendLead}</p>
         <ShareLinks
+          lang={lang}
           id={id}
           title={title}
           onShare={() => {
@@ -623,7 +657,7 @@ export function MarketActionRail({ id, title }: { id: string; title: string }) {
         />
         <div className="mj-dlg-a">
           <button type="button" className="btn ghost" onClick={() => setDialog(null)}>
-            Close
+            {t.close}
           </button>
         </div>
       </Dialog>

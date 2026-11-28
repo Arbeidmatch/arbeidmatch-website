@@ -24,7 +24,7 @@ describe("register in the same window on a market job", () => {
 
   it("draws the one entry gate inside the window with the job as the source", () => {
     expect(client).toContain('import { CreateProfile } from "@/components/candidate-login/CandidateLoginScreen"');
-    expect(client).toMatch(/<CreateProfile lang="en" params=\{new URLSearchParams\(\{ job: id \}\)\}[^\n]*embedded \/>/);
+    expect(client).toMatch(/<CreateProfile lang=\{lang === "no" \? "no" : "en"\} params=\{new URLSearchParams\(\{ job: id \}\)\}[^\n]*embedded \/>/);
     expect(gateSourceFrom(new URLSearchParams({ job: "M-12" }))).toBe("job:M-12");
   });
 

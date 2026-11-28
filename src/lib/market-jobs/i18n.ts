@@ -1,0 +1,688 @@
+import type { PassReason, ReportReason } from "./types";
+
+/**
+ * The language a market job page is read in (ORDER 514, rule 7): EN, NO or RO
+ * from the switch at the top, and only the chosen one is shown.
+ *
+ * ?lang=no or ?lang=ro, a plain link and no script, so the page renders in the
+ * chosen language on the server and opens at the top like any other page (rule
+ * 12). No query means English, the language the approved boards are drawn in.
+ *
+ * What the page says itself is written here in all three. What the advert says
+ * (its tasks, requirements, what the job gives) stays in the advert's own words;
+ * the few fixed phrases RecOS adds for a missing fact are translated by
+ * `fixedPhrase`. Rule 17: "trade certificate" in English, "certificat de
+ * calificare" in Romanian, "fagbrev" only in Norwegian.
+ */
+
+export type MarketLang = "en" | "no" | "ro";
+
+export const MARKET_LANGS: readonly MarketLang[] = ["en", "no", "ro"];
+
+/** The switch shows the codes, as drawn on the boards; the full name is the accessible label. */
+export const MARKET_LANG_CODE: Record<MarketLang, string> = { en: "EN", no: "NO", ro: "RO" };
+export const MARKET_LANG_NAME: Record<MarketLang, string> = { en: "English", no: "Norsk", ro: "Română" };
+
+/** The value of the page's lang attribute. */
+export const MARKET_LANG_TAG: Record<MarketLang, string> = { en: "en", no: "nb", ro: "ro" };
+
+export function parseMarketLang(raw: string | string[] | null | undefined): MarketLang {
+  const value = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
+  if (value === "no" || value === "nb" || value === "nn") return "no";
+  if (value === "ro") return "ro";
+  return "en";
+}
+
+/** The same path in another language; English is the bare path. */
+export function marketLangHref(path: string, lang: MarketLang): string {
+  return lang === "en" ? path : `${path}?lang=${lang}`;
+}
+
+const MONTHS: Record<MarketLang, string[]> = {
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  no: ["januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"],
+  ro: ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"],
+};
+
+/** The pay floor's trade group as RecOS names it in English ("construction"), in the page's language. */
+const FLOOR_TRADE: Record<string, { no: string; ro: string }> = {
+  construction: { no: "bygg", ro: "construcții" },
+  "electrical work": { no: "elektrofag", ro: "lucrări electrice" },
+  electrical: { no: "elektrofag", ro: "lucrări electrice" },
+  industry: { no: "industri", ro: "industrie" },
+  cleaning: { no: "renhold", ro: "curățenie" },
+};
+
+function floorTrade(en: string, lang: MarketLang): string {
+  if (lang === "en") return en;
+  return FLOOR_TRADE[en.trim().toLowerCase()]?.[lang] ?? en;
+}
+
+function decimal(rate: string, lang: MarketLang): string {
+  return lang === "en" ? rate : rate.replace(".", ",");
+}
+
+const UNIT: Record<MarketLang, Record<string, string>> = {
+  en: { hour: "hour", month: "month", year: "year" },
+  no: { hour: "time", month: "måned", year: "år" },
+  ro: { hour: "oră", month: "lună", year: "an" },
+};
+
+/**
+ * A pay line as RecOS writes it ("Starting 276.48 NOK/hour", "300 NOK/hour",
+ * "45 000-50 000 NOK/month"), in the page's language. A line in another shape
+ * is left as it came.
+ */
+export function payText(text: string, lang: MarketLang): string {
+  if (lang === "en") return text;
+  const starting = /^Starting ([\d.]+) NOK\/hour$/.exec(text);
+  if (starting) return lang === "no" ? `Fra ${decimal(starting[1], lang)} NOK/time` : `De la ${decimal(starting[1], lang)} NOK/oră`;
+  const amount = /^([\d\s.-]+) NOK\/(hour|month|year)$/.exec(text);
+  if (amount) return `${amount[1]} NOK/${UNIT[lang][amount[2]]}`;
+  return text;
+}
+
+/** "Legal minimum pay in construction." */
+export function floorLevelText(text: string, lang: MarketLang): string {
+  if (lang === "en") return text;
+  const m = /^Legal minimum pay in (.+)\.$/.exec(text);
+  if (!m) return text;
+  const trade = floorTrade(m[1], lang);
+  return lang === "no" ? `Allmenngjort minstelønn i ${trade}.` : `Salariul minim legal în ${trade}.`;
+}
+
+/** "Arbeidstilsynet, minimum pay in construction, valid from 1 July 2026" */
+export function floorSourceText(text: string, lang: MarketLang): string {
+  if (lang === "en") return text;
+  const m = /^Arbeidstilsynet, minimum pay in (.+), valid from (\d{1,2}) (\w+) (\d{4})$/.exec(text);
+  if (!m) return text;
+  const month = MONTHS.en.indexOf(m[3]);
+  if (month < 0) return text;
+  const trade = floorTrade(m[1], lang);
+  const day = `${m[2]}. ${MONTHS.no[month]} ${m[4]}`;
+  return lang === "no"
+    ? `Arbeidstilsynet, minstelønn i ${trade}, gjelder fra ${day}`
+    : `Arbeidstilsynet, salariul minim în ${trade}, valabil din ${m[2]} ${MONTHS.ro[month]} ${m[4]}`;
+}
+
+/** The fixed phrases RecOS writes for a fact (rule 3 and the advert facts reader's labels). */
+const FIXED: Record<string, { no: string; ro: string }> = {
+  "Discussed at the interview": { no: "Avtales på intervjuet", ro: "Se discută la interviu" },
+  "Usually you arrange your own housing.": { no: "Vanligvis ordner du bolig selv.", ro: "De obicei îți găsești singur locuința." },
+  "Usually at your own cost.": { no: "Vanligvis for egen regning.", ro: "De obicei pe cheltuiala ta." },
+  Provided: { no: "Ordnes av arbeidsgiver", ro: "Asigurată de angajator" },
+  "Provided, deducted from pay": { no: "Ordnes av arbeidsgiver, trekkes fra lønnen", ro: "Asigurată, cu reținere din salariu" },
+  "Not provided": { no: "Ordnes ikke", ro: "Nu este asigurată" },
+  "Paid to the site": { no: "Betalt til arbeidsstedet", ro: "Plătit până la locul de muncă" },
+  "Travel home paid": { no: "Reise hjem betalt", ro: "Drumul acasă plătit" },
+  "Not paid": { no: "Ikke betalt", ro: "Nu se plătește" },
+};
+
+/** One part of a start, hours or zone line as the facts reader writes it ("Full time", "6 months", "the Oslo area"). */
+const PART: Record<string, { no: string; ro: string }> = {
+  "As soon as possible": { no: "Snarest mulig", ro: "Cât mai curând" },
+  "By agreement": { no: "Etter avtale", ro: "Prin înțelegere" },
+  "can be extended": { no: "kan forlenges", ro: "se poate prelungi" },
+  "Full time": { no: "Heltid", ro: "Normă întreagă" },
+  "Part time": { no: "Deltid", ro: "Normă parțială" },
+  rotation: { no: "rotasjon", ro: "rotație" },
+  shifts: { no: "skift", ro: "în ture" },
+  daytime: { no: "dagtid", ro: "ziua" },
+  weekdays: { no: "ukedager", ro: "în zilele lucrătoare" },
+  "the Oslo area": { no: "Oslo-området", ro: "zona Oslo" },
+  "Vestfold and Telemark": { no: "Vestfold og Telemark", ro: "Vestfold și Telemark" },
+};
+
+function part(p: string, lang: "no" | "ro"): string | null {
+  const known = PART[p]?.[lang];
+  if (known) return known;
+  const month = MONTHS.en.indexOf(p);
+  if (month >= 0) return MONTHS[lang][month];
+  const rotation = /^rotation (\d{1,2}-\d{1,2})$/.exec(p);
+  if (rotation) return `${PART.rotation[lang]} ${rotation[1]}`;
+  const months = /^(\d{1,2}) months$/.exec(p);
+  if (months) return lang === "no" ? `${months[1]} måneder` : `${months[1]} luni`;
+  const week = /^([\d.]+) hours a week$/.exec(p);
+  if (week) return lang === "no" ? `${decimal(week[1], lang)} timer i uken` : `${decimal(week[1], lang)} ore pe săptămână`;
+  return null;
+}
+
+const ROLLING_APPLY = "As soon as possible, applications are reviewed as they come";
+
+/**
+ * A fact line RecOS writes in English (rule 3's "Discussed at the interview",
+ * the facts reader's start, hours and apply-by lines, a zone name), in the
+ * page's language. A line with any part the page does not know is left whole,
+ * as it came: never half translated.
+ */
+export function fixedPhrase(text: string, lang: MarketLang): string {
+  if (lang === "en") return text;
+  const fixed = FIXED[text]?.[lang];
+  if (fixed) return fixed;
+  if (text === ROLLING_APPLY) return lang === "no" ? "Snarest, søknader behandles fortløpende" : "Cât mai curând, candidaturile se analizează pe măsură ce vin";
+  const date = /^(\d{1,2}) (\w+) (\d{4})$/.exec(text);
+  if (date && MONTHS.en.includes(date[2])) {
+    const month = MONTHS[lang][MONTHS.en.indexOf(date[2])];
+    return lang === "no" ? `${date[1]}. ${month} ${date[3]}` : `${date[1]} ${month} ${date[3]}`;
+  }
+  // The reader capitalises the first part ("Daytime, weekdays"): look it up as written, then in lower case.
+  const parts = text.split(", ").map((p, i) => part(p, lang) ?? (i === 0 ? part(p.charAt(0).toLowerCase() + p.slice(1), lang) : null));
+  if (parts.some((p) => p === null)) return text;
+  const joined = (parts as string[]).join(", ");
+  return /^[A-Z]/.test(text) ? capitalised(joined) : joined;
+}
+
+/** The question RecOS adds when the job needs Norwegian and the advert's requirements do not ask it. */
+const NORWEGIAN_QUESTION = "Do you speak Norwegian or another Scandinavian language?";
+
+export function fitQuestionText(text: string, lang: MarketLang): string {
+  if (lang === "en" || text !== NORWEGIAN_QUESTION) return text;
+  return lang === "no" ? "Snakker du norsk eller et annet skandinavisk språk?" : "Vorbești norvegiana sau altă limbă scandinavă?";
+}
+
+type Texts = {
+  langSwitch: string;
+  notFound: string;
+  openJobs: string;
+  privateTest: string;
+  closed: string;
+  seeEveryJob: string;
+  whatYouGet: string;
+  pay: string;
+  payAtInterview: string;
+  source: string;
+  requirements: string;
+  goldTitle: string;
+  bigAdvantageLabel: string;
+  bigAdvantage: string;
+  guaranteeLabel: string;
+  guarantee: (days: string) => string;
+  step1: string;
+  step2: string;
+  step3: string;
+  checkIfIFit: string;
+  recommendMe: string;
+  whereTitle: string;
+  openMap: string;
+  mapOf: (place: string) => string;
+  whereText: (place: string) => string;
+  aboutJob: string;
+  tasks: string;
+  housing: string;
+  travelToWork: string;
+  travelToNorway: string;
+  start: string;
+  hours: string;
+  applyBy: string;
+  jobIdFrom: (id: string) => string;
+  moreJobs: (trade: string) => string;
+  actions: string;
+  // Card
+  localEmployer: string;
+  jobId: (id: string) => string;
+  applyByShort: (date: string) => string;
+  englishWorks: string;
+  experienceVsCertificate: string;
+  newToday: string;
+  positions: (n: number) => string;
+  recruitment: string;
+  norwegianLabel: string;
+  euEea: string;
+  // Check my pay
+  checkMyPay: string;
+  payTitle: string;
+  chooseHours: string;
+  hoursAWeek: string;
+  weekLabel: (key: 37.5 | 40 | 45 | "rotation") => string;
+  legalMinimumForYou: string;
+  perMonth: string;
+  perHour: (rate: string) => string;
+  aboutNok: (n: string) => string;
+  workingTimeLabel: string;
+  workingTime: string;
+  workingTimeLink: string;
+  rotationNote: string;
+  overtimeNote: (h: number) => string;
+  hoursNote: (h: number) => string;
+  holidayPay: string;
+  employerAgrees: string;
+  seeRates: string;
+  close: string;
+  // Check source
+  checkSource: string;
+  sourceOpens: string;
+  sourceDirect: string;
+  back: string;
+  continue: string;
+  // Register and Check if I fit
+  registerFree: string;
+  registerLead: string;
+  yes: string;
+  no: string;
+  fitFailed: string;
+  checking: string;
+  answerLeft: (n: number) => string;
+  fitsAll: (total: number) => string;
+  fitsAdd: (met: number, total: number) => string;
+  fitsOther: (met: number, total: number) => string;
+  jobsThatFitMe: string;
+  // Reasons, Report, Pass, Send
+  reason: string;
+  cancel: string;
+  send: string;
+  report: string;
+  reportThanks: (days: string) => string;
+  reportLead: string;
+  reportFailed: string;
+  noteWrong: (needed: boolean) => string;
+  noteWhy: (needed: boolean) => string;
+  keep: string;
+  kept: string;
+  interested: string;
+  pass: string;
+  passed: string;
+  hide: string;
+  whyPass: string;
+  passLead: string;
+  sendTitle: string;
+  sendLead: string;
+  copyLink: string;
+  linkCopied: string;
+  email: string;
+  workingDays: (n: number) => string;
+  passReasons: Record<PassReason, string>;
+  reportReasons: Record<ReportReason, string>;
+};
+
+const EN: Texts = {
+  langSwitch: "Language",
+  notFound: "Job not found",
+  openJobs: "Open jobs",
+  privateTest: "Private test",
+  closed: "This job is closed",
+  seeEveryJob: "See every open job",
+  whatYouGet: "What you get",
+  pay: "Pay",
+  payAtInterview: "Pay discussed at the interview",
+  source: "Source:",
+  requirements: "Requirements",
+  goldTitle: "Skilled and certified abroad? ArbeidMatch can recommend you.",
+  bigAdvantageLabel: "Big advantage:",
+  bigAdvantage: "a reference from your last supervisor, or a recommendation from ArbeidMatch, puts you ahead of other applicants.",
+  guaranteeLabel: "Our guarantee:",
+  guarantee: (days) => `when your profile and our conditions are met, we present you to the employer within ${days} and tell you when it is done.`,
+  step1: "Register once with your trade, certificates and last supervisor",
+  step2: "Check if I fit shows what is still missing",
+  step3: "Press Recommend me and we present you",
+  checkIfIFit: "Check if I fit",
+  recommendMe: "Recommend me",
+  whereTitle: "Where the job is",
+  openMap: "Open the map",
+  mapOf: (place) => `Map of ${place}`,
+  whereText: (place) => `${place}. When the advert gives only the town, the exact workplace is discussed at the interview.`,
+  aboutJob: "About the job",
+  tasks: "Tasks",
+  housing: "Housing",
+  travelToWork: "Travel to work",
+  travelToNorway: "Travel to Norway",
+  start: "Start",
+  hours: "Hours",
+  applyBy: "Apply by",
+  jobIdFrom: (id) => `Job ID ${id}, from the employer's own advert`,
+  moreJobs: (trade) => `More ${trade} jobs`,
+  actions: "Actions",
+  localEmployer: "local employer",
+  jobId: (id) => `Job ID ${id}`,
+  applyByShort: (date) => `apply by ${date}`,
+  englishWorks: "English works",
+  experienceVsCertificate: "Experience vs trade certificate",
+  newToday: "New today",
+  positions: (n) => `${n} ${n === 1 ? "position" : "positions"}`,
+  recruitment: "Recruitment",
+  norwegianLabel: "Norwegian:",
+  euEea: "EU/EEA",
+  checkMyPay: "Check my pay",
+  payTitle: "What this role pays you",
+  chooseHours: "Choose your hours.",
+  hoursAWeek: "Hours a week",
+  weekLabel: (key) => (key === "rotation" ? "2 weeks on, 2 off" : `${key} h a week`),
+  legalMinimumForYou: "Legal minimum for you",
+  perMonth: "Per month, before tax",
+  perHour: (rate) => `${rate} NOK/hour`,
+  aboutNok: (n) => `about ${n} NOK`,
+  workingTimeLabel: "Working time in Norway:",
+  workingTime:
+    "up to 40 hours a week, often 37.5 by agreement. With a written agreement, days of up to 10 hours; with a collective agreement, up to 12.5 hours. Overtime up to 10 hours a week, paid at least 40 % extra.",
+  workingTimeLink: "Arbeidstilsynet, working time",
+  rotationNote:
+    "Rotation such as 2 weeks on, 2 weeks off works through a collective agreement or an approval from Arbeidstilsynet. Over the period it averages full time, so the monthly pay matches full time.",
+  overtimeNote: (h) => `Includes ${h} h overtime a week at the legal 40 % extra.`,
+  hoursNote: (h) => `${h} hours a week.`,
+  holidayPay: "Holiday pay of at least 10.2 % comes on top.",
+  employerAgrees: "The employer agrees the exact pay with you, at this level or higher.",
+  seeRates: "See the rates",
+  close: "Close",
+  checkSource: "Check source",
+  sourceOpens:
+    "The advert opens on arbeidsplassen.nav.no, where the employer posted it. We checked the employer in the Norwegian business register before the job appeared here.",
+  sourceDirect:
+    "Applying directly: your application goes straight to the employer, and the process is between you and them. ArbeidMatch follows up only the candidates it recommends. To be recommended, press Back and choose Register free.",
+  back: "Back",
+  continue: "Continue",
+  registerFree: "Register free",
+  registerLead: "Register free with your e-mail. We send you a link to confirm it and finish your profile; this job is saved with it.",
+  yes: "Yes",
+  no: "No",
+  fitFailed: "We could not check right now. Try again in a moment.",
+  checking: "Checking...",
+  answerLeft: (n) => `Answer the ${n} question${n === 1 ? "" : "s"} left to see your result.`,
+  fitsAll: (total) => `You meet all ${total} requirements. Press Recommend me.`,
+  fitsAdd: (met, total) => `You meet ${met} of ${total}. What is missing can be added to your profile: register free, add it, and we check again.`,
+  fitsOther: (met, total) => `You meet ${met} of ${total}. We recommend candidates who meet all the requirements of this job. See the jobs that fit what you have.`,
+  jobsThatFitMe: "Jobs that fit me",
+  reason: "Reason",
+  cancel: "Cancel",
+  send: "Send",
+  report: "Report this advert",
+  reportThanks: (days) => `Thank you. We check it within ${days}.`,
+  reportLead: "Choose a reason. It goes to our team.",
+  reportFailed: "The report could not be sent just now. Please try again.",
+  noteWrong: (needed) => (needed ? "What is wrong (required)" : "Anything else (optional)"),
+  noteWhy: (needed) => (needed ? "Tell us why (required)" : "Anything else (optional)"),
+  keep: "Keep",
+  kept: "Kept",
+  interested: "Interested",
+  pass: "Pass",
+  passed: "Passed",
+  hide: "Hide",
+  whyPass: "Why pass?",
+  passLead: "Choose a reason. It goes to our team and helps us show better jobs.",
+  sendTitle: "Send to a friend",
+  sendLead: "Know someone with this trade? Send them the job.",
+  copyLink: "Copy link",
+  linkCopied: "Link copied",
+  email: "E-mail",
+  workingDays: (n) => (n === 1 ? "one working day" : `${n} working days`),
+  passReasons: { pay: "Pay too low", place: "Too far away", trade: "Not my trade", language: "Language", housing: "No housing", other: "Other" },
+  reportReasons: {
+    fee: "Asks for money",
+    fraud: "Looks like fraud",
+    unavailable: "No longer available",
+    wrong_info: "Wrong information",
+    below_minimum: "Pay below the legal minimum",
+    discrimination: "Discrimination",
+    other: "Something else",
+  },
+};
+
+const NO: Texts = {
+  langSwitch: "Språk",
+  notFound: "Fant ikke jobben",
+  openJobs: "Ledige jobber",
+  privateTest: "Privat test",
+  closed: "Denne jobben er avsluttet",
+  seeEveryJob: "Se alle ledige jobber",
+  whatYouGet: "Dette får du",
+  pay: "Lønn",
+  payAtInterview: "Lønn avtales på intervjuet",
+  source: "Kilde:",
+  requirements: "Krav",
+  goldTitle: "Faglært og sertifisert i utlandet? ArbeidMatch kan anbefale deg.",
+  bigAdvantageLabel: "Stor fordel:",
+  bigAdvantage: "en referanse fra din siste arbeidsleder, eller en anbefaling fra ArbeidMatch, gir deg et forsprang på andre søkere.",
+  guaranteeLabel: "Vår garanti:",
+  guarantee: (days) => `når profilen din og våre vilkår er oppfylt, presenterer vi deg for arbeidsgiveren innen ${days} og sier fra når det er gjort.`,
+  step1: "Registrer deg én gang med fag, fagbrev, sertifikater og siste arbeidsleder",
+  step2: "Passer jeg? viser hva som fortsatt mangler",
+  step3: "Trykk Anbefal meg, så presenterer vi deg",
+  checkIfIFit: "Passer jeg?",
+  recommendMe: "Anbefal meg",
+  whereTitle: "Hvor jobben er",
+  openMap: "Åpne kartet",
+  mapOf: (place) => `Kart over ${place}`,
+  whereText: (place) => `${place}. Når annonsen bare oppgir stedet, avtales det nøyaktige arbeidsstedet på intervjuet.`,
+  aboutJob: "Om jobben",
+  tasks: "Arbeidsoppgaver",
+  housing: "Bolig",
+  travelToWork: "Reise til jobb",
+  travelToNorway: "Reise til Norge",
+  start: "Oppstart",
+  hours: "Arbeidstid",
+  applyBy: "Søknadsfrist",
+  jobIdFrom: (id) => `Jobb-ID ${id}, fra arbeidsgiverens egen annonse`,
+  moreJobs: (trade) => `Flere jobber som ${trade}`,
+  actions: "Handlinger",
+  localEmployer: "lokal arbeidsgiver",
+  jobId: (id) => `Jobb-ID ${id}`,
+  applyByShort: (date) => `frist ${date}`,
+  englishWorks: "Engelsk holder",
+  experienceVsCertificate: "Erfaring i stedet for fagbrev",
+  newToday: "Ny i dag",
+  positions: (n) => `${n} ${n === 1 ? "stilling" : "stillinger"}`,
+  recruitment: "Rekruttering",
+  norwegianLabel: "Norsk:",
+  euEea: "EU/EØS",
+  checkMyPay: "Sjekk lønnen min",
+  payTitle: "Hva denne stillingen gir deg",
+  chooseHours: "Velg arbeidstid.",
+  hoursAWeek: "Timer i uken",
+  weekLabel: (key) => (key === "rotation" ? "2 uker på, 2 av" : `${String(key).replace(".", ",")} t i uken`),
+  legalMinimumForYou: "Allmenngjort minstelønn for deg",
+  perMonth: "Per måned, før skatt",
+  perHour: (rate) => `${rate.replace(".", ",")} NOK/time`,
+  aboutNok: (n) => `ca. ${n} NOK`,
+  workingTimeLabel: "Arbeidstid i Norge:",
+  workingTime:
+    "opptil 40 timer i uken, ofte 37,5 etter avtale. Med skriftlig avtale dager på opptil 10 timer; med tariffavtale opptil 12,5 timer. Overtid opptil 10 timer i uken, med minst 40 % tillegg.",
+  workingTimeLink: "Arbeidstilsynet, arbeidstid",
+  rotationNote:
+    "Rotasjon som 2 uker på og 2 uker av avtales i tariffavtale eller med tillatelse fra Arbeidstilsynet. Over perioden blir det i snitt full stilling, så månedslønnen tilsvarer full stilling.",
+  overtimeNote: (h) => `Inkluderer ${h} t overtid i uken med lovens 40 % tillegg.`,
+  hoursNote: (h) => `${String(h).replace(".", ",")} timer i uken.`,
+  holidayPay: "Feriepenger på minst 10,2 % kommer i tillegg.",
+  employerAgrees: "Arbeidsgiveren avtaler den nøyaktige lønnen med deg, på dette nivået eller høyere.",
+  seeRates: "Se satsene",
+  close: "Lukk",
+  checkSource: "Se kilden",
+  sourceOpens:
+    "Annonsen åpnes på arbeidsplassen.nav.no, der arbeidsgiveren la den ut. Vi sjekket arbeidsgiveren i Enhetsregisteret før jobben kom hit.",
+  sourceDirect:
+    "Søker du direkte, går søknaden rett til arbeidsgiveren, og prosessen er mellom deg og dem. ArbeidMatch følger bare opp kandidatene vi anbefaler. For å bli anbefalt, trykk Tilbake og velg Registrer deg gratis.",
+  back: "Tilbake",
+  continue: "Fortsett",
+  registerFree: "Registrer deg gratis",
+  registerLead: "Registrer deg gratis med e-posten din. Vi sender deg en lenke for å bekrefte den og fullføre profilen; denne jobben lagres sammen med den.",
+  yes: "Ja",
+  no: "Nei",
+  fitFailed: "Vi fikk ikke sjekket akkurat nå. Prøv igjen om litt.",
+  checking: "Sjekker...",
+  answerLeft: (n) => (n === 1 ? "Svar på det siste spørsmålet for å se resultatet." : `Svar på de ${n} spørsmålene som gjenstår for å se resultatet.`),
+  fitsAll: (total) => `Du oppfyller alle ${total} kravene. Trykk Anbefal meg.`,
+  fitsAdd: (met, total) => `Du oppfyller ${met} av ${total}. Det som mangler kan legges til i profilen: registrer deg gratis, legg det til, så sjekker vi igjen.`,
+  fitsOther: (met, total) => `Du oppfyller ${met} av ${total}. Vi anbefaler kandidater som oppfyller alle kravene til jobben. Se jobbene som passer det du har.`,
+  jobsThatFitMe: "Jobber som passer meg",
+  reason: "Grunn",
+  cancel: "Avbryt",
+  send: "Send",
+  report: "Rapporter denne annonsen",
+  reportThanks: (days) => `Takk. Vi sjekker den innen ${days}.`,
+  reportLead: "Velg en grunn. Den går til teamet vårt.",
+  reportFailed: "Rapporten kunne ikke sendes akkurat nå. Prøv igjen.",
+  noteWrong: (needed) => (needed ? "Hva er feil (påkrevd)" : "Noe annet (valgfritt)"),
+  noteWhy: (needed) => (needed ? "Fortell oss hvorfor (påkrevd)" : "Noe annet (valgfritt)"),
+  keep: "Lagre",
+  kept: "Lagret",
+  interested: "Interessert",
+  pass: "Ikke for meg",
+  passed: "Ikke for meg",
+  hide: "Skjul",
+  whyPass: "Hvorfor ikke?",
+  passLead: "Velg en grunn. Den går til teamet vårt og hjelper oss å vise bedre jobber.",
+  sendTitle: "Send til en venn",
+  sendLead: "Kjenner du noen med dette faget? Send dem jobben.",
+  copyLink: "Kopier lenken",
+  linkCopied: "Lenken er kopiert",
+  email: "E-post",
+  workingDays: (n) => (n === 1 ? "én virkedag" : `${n} virkedager`),
+  passReasons: { pay: "For lav lønn", place: "For langt unna", trade: "Ikke mitt fag", language: "Språk", housing: "Ingen bolig", other: "Annet" },
+  reportReasons: {
+    fee: "Ber om penger",
+    fraud: "Ser ut som svindel",
+    unavailable: "Ikke lenger ledig",
+    wrong_info: "Feil informasjon",
+    below_minimum: "Lønn under allmenngjort minstelønn",
+    discrimination: "Diskriminering",
+    other: "Noe annet",
+  },
+};
+
+const RO: Texts = {
+  langSwitch: "Limba",
+  notFound: "Jobul nu a fost găsit",
+  openJobs: "Joburi disponibile",
+  privateTest: "Test privat",
+  closed: "Acest job s-a închis",
+  seeEveryJob: "Vezi toate joburile disponibile",
+  whatYouGet: "Ce primești",
+  pay: "Salariu",
+  payAtInterview: "Salariul se discută la interviu",
+  source: "Sursa:",
+  requirements: "Cerințe",
+  goldTitle: "Calificat și certificat în străinătate? ArbeidMatch te poate recomanda.",
+  bigAdvantageLabel: "Un mare avantaj:",
+  bigAdvantage: "o referință de la ultimul tău șef direct sau o recomandare de la ArbeidMatch te pune înaintea altor candidați.",
+  guaranteeLabel: "Garanția noastră:",
+  guarantee: (days) => `când profilul tău și condițiile noastre sunt îndeplinite, te prezentăm angajatorului în ${days} și îți spunem când e gata.`,
+  step1: "Te înregistrezi o dată cu meseria, certificatele și ultimul șef direct",
+  step2: "Mă potrivesc? arată ce mai lipsește",
+  step3: "Apeși Recomandă-mă și te prezentăm",
+  checkIfIFit: "Mă potrivesc?",
+  recommendMe: "Recomandă-mă",
+  whereTitle: "Unde este jobul",
+  openMap: "Deschide harta",
+  mapOf: (place) => `Harta zonei ${place}`,
+  whereText: (place) => `${place}. Când anunțul dă doar localitatea, locul exact de muncă se discută la interviu.`,
+  aboutJob: "Despre job",
+  tasks: "Sarcini",
+  housing: "Cazare",
+  travelToWork: "Drumul la lucru",
+  travelToNorway: "Drumul până în Norvegia",
+  start: "Data începerii",
+  hours: "Program",
+  applyBy: "Aplică până la",
+  jobIdFrom: (id) => `ID job ${id}, din anunțul angajatorului`,
+  moreJobs: (trade) => `Mai multe joburi de ${trade}`,
+  actions: "Acțiuni",
+  localEmployer: "angajator local",
+  jobId: (id) => `ID job ${id}`,
+  applyByShort: (date) => `aplică până la ${date}`,
+  englishWorks: "Merge și engleza",
+  experienceVsCertificate: "Experiența în locul certificatului de calificare",
+  newToday: "Nou azi",
+  positions: (n) => (n === 1 ? "1 post" : `${n} posturi`),
+  recruitment: "Recrutare",
+  norwegianLabel: "În norvegiană:",
+  euEea: "UE/SEE",
+  checkMyPay: "Verifică salariul",
+  payTitle: "Cât câștigi pe acest post",
+  chooseHours: "Alege programul.",
+  hoursAWeek: "Ore pe săptămână",
+  weekLabel: (key) => (key === "rotation" ? "2 săptămâni lucru, 2 libere" : `${String(key).replace(".", ",")} h pe săptămână`),
+  legalMinimumForYou: "Minimul legal pentru tine",
+  perMonth: "Pe lună, înainte de impozit",
+  perHour: (rate) => `${rate.replace(".", ",")} NOK/oră`,
+  aboutNok: (n) => `circa ${n} NOK`,
+  workingTimeLabel: "Timpul de lucru în Norvegia:",
+  workingTime:
+    "până la 40 de ore pe săptămână, adesea 37,5 prin acord. Cu acord scris, zile de până la 10 ore; cu contract colectiv, până la 12,5 ore. Ore suplimentare până la 10 pe săptămână, plătite cu cel puțin 40 % în plus.",
+  workingTimeLink: "Arbeidstilsynet, timpul de lucru",
+  rotationNote:
+    "Rotația, de exemplu 2 săptămâni lucru și 2 libere, se face prin contract colectiv sau cu aprobarea Arbeidstilsynet. Pe toată perioada, media este normă întreagă, deci salariul lunar este cel de normă întreagă.",
+  overtimeNote: (h) => `Include ${h} h suplimentare pe săptămână, cu sporul legal de 40 %.`,
+  hoursNote: (h) => `${String(h).replace(".", ",")} ore pe săptămână.`,
+  holidayPay: "Indemnizația de concediu de cel puțin 10,2 % se adaugă.",
+  employerAgrees: "Angajatorul stabilește cu tine salariul exact, la acest nivel sau mai mare.",
+  seeRates: "Vezi tarifele",
+  close: "Închide",
+  checkSource: "Vezi sursa",
+  sourceOpens:
+    "Anunțul se deschide pe arbeidsplassen.nav.no, unde l-a publicat angajatorul. Am verificat angajatorul în registrul norvegian al firmelor înainte ca jobul să apară aici.",
+  sourceDirect:
+    "Dacă aplici direct, candidatura ta ajunge direct la angajator, iar procesul este între tine și el. ArbeidMatch urmărește doar candidații pe care îi recomandă. Ca să fii recomandat, apasă Înapoi și alege Înregistrare gratuită.",
+  back: "Înapoi",
+  continue: "Continuă",
+  registerFree: "Înregistrare gratuită",
+  registerLead: "Înregistrează-te gratuit cu e-mailul tău. Îți trimitem un link ca să-l confirmi și să-ți completezi profilul; jobul acesta rămâne salvat cu el.",
+  yes: "Da",
+  no: "Nu",
+  fitFailed: "Nu am putut verifica acum. Încearcă din nou peste puțin timp.",
+  checking: "Verificăm...",
+  answerLeft: (n) => (n === 1 ? "Răspunde la ultima întrebare ca să vezi rezultatul." : `Răspunde la cele ${n} întrebări rămase ca să vezi rezultatul.`),
+  fitsAll: (total) => `Îndeplinești toate cele ${total} cerințe. Apasă Recomandă-mă.`,
+  fitsAdd: (met, total) => `Îndeplinești ${met} din ${total}. Ce lipsește poate fi adăugat în profil: înregistrează-te gratuit, adaugă și verificăm din nou.`,
+  fitsOther: (met, total) => `Îndeplinești ${met} din ${total}. Recomandăm candidații care îndeplinesc toate cerințele jobului. Vezi joburile potrivite pentru ce ai.`,
+  jobsThatFitMe: "Joburi potrivite pentru mine",
+  reason: "Motiv",
+  cancel: "Renunță",
+  send: "Trimite",
+  report: "Raportează acest anunț",
+  reportThanks: (days) => `Mulțumim. Îl verificăm în cel mult ${days}.`,
+  reportLead: "Alege un motiv. Ajunge la echipa noastră.",
+  reportFailed: "Raportarea nu a putut fi trimisă acum. Încearcă din nou.",
+  noteWrong: (needed) => (needed ? "Ce este greșit (obligatoriu)" : "Altceva (opțional)"),
+  noteWhy: (needed) => (needed ? "Spune-ne de ce (obligatoriu)" : "Altceva (opțional)"),
+  keep: "Păstrează",
+  kept: "Păstrat",
+  interested: "Interesat",
+  pass: "Nu mă interesează",
+  passed: "Nu mă interesează",
+  hide: "Ascunde",
+  whyPass: "De ce nu?",
+  passLead: "Alege un motiv. Ajunge la echipa noastră și ne ajută să arătăm joburi mai bune.",
+  sendTitle: "Trimite unui prieten",
+  sendLead: "Cunoști pe cineva cu această meserie? Trimite-i jobul.",
+  copyLink: "Copiază linkul",
+  linkCopied: "Link copiat",
+  email: "E-mail",
+  workingDays: (n) => (n === 1 ? "o zi lucrătoare" : `${n} zile lucrătoare`),
+  passReasons: { pay: "Salariu prea mic", place: "Prea departe", trade: "Nu e meseria mea", language: "Limba", housing: "Fără cazare", other: "Altceva" },
+  reportReasons: {
+    fee: "Cere bani",
+    fraud: "Pare fraudă",
+    unavailable: "Nu mai este disponibil",
+    wrong_info: "Informații greșite",
+    below_minimum: "Salariu sub minimul legal",
+    discrimination: "Discriminare",
+    other: "Altceva",
+  },
+};
+
+export const MARKET_TEXTS: Record<MarketLang, Texts> = { en: EN, no: NO, ro: RO };
+
+/** Romanian trade names; RecOS sends English and Norwegian, and a trade missing here reads in English. */
+const TRADE_RO: Record<string, string> = {
+  electrician: "electrician",
+  plumber: "instalator",
+  welder: "sudor",
+  carpenter: "tâmplar-dulgher",
+  concrete_worker: "betonist",
+  scaffolder: "schelar",
+  mason: "zidar",
+  painter: "zugrav",
+  tiler_floor: "faianțar",
+  roofer: "montator acoperișuri",
+  insulation: "izolator",
+  machine_operator: "operator utilaje",
+  mechanic: "mecanic",
+};
+
+/** The trade in the page's language, lower case, as the card's header and the "More ... jobs" line use it. */
+export function tradeName(trade: { key: string; en: string; no: string }, lang: MarketLang): string {
+  if (lang === "no") return trade.no || trade.en;
+  if (lang === "ro") return TRADE_RO[trade.key] ?? trade.en;
+  return trade.en;
+}
+
+export function capitalised(value: string): string {
+  return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
+}

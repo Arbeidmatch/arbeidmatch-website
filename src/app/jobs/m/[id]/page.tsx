@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { MarketJobCard } from "@/components/jobs/MarketJobCard";
+import { MarketLanguageSwitch } from "@/components/jobs/MarketLanguageSwitch";
 import {
   CheckMyPayButton,
   CheckSourceButton,
@@ -13,7 +14,18 @@ import {
 } from "@/components/jobs/MarketJobClient";
 import { Icon } from "@/components/site/Icon";
 import { fetchMarketJob, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
-import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, openMapUrl } from "@/lib/market-jobs/pure";
+import {
+  MARKET_LANG_TAG,
+  MARKET_TEXTS,
+  fixedPhrase,
+  floorLevelText,
+  floorSourceText,
+  marketLangHref,
+  parseMarketLang,
+  tradeName,
+  type MarketLang,
+} from "@/lib/market-jobs/i18n";
+import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, marketJobPath, openMapUrl } from "@/lib/market-jobs/pure";
 import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
 
 /**
@@ -24,10 +36,13 @@ import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
  * preview with a 404 while the Go public switch is off, and a cached answer
  * would hand a preview to the next visitor. Never indexed for now either:
  * these pages stay out of search until the owner goes public.
+ *
+ * EN, NO or RO from ?lang= (rule 7): the page renders in the chosen language
+ * on the server; the advert's own words stay as the advert wrote them.
  */
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string | string[] }> };
 
 const NOINDEX: Metadata["robots"] = { index: false, follow: false };
 
@@ -36,13 +51,15 @@ async function load(id: string) {
   return fetchMarketJob(id, await previewTokenFromCookies());
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
+  const lang = parseMarketLang((await searchParams).lang);
   const found = await load(id);
-  if (!found) return { title: "Job not found | ArbeidMatch", robots: NOINDEX };
+  if (!found) return { title: `${MARKET_TEXTS[lang].notFound} | ArbeidMatch`, robots: NOINDEX };
   const { job } = found;
+  const title = marketCardView(job, false, lang).title;
   return {
-    title: { absolute: `${job.title}${job.place ? `, ${job.place}` : ""} | ArbeidMatch` },
+    title: { absolute: `${title}${job.place ? `, ${job.place}` : ""} | ArbeidMatch` },
     robots: NOINDEX,
   };
 }
@@ -56,93 +73,104 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function TextWithUsual({ value }: { value: { text: string; usual: string | null } }) {
+function TextWithUsual({ value, lang }: { value: { text: string; usual: string | null }; lang: MarketLang }) {
   return (
     <>
-      {value.text}
-      {value.usual ? <span className="mj-usual"> {value.usual}</span> : null}
+      {fixedPhrase(value.text, lang)}
+      {value.usual ? <span className="mj-usual"> {fixedPhrase(value.usual, lang)}</span> : null}
     </>
   );
 }
 
 /** Board 3: where the job is. Only the municipality is known, so the workplace itself is left to the interview. */
-function WhereTheJobIs({ job, placeLine }: { job: MarketSiteDetail; placeLine: string }) {
+function WhereTheJobIs({ job, placeLine, lang }: { job: MarketSiteDetail; placeLine: string; lang: MarketLang }) {
   if (!job.map) return null;
+  const t = MARKET_TEXTS[lang];
   return (
     <div className="card mj-where">
       <div className="mj-where-h">
         <h2 className="mj-h2">
           <Icon name="pin" />
-          Where the job is
+          {t.whereTitle}
         </h2>
         <a href={openMapUrl(job.map)} target="_blank" rel="noopener noreferrer">
-          Open the map
+          {t.openMap}
         </a>
       </div>
       <div className="mj-map">
         {/* eslint-disable-next-line @next/next/no-img-element -- a picture from the public map service, not a site asset */}
-        <img src={mapImageUrl(job.map)} width={MAP_WIDTH} height={MAP_HEIGHT} alt={`Map of ${job.place ?? placeLine}`} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+        <img src={mapImageUrl(job.map)} width={MAP_WIDTH} height={MAP_HEIGHT} alt={t.mapOf(job.place ?? placeLine)} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
         <span className="mj-map-pin" aria-hidden="true">
           <Icon name="pin" />
         </span>
       </div>
       <p className="mj-where-t">
-        {job.place ?? placeLine}. When the advert gives only the town, the exact workplace is discussed at the interview.
+        {t.whereText(job.place ?? placeLine)}
       </p>
       <p className="mj-map-src">© Kartverket</p>
     </div>
   );
 }
 
-function SimilarJobs({ job }: { job: MarketSiteDetail }) {
+function SimilarJobs({ job, lang }: { job: MarketSiteDetail; lang: MarketLang }) {
   const similar = job.similar.filter((s: MarketSiteCard) => s.id !== job.id);
   if (similar.length === 0) return null;
   return (
     <section className="mj-sim" aria-labelledby="mj-sim-h">
       <h2 id="mj-sim-h" className="mj-h2">
-        More {job.trade.en.toLowerCase()} jobs
+        {MARKET_TEXTS[lang].moreJobs(tradeName(job.trade, lang).toLowerCase())}
       </h2>
       <div className="jgrid">
         {similar.map((card) => (
-          <MarketJobCard key={card.id} card={card} privateTest={job.privateTest} />
+          <MarketJobCard key={card.id} card={card} privateTest={job.privateTest} lang={lang} />
         ))}
       </div>
     </section>
   );
 }
 
-export default async function MarketJobPage({ params }: Props) {
+export default async function MarketJobPage({ params, searchParams }: Props) {
   const { id } = await params;
+  const lang = parseMarketLang((await searchParams).lang);
+  const t = MARKET_TEXTS[lang];
   const found = await load(id);
   if (!found) notFound();
   const { job } = found;
-  const v = marketCardView(job);
-  const badges = job.recruitmentOnly ? [...v.badges, { label: "Recruitment", tone: "navy" as const }] : v.badges;
+  const v = marketCardView(job, false, lang);
+  const badges = job.recruitmentOnly ? [...v.badges, { label: t.recruitment, tone: "navy" as const }] : v.badges;
+  const tag = MARKET_LANG_TAG[lang];
+  const top = (
+    <div className="mj-top">
+      <Link className="crumb" href={marketLangHref("/jobs", lang)}>
+        <Icon name="back" />
+        {t.openJobs}
+      </Link>
+      <MarketLanguageSwitch path={marketJobPath(job.id)} current={lang} />
+    </div>
+  );
+  const tradeLine = tradeName(job.trade, lang);
 
   if (job.state === "closed") {
     return (
-      <main className="ams page mjpage" lang="en">
+      <main className="ams page mjpage" lang={tag}>
         <MarketViewBeacon id={job.id} />
         <section className="dark band">
           <div className="w">
-            <Link className="crumb" href="/jobs">
-              <Icon name="back" />
-              Open jobs
-            </Link>
-            {job.privateTest ? <p className="mj-test">Private test</p> : null}
-            <span className="eb">{job.trade.en}</span>
-            <h1>{job.title}</h1>
+            {top}
+            {job.privateTest ? <p className="mj-test">{t.privateTest}</p> : null}
+            <span className="eb">{tradeLine}</span>
+            <h1>{v.title}</h1>
             <p className="mj-place">{v.placeLine}</p>
             <p className="mj-closed" role="status">
-              This job is closed
+              {t.closed}
             </p>
           </div>
         </section>
         <section className="sec">
           <div className="w">
-            <SimilarJobs job={job} />
+            <SimilarJobs job={job} lang={lang} />
             <p className="jl-note">
-              <Link href="/jobs">See every open job</Link>
+              <Link href={marketLangHref("/jobs", lang)}>{t.seeEveryJob}</Link>
             </p>
           </div>
         </section>
@@ -151,18 +179,15 @@ export default async function MarketJobPage({ params }: Props) {
   }
 
   return (
-    <main className="ams page mjpage" lang="en">
+    <main className="ams page mjpage" lang={tag}>
       <MarketViewBeacon id={job.id} />
 
       <section className="dark band">
         <div className="w">
-          <Link className="crumb" href="/jobs">
-            <Icon name="back" />
-            Open jobs
-          </Link>
-          {job.privateTest ? <p className="mj-test">Private test</p> : null}
-          <span className="eb">{job.trade.en}</span>
-          <h1>{job.title}</h1>
+          {top}
+          {job.privateTest ? <p className="mj-test">{t.privateTest}</p> : null}
+          <span className="eb">{tradeLine}</span>
+          <h1>{v.title}</h1>
           <p className="mj-place">{v.placeLine}</p>
           {badges.length > 0 ? (
             <p className="mj-badges">
@@ -181,7 +206,7 @@ export default async function MarketJobPage({ params }: Props) {
           <div className="mj-main">
             {job.gives.length > 0 ? (
               <div className="card mj-gives">
-                <h2 className="mj-cap">What you get</h2>
+                <h2 className="mj-cap">{t.whatYouGet}</h2>
                 <ul className="mj-chips">
                   {job.gives.map((g) => (
                     <li key={g}>
@@ -195,27 +220,27 @@ export default async function MarketJobPage({ params }: Props) {
 
             <div className="card mj-pay">
               <dl className="mj-payrow">
-                <dt>Pay</dt>
-                <dd>{v.pay ?? "Discussed at the interview"}</dd>
+                <dt>{t.pay}</dt>
+                <dd>{v.pay ?? fixedPhrase("Discussed at the interview", lang)}</dd>
               </dl>
               {!job.pay && job.payFloor ? (
                 <p className="mj-floor">
-                  {job.payFloor.level} Source:{" "}
+                  {floorLevelText(job.payFloor.level, lang)} {t.source}{" "}
                   <a href={job.payFloor.source.url} target="_blank" rel="noopener noreferrer">
-                    {job.payFloor.source.text}
+                    {floorSourceText(job.payFloor.source.text, lang)}
                   </a>
                 </p>
               ) : null}
               <div className="mj-btns">
-                <RecommendButton id={job.id} fit={job.fit} />
-                {job.legalMinimum ? <CheckMyPayButton id={job.id} title={job.title} place={job.zone ?? job.place} minimum={job.legalMinimum} fit={job.fit} /> : null}
-                {job.checkSourceUrl ? <CheckSourceButton id={job.id} url={job.checkSourceUrl} /> : null}
+                <RecommendButton id={job.id} fit={job.fit} lang={lang} />
+                {job.legalMinimum ? <CheckMyPayButton id={job.id} title={v.title} place={job.zone ? fixedPhrase(job.zone, lang) : job.place} minimum={job.legalMinimum} fit={job.fit} lang={lang} /> : null}
+                {job.checkSourceUrl ? <CheckSourceButton id={job.id} url={job.checkSourceUrl} lang={lang} /> : null}
               </div>
             </div>
 
             {job.requirements.length > 0 ? (
               <div className="card">
-                <h2 className="mj-h2">Requirements</h2>
+                <h2 className="mj-h2">{t.requirements}</h2>
                 <ul className="req">
                   {job.requirements.map((r) => (
                     <li key={r}>
@@ -228,38 +253,40 @@ export default async function MarketJobPage({ params }: Props) {
             ) : null}
 
             <div className="card mj-gold">
-              <h2 className="mj-h2">Skilled and certified abroad? ArbeidMatch can recommend you.</h2>
+              <h2 className="mj-h2">{t.goldTitle}</h2>
               <p>
-                <b>Big advantage:</b> a reference from your last supervisor, or a recommendation from ArbeidMatch, puts you ahead of other applicants.
+                <b>{t.bigAdvantageLabel}</b> {t.bigAdvantage}
               </p>
               <p>
-                <b>Our guarantee:</b> when your profile and our conditions are met, we present you to the employer within 2 working days and tell you
-                when it is done.
+                <b>{t.guaranteeLabel}</b> {t.guarantee(t.workingDays(2))}
               </p>
               <ol className="mj-steps">
                 <li>
-                  <span aria-hidden="true">1</span>Register once with your trade, certificates and last supervisor
+                  <span aria-hidden="true">1</span>
+                  {t.step1}
                 </li>
                 <li>
-                  <span aria-hidden="true">2</span>Check if I fit shows what is still missing
+                  <span aria-hidden="true">2</span>
+                  {t.step2}
                 </li>
                 <li>
-                  <span aria-hidden="true">3</span>Press Recommend me and we present you
+                  <span aria-hidden="true">3</span>
+                  {t.step3}
                 </li>
               </ol>
               <div className="mj-btns">
-                <RecommendButton id={job.id} fit={job.fit} className="btn ghost" label="Check if I fit" />
-                <RecommendButton id={job.id} fit={job.fit} className="btn navy" />
+                <RecommendButton id={job.id} fit={job.fit} className="btn ghost" label={t.checkIfIFit} lang={lang} />
+                <RecommendButton id={job.id} fit={job.fit} className="btn navy" lang={lang} />
               </div>
             </div>
 
-            <WhereTheJobIs job={job} placeLine={v.placeLine} />
+            <WhereTheJobIs job={job} placeLine={v.placeLine} lang={lang} />
 
             <div className="card">
-              <h2 className="mj-h2">About the job</h2>
+              <h2 className="mj-h2">{t.aboutJob}</h2>
               <dl className="mj-about">
                 {job.tasks.length > 0 ? (
-                  <Row label="Tasks">
+                  <Row label={t.tasks}>
                     <ul className="mj-list">
                       {job.tasks.map((t) => (
                         <li key={t}>{t}</li>
@@ -267,29 +294,29 @@ export default async function MarketJobPage({ params }: Props) {
                     </ul>
                   </Row>
                 ) : null}
-                <Row label="Housing">
-                  <TextWithUsual value={job.housing} />
+                <Row label={t.housing}>
+                  <TextWithUsual value={job.housing} lang={lang} />
                 </Row>
-                <Row label="Travel to work">{job.travelToWork}</Row>
-                <Row label="Travel to Norway">
-                  <TextWithUsual value={job.travelToNorway} />
+                <Row label={t.travelToWork}>{fixedPhrase(job.travelToWork, lang)}</Row>
+                <Row label={t.travelToNorway}>
+                  <TextWithUsual value={job.travelToNorway} lang={lang} />
                 </Row>
-                <Row label="Start">{job.start}</Row>
-                <Row label="Hours">{job.hours}</Row>
-                {v.applyBy ? <Row label="Apply by">{v.applyBy}</Row> : null}
+                <Row label={t.start}>{fixedPhrase(job.start, lang)}</Row>
+                <Row label={t.hours}>{fixedPhrase(job.hours, lang)}</Row>
+                {v.applyBy ? <Row label={t.applyBy}>{v.applyBy}</Row> : null}
               </dl>
-              <p className="mj-jobid">Job ID {job.id}, from the employer&apos;s own advert</p>
+              <p className="mj-jobid">{t.jobIdFrom(job.id)}</p>
             </div>
 
-            <SimilarJobs job={job} />
+            <SimilarJobs job={job} lang={lang} />
 
             <p className="mj-foot">
-              <ReportAdvert id={job.id} />
+              <ReportAdvert id={job.id} lang={lang} />
             </p>
           </div>
 
-          <aside className="mj-side" aria-label="Actions">
-            <MarketActionRail id={job.id} title={job.title} />
+          <aside className="mj-side" aria-label={t.actions}>
+            <MarketActionRail id={job.id} title={v.title} lang={lang} />
           </aside>
         </div>
       </section>
@@ -297,10 +324,10 @@ export default async function MarketJobPage({ params }: Props) {
       {/* Phone: Recommend me always in reach. */}
       <div className="jobbar">
         <span>
-          {v.pay ?? "Pay discussed at the interview"}
+          {v.pay ?? t.payAtInterview}
           <small>{v.placeLine}</small>
         </span>
-        <RecommendButton id={job.id} fit={job.fit} />
+        <RecommendButton id={job.id} fit={job.fit} lang={lang} />
       </div>
     </main>
   );

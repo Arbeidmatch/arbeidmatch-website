@@ -1,3 +1,4 @@
+import { MARKET_TEXTS, capitalised, fixedPhrase, marketLangHref, payText, tradeName, type MarketLang } from "./i18n";
 import type { MapPoint, MarketEventKind, MarketSiteCard, PassReason, ReportReason } from "./types";
 
 /**
@@ -121,27 +122,35 @@ export type MarketCardView = {
 
 /**
  * One market card. The place line never names the firm or the board the
- * advert came from: "local employer" is the only employer it states.
+ * advert came from: "local employer" is the only employer it states. Every
+ * word the card adds is in the page's language (rule 7); the advert's own
+ * words are left as they came.
  */
-export function marketCardView(card: MarketSiteCard, listPrivateTest = false): MarketCardView {
-  const where = [card.place, card.zone].map((v) => (v ?? "").trim()).filter(Boolean);
+export function marketCardView(card: MarketSiteCard, listPrivateTest = false, lang: MarketLang = "en"): MarketCardView {
+  const t = MARKET_TEXTS[lang];
+  const zone = card.zone ? fixedPhrase(card.zone.trim(), lang) : null;
+  const where = [card.place, zone].map((v) => (v ?? "").trim()).filter(Boolean);
   const badges: MarketCardView["badges"] = [];
-  if (card.englishWorks) badges.push({ label: "English works", tone: "green" });
-  if (card.experienceInsteadOfCertificate) badges.push({ label: "Experience vs trade certificate", tone: "green" });
-  if (card.newToday) badges.push({ label: "New today", tone: "gold" });
+  if (card.englishWorks) badges.push({ label: t.englishWorks, tone: "green" });
+  if (card.experienceInsteadOfCertificate) badges.push({ label: t.experienceVsCertificate, tone: "green" });
+  if (card.newToday) badges.push({ label: t.newToday, tone: "gold" });
   if (Number.isFinite(card.positions) && card.positions > 0) {
-    badges.push({ label: `${card.positions} ${card.positions === 1 ? "position" : "positions"}`, tone: "navy" });
+    badges.push({ label: t.positions(card.positions), tone: "navy" });
   }
+  const trade = tradeName(card.trade, lang);
+  const pay = card.pay?.trim() || card.payFloor?.label?.trim() || null;
   return {
     id: card.id,
-    href: marketJobPath(card.id),
-    tradeEn: card.trade.en,
-    tradeNo: card.trade.no,
-    title: card.title,
-    placeLine: [...where, "local employer"].join(", "),
-    idLine: `Job ID ${card.id}`,
-    applyBy: card.applyBy?.trim() || null,
-    pay: card.pay?.trim() || card.payFloor?.label?.trim() || null,
+    href: marketLangHref(marketJobPath(card.id), lang),
+    tradeEn: trade,
+    // The Norwegian name under the trade, unless the page is already in Norwegian.
+    tradeNo: lang === "no" ? "" : card.trade.no,
+    // RecOS titles a market job by its trade in English; another language names the trade in its own words.
+    title: card.title.trim().toLowerCase() === card.trade.en.trim().toLowerCase() ? capitalised(trade) : card.title,
+    placeLine: [...where, t.localEmployer].join(", "),
+    idLine: t.jobId(card.id),
+    applyBy: card.applyBy?.trim() ? fixedPhrase(card.applyBy.trim(), lang) : null,
+    pay: pay ? payText(pay, lang) : null,
     perks: card.perks.filter((p) => typeof p === "string" && p.trim()).slice(0, 3),
     badges,
     privateTest: listPrivateTest || card.privateTest,
