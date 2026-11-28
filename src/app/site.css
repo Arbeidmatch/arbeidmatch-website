@@ -614,7 +614,7 @@
 .ams .mj-badge.gold{background:#F3EAD3;color:#6B5216}
 .ams .mj-badge.navy{background:var(--navy);color:var(--white)}
 .ams .dark .mj-badge.navy{background:var(--white);color:var(--navy)}
-.ams .mj-test{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:var(--gold);color:var(--navy);font-size:14px;font-weight:700;margin:0 0 10px}
+.ams .mj-test{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:var(--gold);color:var(--navy);font-size:14px;font-weight:700;margin:0 10px 10px 0}
 /* ORDER 514 rule 16: Change picture (staff) on our own cards, beside the card link and over its photo. */
 .ams .jc-staff{position:relative;display:flex}
 .ams a.jc-pic{position:absolute;left:14px;top:14px;margin:0;gap:6px;min-height:44px;height:auto;text-decoration:none;z-index:1}
