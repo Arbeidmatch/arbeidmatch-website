@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { REQUIRED_CONSENT_TEXTS } from "./consent-copy";
-export { PRIVACY_CONSENT_TEXT, WORK_PROFILE_CONSENT_TEXT, MARKETING_CONSENT_TEXT, REQUIRED_CONSENT_TEXTS } from "./consent-copy";
+export { PRIVACY_CONSENT_TEXT, WORK_PROFILE_CONSENT_TEXT, REQUIRED_CONSENT_TEXTS, CV_SAVE_PROMISE } from "./consent-copy";
 
 export const DEFAULT_POLICY_VERSION = "2026-09-25";
 
