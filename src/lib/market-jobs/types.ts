@@ -43,6 +43,12 @@ export type MarketSiteDetail = MarketSiteCard & {
   travelToNorway: { text: string; usual: string | null };
   start: string;
   checkSourceUrl: string | null;
+  /**
+   * The advert's own words in English, translated once when the job was read
+   * (ORDER 600). requirements, tasks and gives above stay the employer's
+   * original Norwegian. Null or absent: the translation is not ready yet.
+   */
+  english?: AdvertWords | null;
   /** Check if I fit: one yes-or-no question per requirement. Absent from an ATS that predates it. */
   fit?: FitQuestion[];
   /** Check my pay: the trade's legal minimum, also when the advert names pay. Absent from an ATS that predates it. */
@@ -52,7 +58,9 @@ export type MarketSiteDetail = MarketSiteCard & {
   similar: MarketSiteCard[];
 };
 
-export type MapPoint = { lat: number; lon: number };
+export type AdvertWords = { requirements: string[]; tasks: string[]; gives: string[] };
+
+export type MapPoint ={ lat: number; lon: number };
 
 export type MarketJobsList = { jobs: MarketSiteCard[]; privateTest: boolean; staff: boolean };
 

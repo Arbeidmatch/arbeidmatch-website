@@ -252,6 +252,12 @@ type Texts = {
   close: string;
   // Check source
   checkSource: string;
+  // The advert's own words: English by default, the original Norwegian on request (ORDER 600)
+  advertTextLanguage: string;
+  advertEnglish: string;
+  advertNorwegian: string;
+  translationNote: string;
+  translationComing: string;
   sourceOpens: string;
   sourceDirect: string;
   back: string;
@@ -367,6 +373,11 @@ const EN: Texts = {
   seeRates: "See the rates",
   close: "Close",
   checkSource: "Check source",
+  advertTextLanguage: "Language of the advert text",
+  advertEnglish: "English",
+  advertNorwegian: "Norwegian (original)",
+  translationNote: "This is a translation of the employer's Norwegian advert. If the translation differs, the original advert prevails.",
+  translationComing: "The English translation is on its way. Until then, the employer's original Norwegian text is shown.",
   sourceOpens:
     "The advert opens on arbeidsplassen.nav.no, where the employer posted it. We checked the employer in the Norwegian business register before the job appeared here.",
   sourceDirect:
@@ -490,6 +501,11 @@ const NO: Texts = {
   seeRates: "Se satsene",
   close: "Lukk",
   checkSource: "Se kilden",
+  advertTextLanguage: "Språk i annonseteksten",
+  advertEnglish: "Engelsk",
+  advertNorwegian: "Norsk (original)",
+  translationNote: "Dette er en oversettelse av arbeidsgiverens norske annonse. Ved avvik gjelder den originale annonsen.",
+  translationComing: "Den engelske oversettelsen kommer snart. Til da vises arbeidsgiverens originale norske tekst.",
   sourceOpens:
     "Annonsen åpnes på arbeidsplassen.nav.no, der arbeidsgiveren la den ut. Vi sjekket arbeidsgiveren i Enhetsregisteret før jobben kom hit.",
   sourceDirect:
@@ -613,6 +629,11 @@ const RO: Texts = {
   seeRates: "Vezi tarifele",
   close: "Închide",
   checkSource: "Vezi sursa",
+  advertTextLanguage: "Limba textului din anunț",
+  advertEnglish: "Engleză",
+  advertNorwegian: "Norvegiană (original)",
+  translationNote: "Aceasta este o traducere a anunțului în norvegiană al angajatorului. Dacă traducerea diferă, prevalează anunțul original.",
+  translationComing: "Traducerea în engleză este pe drum. Până atunci se vede textul original în norvegiană al angajatorului.",
   sourceOpens:
     "Anunțul se deschide pe arbeidsplassen.nav.no, unde l-a publicat angajatorul. Am verificat angajatorul în registrul norvegian al firmelor înainte ca jobul să apară aici.",
   sourceDirect:
@@ -729,7 +750,7 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     heading: (n) => (n > 0 ? `${n} open jobs in Norway` : "Open jobs in Norway"),
     matching: (n) => `${n} matching ${n === 1 ? "job" : "jobs"}`,
     searchResults: "Search results",
-    lede: "Work for people with a trade. What each job runs on, and for how long, is written in the advert itself. EU or EEA citizenship (passport or national ID card) is required on every one of them, and we do not sponsor visas.",
+    lede: "Work for people with a trade. What each job runs on, and for how long, is written in the advert itself. Open to EU and EEA citizens with a passport or national ID card.",
     trade: "Trade",
     location: "Location",
     clearFilters: "Clear filters",
@@ -752,7 +773,7 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     heading: (n) => (n > 0 ? `${n} ${n === 1 ? "ledig jobb" : "ledige jobber"} i Norge` : "Ledige jobber i Norge"),
     matching: (n) => `${n} treff`,
     searchResults: "Søkeresultater",
-    lede: "Arbeid for folk med fag. Hva hver jobb går ut på, og hvor lenge, står i selve annonsen. EU- eller EØS-statsborgerskap (pass eller nasjonalt ID-kort) kreves på alle, og vi sponser ikke visum.",
+    lede: "Arbeid for folk med fag. Hva hver jobb går ut på, og hvor lenge, står i selve annonsen. Åpen for EU- og EØS-borgere med pass eller nasjonalt ID-kort.",
     trade: "Fag",
     location: "Sted",
     clearFilters: "Fjern filtre",
@@ -775,7 +796,7 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     heading: (n) => (n > 0 ? `${n} ${n === 1 ? "job disponibil" : "joburi disponibile"} în Norvegia` : "Joburi disponibile în Norvegia"),
     matching: (n) => `${n} ${n === 1 ? "rezultat" : "rezultate"}`,
     searchResults: "Rezultatele căutării",
-    lede: "Muncă pentru oameni cu o meserie. Ce presupune fiecare job și cât durează scrie în anunț. Cetățenia UE sau SEE (pașaport sau carte de identitate) este obligatorie la fiecare, iar noi nu sponsorizăm vize.",
+    lede: "Muncă pentru oameni cu o meserie. Ce presupune fiecare job și cât durează scrie în anunț. Deschise cetățenilor UE și SEE cu pașaport sau carte de identitate.",
     trade: "Meserie",
     location: "Locul",
     clearFilters: "Șterge filtrele",

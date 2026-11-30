@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { betaCopy } from "@/components/BetaBanner";
-import { ProtectedEmail } from "@/components/ProtectedEmail";
 import { SupportButton } from "@/components/support/SupportRequest";
 import { SITE_PATHS, hidesFooter, siteLang } from "@/components/site/siteNav";
 import { useSiteNumbers } from "@/components/NumbersProvider";
@@ -13,8 +12,10 @@ import { staffingRegisterUrl, text } from "@/lib/numbers";
 /**
  * The footer of every public page (ORDER 295): the same five columns
  * everywhere, in the page's language, the beta line inside it, and support
- * instead of a mailbox for questions. The imprint keeps the one address and
- * the owner link it has carried since 25 September 2026 (ehandelsloven § 8).
+ * instead of a mailbox for questions. The imprint keeps the company's name,
+ * org number and street; the e-mail address ehandelsloven § 8 asks for sits on
+ * /legal, one click away through "All policies" (ORDER 600, his ask of 30
+ * November 2026: no e-mail address in the footer).
  */
 export default function SiteFooter() {
   const pathname = usePathname() ?? "/";
@@ -96,7 +97,6 @@ export default function SiteFooter() {
           </details>
           <div className="legal">
             © 2026 ArbeidMatch Norge AS · {orgNumber ? `Org.nr ${orgNumber} MVA · ` : ""}{street ? `${street}, 7056 Ranheim · ` : ""}
-            <ProtectedEmail username="post" domain="arbeidmatch.no" className="" loadingLabel="" /> ·{" "}
             {/* ORDER 424: the claim opens its proof, Arbeidstilsynet's register searched for our org number. With no number from RecOS the claim stands without the link. */}
             {registerUrl ? (
               <a href={registerUrl} target="_blank" rel="noopener noreferrer">

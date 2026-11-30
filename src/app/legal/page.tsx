@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ProtectedEmail } from "@/components/ProtectedEmail";
 import LegalHtmlLang from "@/components/legal/LegalHtmlLang";
 import { PolicyLanguagePills } from "@/components/legal/SitePolicyPage";
 import { parseLegalLanguage } from "@/lib/legalPageLanguage";
@@ -57,6 +58,9 @@ export default async function LegalHubPage({ searchParams }: Props) {
             {COMPANY.name}
             {orgNumber ? ` · Org.nr ${orgNumber}` : ""}
             {street ? ` · ${street}, ${COMPANY.postcodeTown}` : ""}
+            {/* ORDER 600: the address ehandelsloven § 8 asks for sits here, with the company details, not in the footer. */}
+            {" · "}
+            <ProtectedEmail username="post" domain="arbeidmatch.no" className="" loadingLabel="" />
           </p>
         </div>
       </section>

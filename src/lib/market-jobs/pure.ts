@@ -1,5 +1,5 @@
 import { MARKET_TEXTS, capitalised, fixedPhrase, marketLangHref, payText, tradeName, type MarketLang } from "./i18n";
-import type { MapPoint, MarketEventKind, MarketSiteCard, PassReason, ReportReason } from "./types";
+import type { AdvertWords, MapPoint, MarketEventKind, MarketSiteCard, MarketSiteDetail, PassReason, ReportReason } from "./types";
 
 /**
  * The parts of the market jobs (ORDER 514) that decide something without
@@ -287,4 +287,27 @@ export function openMapUrl(p: MapPoint): string {
   const lat = p.lat.toFixed(5);
   const lon = p.lon.toFixed(5);
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=12/${lat}/${lon}`;
+}
+
+/**
+ * The advert's own words, in English by default (ORDER 600, his rule of 30
+ * November 2026: "anuntul trebuie sa fie default in engleza dar cu selector in
+ * norvegiana"). The visitor may switch to the original Norwegian. A job whose
+ * translation is not ready shows the Norwegian, and English cannot be chosen.
+ */
+export type AdvertChoice = "en" | "no";
+export const ADVERT_LANG_KEY = "mj-advert-lang";
+
+export function advertWordsFor(
+  job: Pick<MarketSiteDetail, "requirements" | "tasks" | "gives" | "english">,
+  choice: AdvertChoice,
+): { words: AdvertWords; showing: AdvertChoice; englishReady: boolean } {
+  const englishReady = Boolean(job.english && (job.english.requirements.length || job.english.tasks.length || job.english.gives.length));
+  if (englishReady && choice === "en") return { words: job.english as AdvertWords, showing: "en", englishReady };
+  return { words: { requirements: job.requirements, tasks: job.tasks, gives: job.gives }, showing: "no", englishReady };
+}
+
+/** The choice kept for the session; anything else is the default, English. */
+export function readAdvertChoice(stored: unknown): AdvertChoice {
+  return stored === "no" ? "no" : "en";
 }

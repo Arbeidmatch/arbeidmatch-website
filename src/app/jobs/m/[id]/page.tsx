@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AdvertText } from "@/components/jobs/AdvertText";
 import { MarketJobCard } from "@/components/jobs/MarketJobCard";
 import { MarketLanguageSwitch } from "@/components/jobs/MarketLanguageSwitch";
 import {
@@ -204,20 +205,6 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
       <section className="sec">
         <div className="w mj-grid">
           <div className="mj-main">
-            {job.gives.length > 0 ? (
-              <div className="card mj-gives">
-                <h2 className="mj-cap">{t.whatYouGet}</h2>
-                <ul className="mj-chips">
-                  {job.gives.map((g) => (
-                    <li key={g}>
-                      <Icon name="check" />
-                      {g}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
             <div className="card mj-pay">
               <dl className="mj-payrow">
                 <dt>{t.pay}</dt>
@@ -238,19 +225,8 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
               </div>
             </div>
 
-            {job.requirements.length > 0 ? (
-              <div className="card">
-                <h2 className="mj-h2">{t.requirements}</h2>
-                <ul className="req">
-                  {job.requirements.map((r) => (
-                    <li key={r}>
-                      <Icon name="check" />
-                      <span>{r}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
+            {/* ORDER 600: the employer's own words, English by default with the original Norwegian a click away. */}
+            <AdvertText job={job} lang={lang} />
 
             <div className="card mj-gold">
               <h2 className="mj-h2">{t.goldTitle}</h2>
@@ -285,15 +261,6 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
             <div className="card">
               <h2 className="mj-h2">{t.aboutJob}</h2>
               <dl className="mj-about">
-                {job.tasks.length > 0 ? (
-                  <Row label={t.tasks}>
-                    <ul className="mj-list">
-                      {job.tasks.map((t) => (
-                        <li key={t}>{t}</li>
-                      ))}
-                    </ul>
-                  </Row>
-                ) : null}
                 <Row label={t.housing}>
                   <TextWithUsual value={job.housing} lang={lang} />
                 </Row>
