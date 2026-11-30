@@ -45,6 +45,10 @@ export const CANDIDATE_PORTAL_REGISTER_URL = "https://www.arbeidmatch.no/candida
  * RecOS handed out for the answers given on /candidate-register. Since ORDER
  * 426 it opens the site's sign-in, which finishes the profile with it.
  */
-export function candidateRegisterUrlWithGate(token: string): string {
-  return `${CANDIDATE_PORTAL_LOGIN_ABSOLUTE_URL}?gate=${encodeURIComponent(token)}`;
+export function candidateRegisterUrlWithGate(token: string, next = ""): string {
+  // Where the person was going when they chose to create a profile (the CV
+  // builder, 30 November 2026), carried through the letter so the sign-in that
+  // finishes the profile ends there. The caller passes only a checked /candidate/ path.
+  const carried = next ? `&next=${encodeURIComponent(next)}` : "";
+  return `${CANDIDATE_PORTAL_LOGIN_ABSOLUTE_URL}?gate=${encodeURIComponent(token)}${carried}`;
 }

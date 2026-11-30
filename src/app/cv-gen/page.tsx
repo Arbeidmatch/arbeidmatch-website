@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { CvBuilder } from "@/app/cv-gen/_components/CvBuilder";
-import { getPolicyVersion } from "@/lib/cv/consent";
 import { SAMPLE_CV } from "@/lib/cv/fixtures/sample-cv";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/cv-gen" },
   title: "Build your CV",
   description:
-    "Free CV builder for jobs in Norway. Pick a layout, fill in the guided form and download an ATS ready PDF in English.",
+    "Free CV builder for jobs in Norway. Pick a layout, fill in the guided form, then save it to your profile and download an ATS ready PDF in English.",
   robots: { index: false, follow: true },
 };
 
@@ -24,5 +23,5 @@ export default async function CvGenPage({
   const params = await searchParams;
   const demo = params.demo === "1" && demoAllowed() ? SAMPLE_CV : null;
 
-  return <CvBuilder policyVersion={getPolicyVersion()} demo={demo} />;
+  return <CvBuilder demo={demo} />;
 }

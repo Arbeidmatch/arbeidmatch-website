@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AtsMeter } from "@/app/cv-gen/_components/AtsMeter";
 import { CheckboxGroup, SelectField, TextArea, TextField } from "@/app/cv-gen/_components/Fields";
-import { ConsentModal } from "@/app/cv-gen/_components/ConsentModal";
 import { CvPreview } from "@/app/cv-gen/_components/CvPreview";
 import { ImproveButton } from "@/app/cv-gen/_components/ImproveButton";
+import { SignInGate } from "@/app/cv-gen/_components/SignInGate";
+import { CV_SAVE_PROMISE } from "@/lib/cv/consent-copy";
+import { RECOS_CV_BUILDER_ENDPOINT, SAVE_PARAM, decideSaveGate, isSaveReturn } from "@/lib/cv/save-gate";
 import {
   CHANNEL_NAME,
   draftIssues,
@@ -60,10 +62,10 @@ const ghostButton =
 const smallButton =
   "rounded border border-[#E2E5EA] bg-white px-3 py-1.5 text-[13px] font-semibold text-[#55616D] transition-colors hover:border-[#0D1B2A] hover:text-[#0D1B2A] focus:outline-none focus:ring-2 focus:ring-[#0D1B2A]";
 
-export function CvBuilder({ policyVersion, demo }: { policyVersion: string; demo: CvDocument | null }) {
+export function CvBuilder({ demo }: { demo: CvDocument | null }) {
   const [doc, setDoc] = useState<CvDocument>(() => demo ?? emptyDraft());
   const [step, setStep] = useState(0);
-  const [showConsent, setShowConsent] = useState(false);
+  const [showSignIn, setShowSignIn] = useState(false);
   const [wiped, setWiped] = useState(false);
   const [downloadState, setDownloadState] = useState<"idle" | "working" | "done" | "error">("idle");
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -72,6 +74,61 @@ export function CvBuilder({ policyVersion, demo }: { policyVersion: string; demo
   const [savedDoc, setSavedDoc] = useState<CvDocument | null>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const hydrated = useRef(false);
+
+  /**
+   * Save and Download (the owner's rule, 30 November 2026). RecOS is asked first
+   * whether this browser is signed in as a candidate; if it is, the CV is saved
+   * to the profile and the PDF comes back for download. If it is not, the
+   * sign-in step opens and the draft stays here until the candidate is back.
+   */
+  const saveAndDownload = useCallback(async (current: CvDocument, joinLetter: boolean) => {
+    setDownloadState("working");
+    setDownloadError(null);
+    try {
+      const check = await fetch(RECOS_CV_BUILDER_ENDPOINT, { method: "GET", credentials: "include", cache: "no-store" });
+      const decision = decideSaveGate(check.status);
+      if (decision !== "save") {
+        setDownloadState(decision === "sign_in" ? "idle" : "error");
+        if (decision === "sign_in") setShowSignIn(true);
+        else setDownloadError("Your profile is taking a moment to answer. Please try again.");
+        return;
+      }
+
+      const response = await fetch(RECOS_CV_BUILDER_ENDPOINT, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cv: current, combined: joinLetter && Boolean(current.coverLetter) }),
+      });
+      if (decideSaveGate(response.status) === "sign_in") {
+        setDownloadState("idle");
+        setShowSignIn(true);
+        return;
+      }
+      if (!response.ok) {
+        const result = (await response.json().catch(() => ({}))) as { error?: string };
+        setDownloadError(result.error ?? "Saving is taking longer than usual. Please try again.");
+        setDownloadState("error");
+        return;
+      }
+
+      const blob = await response.blob();
+      const disposition = response.headers.get("Content-Disposition") ?? "";
+      const fileName = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "ArbeidMatch_CV.pdf";
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      setDownloadState("done");
+    } catch {
+      setDownloadError("Your profile is taking a moment to answer. Check your connection and try again.");
+      setDownloadState("error");
+    }
+  }, []);
 
   // Restore a draft on first paint. The demo fixture wins so screenshots are stable.
   useEffect(() => {
@@ -92,7 +149,17 @@ export function CvBuilder({ policyVersion, demo }: { policyVersion: string; demo
     // Reading localStorage is only possible after mount, so restoring a draft is
     // necessarily a second render. There is no server value to hydrate from.
     if (stored) setDoc(stored);
-  }, [demo]);
+
+    // Back from signing in (RecOS /candidate/cv-builder-return): the draft is
+    // saved and downloaded at once, on the review step. The flag is used once.
+    if (isSaveReturn(window.location.search)) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete(SAVE_PARAM);
+      window.history.replaceState(null, "", url.toString());
+      setStep(STEPS.length - 1);
+      if (stored && isCompleteDraft(stored)) void saveAndDownload(stored, false);
+    }
+  }, [demo, saveAndDownload]);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") return;
@@ -155,52 +222,17 @@ export function CvBuilder({ policyVersion, demo }: { policyVersion: string; demo
     channelRef.current?.postMessage(message);
     setDoc(emptyDraft());
     setStep(0);
-    setShowConsent(false);
+    setShowSignIn(false);
     setWiped(true);
   }, []);
-
-  async function download(token: string) {
-    setDownloadState("working");
-    setDownloadError(null);
-    try {
-      const response = await fetch("/api/cv/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, kind: combined && doc.coverLetter ? "combined" : "cv" }),
-      });
-
-      if (!response.ok) {
-        const result = (await response.json().catch(() => ({}))) as { error?: string };
-        setDownloadError(result.error ?? "The download failed. Your CV was also emailed to you.");
-        setDownloadState("error");
-        return;
-      }
-
-      const blob = await response.blob();
-      const disposition = response.headers.get("Content-Disposition") ?? "";
-      const fileName = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "ArbeidMatch_CV.pdf";
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = fileName;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
-      setDownloadState("done");
-    } catch {
-      setDownloadError("The download failed. Your CV was also emailed to you.");
-      setDownloadState("error");
-    }
-  }
 
   if (wiped) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-[#0D1B2A]">Your data has been deleted</h1>
+        <h1 className="text-2xl font-bold text-[#0D1B2A]">Your draft is cleared</h1>
         <p className="mt-3 text-[16px] leading-relaxed text-[#55616D]">
-          Your data has been deleted from the CV generator. Nothing was saved. If you want a
-          PDF, you will need to start the CV from the beginning.
+          Everything you typed is cleared from this browser. A CV you saved earlier stays on
+          your ArbeidMatch profile. Start a new CV whenever you like.
         </p>
         <button type="button" onClick={() => setWiped(false)} className={`${primaryButton} mt-6`}>
           Start over
@@ -231,7 +263,7 @@ export function CvBuilder({ policyVersion, demo }: { policyVersion: string; demo
                 issues={issues}
                 combined={combined}
                 setCombined={setCombined}
-                onDownload={() => setShowConsent(true)}
+                onDownload={() => void saveAndDownload(doc, combined)}
                 downloadState={downloadState}
                 downloadError={downloadError}
                 onGoToStep={goToStep}
@@ -283,18 +315,7 @@ export function CvBuilder({ policyVersion, demo }: { policyVersion: string; demo
 
       <MobileBar onDownload={() => setStep(STEPS.length - 1)} />
 
-      {showConsent ? (
-        <ConsentModal
-          doc={doc}
-          policyVersion={policyVersion}
-          onClose={() => setShowConsent(false)}
-          onDecline={wipeEverything}
-          onVerified={(token) => {
-            setShowConsent(false);
-            void download(token);
-          }}
-        />
-      ) : null}
+      {showSignIn ? <SignInGate onClose={() => setShowSignIn(false)} /> : null}
     </div>
   );
 }
@@ -1220,8 +1241,8 @@ function ReviewStep({
   return (
     <>
       <StepHeading
-        title="Review and download"
-        intro="Check the preview, then download. We confirm your consent with a code sent to your email, and your CV arrives in the same inbox."
+        title="Review, save and download"
+        intro={`Check the preview, then save and download. ${CV_SAVE_PROMISE}`}
       />
 
       <div className="mb-6 lg:hidden">
@@ -1257,14 +1278,13 @@ function ReviewStep({
             className="mt-1 h-4 w-4 accent-[#C9A84C]"
           />
           <span className="text-[14px] leading-relaxed text-[#0D1B2A]">
-            Download the CV and cover letter as one file. Either way, both files are also
-            emailed to you as separate attachments.
+            Download the CV and cover letter as one file. Your profile keeps the CV on its own.
           </span>
         </label>
       ) : null}
 
       <button type="button" className={primaryButton} onClick={onDownload} disabled={!complete || downloadState === "working"}>
-        {downloadState === "working" ? "Preparing your PDF..." : "Download PDF"}
+        {downloadState === "working" ? "Saving your CV..." : "Save and download PDF"}
       </button>
 
       {!complete ? (
@@ -1275,7 +1295,7 @@ function ReviewStep({
 
       {downloadState === "done" ? (
         <p className="mt-3 text-[14px] font-medium text-[#1D9E75]" aria-live="polite">
-          Downloaded. A copy is in your inbox, with a link to see or delete your data.
+          Saved to your ArbeidMatch profile and downloaded. You find it with your CV on your profile.
         </p>
       ) : null}
 
