@@ -739,3 +739,17 @@
 .ams .mj-fit-r.ok{background:#E3F1E7}
 .ams .mj-fit-jobs{margin:12px 0 0;padding-left:20px}
 .ams .mj-fit-jobs a{text-decoration:underline}
+/* ORDER 602: views, likes and shares on our own jobs, and the Share button that counts. */
+.ams .jn{display:inline-flex;align-items:center;gap:14px;font-size:13px;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums}
+.ams .jn>span{display:inline-flex;align-items:center;gap:5px}
+.ams .jn svg.i{width:15px;height:15px;stroke-width:2}
+.ams .jc-b .jn{margin-top:4px}
+.ams .jc-no{font-size:14px;color:var(--soft)}
+.ams .jc-staff>.jc-share{position:absolute;right:14px;top:14px;margin:0;height:44px;min-height:44px;padding:0 14px;gap:6px;z-index:1}
+.ams .jc-share svg.i,.ams .jn-share svg.i{width:16px;height:16px;stroke-width:2.2}
+.ams .jc-share:focus-visible,.ams .jn-share:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ams .jp-no{margin:-6px 0 10px;color:var(--dim);font-size:15px}
+.ams .jn-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:0 0 18px}
+.ams .dark .jn{color:var(--dim)}
+.ams .jn-share{height:44px;min-height:44px;padding:0 16px;gap:8px}
+@media (max-width:760px){.ams .band .jn-share{width:auto}}

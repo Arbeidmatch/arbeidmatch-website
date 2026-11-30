@@ -743,6 +743,11 @@ export type ListTexts = {
   payInAdvert: string;
   employedByUs: string;
   networkPartner: string;
+  /** ORDER 602: the Share button on our own jobs, its window, and the three numbers read aloud. */
+  share: string;
+  shareTitle: string;
+  shareLead: string;
+  numbers: (views: number, likes: number, shares: number) => string;
 };
 
 export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
@@ -768,6 +773,10 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     payInAdvert: "Pay in the advert",
     employedByUs: "Employed by ArbeidMatch",
     networkPartner: "Network partner",
+    share: "Share",
+    shareTitle: "Share this job",
+    shareLead: "Send it to someone it could suit.",
+    numbers: (v, l, s) => `${v} ${v === 1 ? "view" : "views"}, ${l} ${l === 1 ? "like" : "likes"}, ${s} ${s === 1 ? "share" : "shares"}`,
   },
   no: {
     heading: (n) => (n > 0 ? `${n} ${n === 1 ? "ledig jobb" : "ledige jobber"} i Norge` : "Ledige jobber i Norge"),
@@ -791,6 +800,10 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     payInAdvert: "Lønn står i annonsen",
     employedByUs: "Ansatt i ArbeidMatch",
     networkPartner: "Nettverkspartner",
+    share: "Del",
+    shareTitle: "Del denne jobben",
+    shareLead: "Send den til noen den kan passe for.",
+    numbers: (v, l, s) => `${v} ${v === 1 ? "visning" : "visninger"}, ${l} liker, ${s} ${s === 1 ? "deling" : "delinger"}`,
   },
   ro: {
     heading: (n) => (n > 0 ? `${n} ${n === 1 ? "job disponibil" : "joburi disponibile"} în Norvegia` : "Joburi disponibile în Norvegia"),
@@ -814,5 +827,9 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     payInAdvert: "Salariul e în anunț",
     employedByUs: "Angajat de ArbeidMatch",
     networkPartner: "Partener din rețea",
+    share: "Distribuie",
+    shareTitle: "Distribuie acest job",
+    shareLead: "Trimite-l cuiva căruia i s-ar potrivi.",
+    numbers: (v, l, s) => `${v} ${v === 1 ? "vizualizare" : "vizualizări"}, ${l} aprecieri, ${s} ${s === 1 ? "distribuire" : "distribuiri"}`,
   },
 };

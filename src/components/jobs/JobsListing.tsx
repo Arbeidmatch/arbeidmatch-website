@@ -7,6 +7,8 @@ import { signupPlacement } from "@/lib/jobs-signup-placement";
 import { LIST_TEXTS, MARKET_LANG_TAG, MARKET_TEXTS, marketLangHref, type ListTexts, type MarketLang } from "@/lib/market-jobs/i18n";
 import { mergeNewestFirst, staffPictureUrl } from "@/lib/market-jobs/pure";
 import type { MarketSiteCard } from "@/lib/market-jobs/types";
+import { JobShareButton } from "./JobEngagement";
+import { JobNumbers } from "./JobNumbers";
 import { MarketJobCard } from "./MarketJobCard";
 import { MarketLanguageSwitch } from "./MarketLanguageSwitch";
 
@@ -56,15 +58,24 @@ export function JobCard({ job, lang = "en", staffPicture = false }: { job: Publi
   // HIS WORDS, 4 October 2026: the card never names the client, so it says what the reader can know.
   const employs = job.engagement === "staffing" ? t.employedByUs : job.engagement === "recruitment" ? t.networkPartner : null;
   const dsb = job.public_requires_dsb || job.industry === "electrical";
+  // ORDER 602: English first, with the Norwegian trade name beside it, as on the market cards.
+  const title = (job.title_en ?? "").trim() || job.title;
+  const tradeNo = (job.trade_no ?? "").trim();
   const body = (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="jc-ph" src={jobCardImage(job)} alt="" loading="lazy" />
       <span className="jc-b">
         <span className="eb" lang={job.category ? own : undefined}>{job.category || t.openPosition}</span>
-        <h3 lang={own}>{job.title}</h3>
+        <h3 lang={own}>{title}</h3>
+        {tradeNo && tradeNo !== title ? (
+          <span className="jc-no">
+            {MARKET_TEXTS[lang].norwegianLabel} <span lang="nb">{tradeNo}</span>
+          </span>
+        ) : null}
         <p>{[where, employs].filter(Boolean).join(" · ")}</p>
         <span className="jc-m">EU/EEA{dsb ? " · DSB certified" : ""}</span>
+        <JobNumbers views={job.public_views} likes={job.public_likes} shares={job.public_shares} lang={lang} />
         <span className="jc-f">
           <span>{rate ?? t.payInAdvert}</span>
           <Icon name="arrow" />
@@ -79,14 +90,17 @@ export function JobCard({ job, lang = "en", staffPicture = false }: { job: Publi
   ) : (
     <div className="jc">{body}</div>
   );
-  if (!staffPicture) return card;
+  // The Share button sits beside the card's link, never inside it (a button inside a link is two targets in one).
   return (
     <div className="jc-staff">
       {card}
-      <a className="mj-test jc-pic" href={staffPictureUrl(atsBaseUrl(), job.id)} title={MARKET_TEXTS[lang].staffOnly}>
-        <Icon name="edit" />
-        {MARKET_TEXTS[lang].changePicture}
-      </a>
+      {href ? <JobShareButton id={job.id} title={title} path={href} lang={lang} /> : null}
+      {staffPicture ? (
+        <a className="mj-test jc-pic" href={staffPictureUrl(atsBaseUrl(), job.id)} title={MARKET_TEXTS[lang].staffOnly}>
+          <Icon name="edit" />
+          {MARKET_TEXTS[lang].changePicture}
+        </a>
+      ) : null}
     </div>
   );
 }

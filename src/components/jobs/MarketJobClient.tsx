@@ -52,7 +52,7 @@ export function MarketViewBeacon({ id }: { id: string }) {
  * A modal dialog on the native element: Escape closes it, focus moves in when
  * it opens and back to the button that opened it when it closes.
  */
-function Dialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function Dialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const opener = useRef<Element | null>(null);

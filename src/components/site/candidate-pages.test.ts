@@ -113,9 +113,10 @@ describe("the job page", () => {
     expect(page).not.toMatch(/<form/);
   });
 
-  it("shows the advert's photo and no counters", () => {
+  // ORDER 602 (30 November 2026) brought the views, likes and shares back, with a Share button that counts.
+  it("shows the advert's photo, its numbers and the Share button", () => {
     expect(page).toContain("src={jobCardImage(job)}");
-    expect(page).not.toContain("JobEngagement");
+    expect(page).toContain("<JobPageEngagement");
   });
 });
 

@@ -127,6 +127,14 @@ export type PublicJob = {
    * nothing rather than guessing at the one sentence that must not be wrong.
    */
   engagement?: "staffing" | "recruitment" | null;
+  /**
+   * ORDER 602: the title in English ("Plasterer - Trondheim") and the
+   * Norwegian trade name to show beside it ("Pusser (murpuss)"), resolved in
+   * the ATS. Optional for the same reason as above; without them the card
+   * shows the title as it is.
+   */
+  title_en?: string | null;
+  trade_no?: string | null;
 };
 
 export type Industry = "construction" | "automotive" | "industry" | "electrical";

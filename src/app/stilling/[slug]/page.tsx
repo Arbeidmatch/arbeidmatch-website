@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JobPostingJsonLd } from "@/components/seo/JobPostingJsonLd";
 import { ApplyGateButton } from "@/components/jobs/ApplyGateButton";
+import { JobPageEngagement } from "@/components/jobs/JobEngagement";
 import { Icon } from "@/components/site/Icon";
 import {
   fetchPublicJob,
@@ -188,7 +189,9 @@ export default async function StillingPage({ params }: Props) {
 
   // ORDER 295, stage 3 (the approved mockup of 15 November 2026): the title,
   // the facts as a grid under it and the advert's own photo beside them, then
-  // what the job asks and the advert. No view, like, share or save counters.
+  // what the job asks and the advert. ORDER 602 (his words, 30 November 2026:
+  // "nu se vad si cate vizualizari au, distribuire etc") puts the views, likes
+  // and shares back under the title, with a Share button that counts.
   const gridOrder = ["Pay", "Where", "Hours", "Start", "Contract", "Employer"];
   const ordered = [...terms].sort((a, b) => {
     const ia = gridOrder.indexOf(a.label);
@@ -198,6 +201,9 @@ export default async function StillingPage({ params }: Props) {
   const facts = ordered.slice(0, 6);
   const moreFacts = ordered.slice(6);
   const applyClass = "btn gold";
+  // ORDER 602: English first, with the Norwegian trade name beside it.
+  const title = (job.title_en ?? "").trim() || job.title;
+  const tradeNo = (job.trade_no ?? "").trim();
 
   return (
     <article className="ams page jobpage" lang="en">
@@ -212,7 +218,18 @@ export default async function StillingPage({ params }: Props) {
           <div className="band-g">
             <div>
               <span className="eb">{[company, trade].filter(Boolean).join(" · ") || "Open position"}</span>
-              <h1>{job.title}</h1>
+              <h1>{title}</h1>
+              {tradeNo && tradeNo !== title ? (
+                <p className="jp-no">
+                  Norwegian: <span lang="nb">{tradeNo}</span>
+                </p>
+              ) : null}
+              <JobPageEngagement
+                id={job.id}
+                title={title}
+                path={`/stilling/${encodeURIComponent(slug)}`}
+                initial={{ views: job.public_views ?? 0, likes: job.public_likes ?? 0, shares: job.public_shares ?? 0 }}
+              />
               <dl className="fgrid">
                 {facts.map((f) => (
                   <div key={f.label}>
