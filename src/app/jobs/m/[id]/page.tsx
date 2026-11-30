@@ -258,7 +258,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
                 <b>{t.bigAdvantageLabel}</b> {t.bigAdvantage}
               </p>
               <p>
-                <b>{t.guaranteeLabel}</b> {t.guarantee(t.workingDays(2))}
+                <b>{t.guaranteeLabel}</b> {t.guarantee}
               </p>
               <ol className="mj-steps">
                 <li>
