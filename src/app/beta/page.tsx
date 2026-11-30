@@ -16,7 +16,10 @@ import { BetaForside } from "./BetaForside";
 const serif = Cormorant_Garamond({
   subsets: ["latin"],
   weight: ["300", "400", "500"],
-  style: ["normal", "italic"],
+  // No italic (30 November 2026, ORDER 602): nothing on the page sets one, and
+  // Google answered the italic faces with fonts.gstatic.com/l/font?kit=...&...
+  // addresses, which the production build refused ("next/font/google queries
+  // have exactly one entry"), four builds in a row.
   variable: "--font-serif",
   display: "swap",
 });
