@@ -14,7 +14,9 @@ employers. Two routes: `/cv` (guide and landing page) and `/cv-gen` (the builder
 | Parsability test suite (build gate) | Done, passing |
 | `/cv-gen` builder, stepper, live preview, mobile preview tab, ATS meter | Done |
 | "Improve this" suggestion engine | Done |
-| `/api/cv/*` routes: OTP, consent, download, my-data, erasure, retention | Done |
+| `/api/cv/*` routes: my-data, erasure, retention | Done |
+| Save and download after sign-in, to the RecOS profile (30 Nov 2026) | Written, needs `CV_BUILDER_RENDER_SECRET` in both projects |
+| E-mail code path (`consent/start`, `consent/verify`, `generate`) | Retired 30 Nov 2026, answers 410 |
 | `/cv` landing page and guide | Done |
 | Guide screenshots | Generated, 9 steps at 1440x900 and 390x844 |
 | Supabase migration applied to `navzhgscvzngzbfxayoh` | Done, 2026-07-31 |
@@ -165,34 +167,55 @@ transliterated to ASCII.
 
 ## Data flow and GDPR
 
-**No personal data reaches our servers before consent is verified.** While the
-user fills the form everything lives in `localStorage` under
-`arbeidmatch:cv-draft:v1`. There is no autosave to the database and no analytics
-event carrying form values.
+**The owner's rule, 30 November 2026:** "trebuie sa fie logat ca sa-si poata descarca
+cv-ul". Anyone can build a CV without an account; saving and downloading it needs a
+signed-in candidate profile, and the CV is then saved on that profile in RecOS.
 
-1. The user clicks Download PDF. The consent modal opens with two required
-   checkboxes (privacy policy and terms; work profile creation) and one optional
-   one (job alerts by email).
-2. The exact rendered text of the two required statements is hashed with SHA-256
-   on both the client and the server and stored with the consent record next to a
-   `policy_version` string.
-3. `POST /api/cv/consent/start` creates a six digit code with `crypto.randomInt`,
-   stores only `sha256(code + CV_OTP_PEPPER)` with a 10 minute TTL, and emails it.
-   At this stage the email address exists only as a hash in `cv_otp.email_hash`.
-4. `POST /api/cv/consent/verify` checks the code, then in one transaction upserts
-   `cv_candidates`, inserts `cv_consents`, inserts `cv_documents`, marks the OTP
-   consumed and issues a single use 15 minute download token.
-5. `POST /api/cv/generate` exchanges that token for the PDF.
-6. If the user declines or abandons, `POST /api/cv/consent/decline` records only a
-   random session id, the client wipes `localStorage` and the preview tab, and the
-   deletion modal appears. This is irreversible by design; there is no hidden backup.
+While the candidate fills the form everything lives in `localStorage` under
+`arbeidmatch:cv-draft:v1`. There is no autosave to any server and no analytics event
+carrying form values.
+
+1. The candidate presses **Save and download PDF**. The builder asks RecOS
+   `GET https://ats.arbeidmatch.no/api/public/candidate-cv-builder` with credentials.
+   www.arbeidmatch.no and ats.arbeidmatch.no are the same site, so the candidate's Lax
+   session cookie travels. Nothing personal is sent or answered.
+2. **401 or 403** (not signed in, or a team account in this browser): the sign-in step
+   opens (`SignInGate.tsx`) with two equal buttons, to
+   `/candidate-login?next=/candidate/cv-builder-return` and
+   `/candidate-register?next=/candidate/cv-builder-return`. The draft stays in the
+   browser. Every way in carries `next`: the e-mail code and its handover, Google and
+   the fingerprint (RecOS `/candidate/sign-in/start`), and registration, whose letter
+   link now carries `next` beside the gate token (`candidateRegisterUrlWithGate`).
+3. RecOS `/candidate/cv-builder-return` (inside the candidate portal, so it needs the
+   session) answers 303 to `https://www.arbeidmatch.no/cv-gen?save=1`.
+4. **Signed in** (directly, or back with `?save=1` and a complete draft): the builder
+   posts `{ cv, combined }` as JSON to the same RecOS route. JSON forces a preflight;
+   RecOS answers credentialed CORS only to https://www.arbeidmatch.no and
+   https://arbeidmatch.no, checks the origin, the size (128 KB), the sign-in's own end
+   and the candidate session, then calls this site's `POST /api/cv/render-internal`
+   signed with `CV_BUILDER_RENDER_SECRET` (HMAC-SHA256 over `<timestamp>.<body>`, five
+   minutes). That route validates the document, renders the PDF and stores nothing.
+5. RecOS files the PDF as a CV on the profile through the same helper the portal's own
+   upload uses (inbound gate, duplicate rules, automatic CV read), marked
+   `source: cv-builder`, beside the CV RecOS draws from the profile fields, and
+   returns the PDF for download.
+
+The consent is the one the candidate gave when the profile was created, in RecOS's
+registration. The builder asks no second consent and has no job alerts box.
+
+**The retired path.** Until 30 November 2026 the builder confirmed consent with an
+e-mail code and stored the CV in this site's `cv_` tables (`consent/start`,
+`consent/verify`, `generate`). Those three routes now answer 410. `my-data`,
+`delete` and `retention` keep working for the rows written before, which expire by
+retention; nothing of them is moved or linked to RecOS. The consent wording in
+`consent-copy.ts` is kept unchanged because those records store its hash.
 
 Never collected: national identity number, date of birth, marital status,
 nationality beyond work permit status, photo, health data. `looksLikeNationalId`
 in `schema.ts` powers a non-blocking warning when something that looks like a
 national ID is pasted into a free text field.
 
-### OTP hardening
+### OTP hardening (the retired path)
 
 - 5 verification attempts per code, then the code is invalidated
 - 60 second resend cooldown, 3 codes per email per hour, 10 per IP per hour
@@ -281,8 +304,12 @@ only what the manifest lists, so a missing shot leaves a gap rather than a broke
 
 ## Environment variables
 
+`CV_BUILDER_RENDER_SECRET` must be set to the same value in this project and in the RecOS
+project, in Vercel for Production (and Preview where the builder is tested). Without it
+RecOS answers 503 to a save and this site's renderer refuses every call.
+
 `CV_OTP_PEPPER`, `CV_DOWNLOAD_TOKEN_SECRET`, `CV_INTERNAL_SHARED_SECRET` and
-`ATS_EMAIL_SECRET` must be set in Vercel for Production, Preview and Development.
+`ATS_EMAIL_SECRET` serve the retired path and the rows it wrote.
 
 Without the pepper, `hashEmail` and `hashOtpCode` return null and the consent routes fail
 closed with a generic error rather than storing anything unhashed. Without

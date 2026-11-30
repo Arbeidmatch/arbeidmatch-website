@@ -513,6 +513,8 @@ export function CreateProfile({ lang, params, onSignIn, embedded = false }: { la
         consent: true,
         consent_text_version: GATE_CONSENT_TEXT_VERSION,
         source: gateSourceFrom(params ?? new URLSearchParams()),
+        // Where the visitor was going (the CV builder's return): the letter carries it back.
+        ...(safeNext(params?.get("next")) ? { next: safeNext(params?.get("next")) } : {}),
         website,
       }),
     }).catch(() => null);

@@ -9,6 +9,7 @@ import { CANDIDATE_REGISTER_URL, profileRequestLetter, verifiedProfileNoticeLett
 import { unsubscribeUrlFor } from "@/lib/emailSubscription";
 import { candidateGateBodySchema, gateSourceFrom, isAdult, parseCitizenshipRule } from "@/lib/candidateGate";
 import { candidateRegisterUrlWithGate } from "@/lib/candidatePortal";
+import { safeNext } from "@/components/candidate-login/candidateLoginRules";
 import { atsBase, portalSecret, visitorIp } from "@/lib/prosjekter/ats";
 
 export const dynamic = "force-dynamic";
@@ -126,7 +127,8 @@ export async function POST(request: NextRequest) {
       },
     );
 
-    const registerUrl = candidateRegisterUrlWithGate(token);
+    // The way back to where the visitor was going (the CV builder): only a /candidate/ path rides the letter.
+    const registerUrl = candidateRegisterUrlWithGate(token, safeNext(parsed.data.next));
     const letter = profileRequestLetter({
       to: email,
       unsubscribeUrl: await unsubscribeUrlFor(email, "candidate-join-network"),

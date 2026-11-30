@@ -85,6 +85,8 @@ export const candidateGateBodySchema = z.object({
   consent: z.literal(true),
   consent_text_version: z.literal(GATE_CONSENT_TEXT_VERSION),
   source: z.string().max(220).optional(),
+  /** Where the sign-in that finishes the profile goes on to; checked again by safeNext. */
+  next: z.string().max(400).optional(),
 });
 
 export type CandidateGateBody = z.infer<typeof candidateGateBodySchema>;
