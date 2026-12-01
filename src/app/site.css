@@ -649,6 +649,11 @@
 .ams .mj-adnote a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .ams .mj-adbody{display:flex;flex-direction:column;gap:20px}
 .ams .mj-adbody section{display:flex;flex-direction:column;gap:12px}
+/* ORDER 660: the employer's running text, and the position as the employer named it */
+.ams .mj-para{margin:0;font-size:16px;line-height:1.6;color:var(--text);overflow-wrap:anywhere}
+.ams .mj-intro .mj-para:first-child{font-size:17px}
+.ams .mj-advtitle{margin:4px 0 0;font-size:18px;font-weight:600;color:var(--gold);overflow-wrap:anywhere}
+.ams .mjc-adv{margin:-4px 0 0;font-size:14px;font-weight:600;color:var(--soft);overflow-wrap:anywhere}
 .ams .mj-payrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;margin:0}
 .ams .mj-payrow dt{font-size:16px;color:var(--soft)}
 .ams .mj-payrow dd{margin:0;font:800 24px/1.2 var(--font-sans),"Plus Jakarta Sans",system-ui,sans-serif;color:var(--goldink)}

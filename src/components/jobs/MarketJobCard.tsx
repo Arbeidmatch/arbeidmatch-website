@@ -32,6 +32,7 @@ export function MarketJobCard({ card, privateTest = false, lang = "en" }: { card
           <span className="mjc-id">{v.idLine}</span>
         </span>
         <h3>{v.title}</h3>
+        {v.advertTitle ? <p className="mjc-adv">{v.advertTitle}</p> : null}
         <p>{v.placeLine}</p>
         {v.perks.length > 0 ? (
           <span className="mjc-perks">

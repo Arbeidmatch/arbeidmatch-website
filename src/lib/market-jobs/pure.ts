@@ -120,10 +120,15 @@ export type MarketCardView = {
   tradeEn: string;
   tradeNo: string;
   title: string;
+  /** ORDER 660: the advert's own title, when it says more than the trade word. */
+  advertTitle: string | null;
   placeLine: string;
   idLine: string;
   applyBy: string | null;
+  /** The advert's pay, or "Pay agreed with the employer": never the legal minimum (ORDER 660). */
   pay: string | null;
+  /** The advert itself states the pay. */
+  payStated: boolean;
   perks: string[];
   badges: Array<{ label: string; tone: "green" | "gold" | "navy" }>;
   privateTest: boolean;
@@ -149,7 +154,9 @@ export function marketCardView(card: MarketSiteCard, listPrivateTest = false, la
     badges.push({ label: t.positions(card.positions), tone: "navy" });
   }
   const trade = tradeName(card.trade, lang);
-  const pay = card.pay?.trim() || card.payFloor?.label?.trim() || null;
+  // ORDER 660: the legal minimum is never the pay a card shows; without pay in the advert it is agreed with the employer.
+  const pay = card.pay?.trim() || null;
+  const ownTitle = card.advertTitle?.trim() || null;
   return {
     id: card.id,
     href: marketLangHref(marketJobPath(card.id), lang),
@@ -161,7 +168,9 @@ export function marketCardView(card: MarketSiteCard, listPrivateTest = false, la
     placeLine: [...where, t.localEmployer].join(", "),
     idLine: t.jobId(card.id),
     applyBy: card.applyBy?.trim() ? fixedPhrase(card.applyBy.trim(), lang) : null,
-    pay: pay ? payText(pay, lang) : null,
+    advertTitle: ownTitle && ownTitle.toLowerCase() !== card.trade.no.trim().toLowerCase() && ownTitle.toLowerCase() !== card.trade.en.trim().toLowerCase() ? ownTitle : null,
+    pay: pay ? payText(pay, lang) : t.payAgreedCard,
+    payStated: Boolean(pay),
     perks: card.perks.filter((p) => typeof p === "string" && p.trim()).slice(0, 3),
     badges,
     privateTest: listPrivateTest || card.privateTest,
@@ -316,13 +325,25 @@ export function openMapUrl(p: MapPoint): string {
  */
 export type AdvertShown = "original" | "translation" | "coming";
 
+function advertHasProse(w: AdvertWords): boolean {
+  const p = w.prose;
+  return Boolean(p && (p.about.length || p.tasks.length || p.requirements.length || p.gives.length));
+}
+
+/** Nothing to show: no list item and no paragraph. */
+export function isEmptyAdvert(w: AdvertWords): boolean {
+  return !w.requirements.length && !w.tasks.length && !w.gives.length && !advertHasProse(w);
+}
+
 export function advertFor(
-  job: Pick<MarketSiteDetail, "requirements" | "tasks" | "gives"> & { english?: AdvertWords | null; romanian?: AdvertWords | null },
+  job: Pick<MarketSiteDetail, "requirements" | "tasks" | "gives" | "prose"> & { english?: AdvertWords | null; romanian?: AdvertWords | null },
   lang: MarketLang,
 ): { words: AdvertWords; shown: AdvertShown } {
-  const original: AdvertWords = { requirements: job.requirements, tasks: job.tasks, gives: job.gives };
+  const original: AdvertWords = { requirements: job.requirements, tasks: job.tasks, gives: job.gives, ...(job.prose ? { prose: job.prose } : {}) };
   if (lang === "no") return { words: original, shown: "original" };
   const stored = lang === "en" ? job.english : job.romanian;
-  const ready = Boolean(stored && (stored.requirements.length || stored.tasks.length || stored.gives.length));
+  // ORDER 660: a translation made before the advert's running text was read is not the whole advert.
+  const wantsProse = advertHasProse(original);
+  const ready = Boolean(stored && !isEmptyAdvert(stored) && (!wantsProse || stored.prose));
   return ready ? { words: stored as AdvertWords, shown: "translation" } : { words: original, shown: "coming" };
 }

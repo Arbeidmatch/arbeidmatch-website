@@ -19,7 +19,7 @@ import {
   MARKET_LANG_TAG,
   MARKET_TEXTS,
   fixedPhrase,
-  floorLevelText,
+  floorLawText,
   floorSourceText,
   marketLangHref,
   parseMarketLang,
@@ -140,6 +140,8 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
   const v = marketCardView(job, false, lang);
   // ORDER 619: the employer's application page, else the advert; an ATS from before it sends only the advert.
   const applyUrl = job.applyUrl !== undefined ? job.applyUrl : job.checkSourceUrl;
+  // ORDER 660: the legal minimum only in the small sentence, and only when RecOS confirmed the trade from the advert.
+  const floorLaw = job.pay ? null : floorLawText(job.payFloor, lang);
   const badges = job.recruitmentOnly ? [...v.badges, { label: t.recruitment, tone: "navy" as const }] : v.badges;
   const tag = MARKET_LANG_TAG[lang];
   const top = (
@@ -163,6 +165,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
             {job.privateTest ? <p className="mj-test">{t.privateTest}</p> : null}
             <span className="eb">{tradeLine}</span>
             <h1>{v.title}</h1>
+            {v.advertTitle ? <p className="mj-advtitle">{v.advertTitle}</p> : null}
             <p className="mj-place">{v.placeLine}</p>
             <p className="mj-closed" role="status">
               {t.closed}
@@ -191,6 +194,8 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
           {job.privateTest ? <p className="mj-test">{t.privateTest}</p> : null}
           <span className="eb">{tradeLine}</span>
           <h1>{v.title}</h1>
+          {/* ORDER 660: the position as the employer named it, under our trade word. */}
+          {v.advertTitle ? <p className="mj-advtitle">{v.advertTitle}</p> : null}
           <p className="mj-place">{v.placeLine}</p>
           {badges.length > 0 ? (
             <p className="mj-badges">
@@ -210,15 +215,19 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
             <div className="card mj-pay">
               <dl className="mj-payrow">
                 <dt>{t.pay}</dt>
-                <dd>{v.pay ?? fixedPhrase("Discussed at the interview", lang)}</dd>
+                {/* ORDER 660: without pay in the advert the headline is words; the legal minimum never stands here. */}
+                <dd>{v.payStated ? v.pay : t.payAgreed}</dd>
               </dl>
-              {!job.pay && job.payFloor ? (
+              {!job.pay && job.payFloor && floorLaw ? (
                 <p className="mj-floor">
-                  {floorLevelText(job.payFloor.level, lang)} {t.source}{" "}
+                  {floorLaw} {t.source}{" "}
                   <a href={job.payFloor.source.url} target="_blank" rel="noopener noreferrer">
                     {floorSourceText(job.payFloor.source.text, lang)}
                   </a>
+                  . {t.paySetter}
                 </p>
+              ) : !job.pay ? (
+                <p className="mj-floor">{t.paySetter}</p>
               ) : null}
               <div className="mj-btns">
                 <RecommendButton id={job.id} fit={job.fit} lang={lang} />
@@ -271,6 +280,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
                   <TextWithUsual value={job.travelToNorway} lang={lang} />
                 </Row>
                 <Row label={t.start}>{fixedPhrase(job.start, lang)}</Row>
+                {job.employment ? <Row label={t.employment}>{fixedPhrase(job.employment, lang)}</Row> : null}
                 <Row label={t.hours}>{fixedPhrase(job.hours, lang)}</Row>
                 {v.applyBy ? <Row label={t.applyBy}>{v.applyBy}</Row> : null}
               </dl>
@@ -293,7 +303,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
       {/* Phone: Recommend me always in reach. */}
       <div className="jobbar">
         <span>
-          {v.pay ?? t.payAtInterview}
+          {v.pay}
           <small>{v.placeLine}</small>
         </span>
         <RecommendButton id={job.id} fit={job.fit} lang={lang} />

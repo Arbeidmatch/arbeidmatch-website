@@ -121,15 +121,28 @@ describe("a market card in the list", () => {
     expect(silent).not.toContain("English works");
   });
 
-  it("shows pay only when the advert states it", () => {
-    expect(marketCardView(card()).pay).toBeNull();
+  it("shows the advert's pay when it states it; otherwise that pay is agreed with the employer (ORDER 660)", () => {
+    expect(marketCardView(card()).pay).toBe("Pay agreed with the employer");
+    expect(marketCardView(card()).payStated).toBe(false);
+    expect(marketCardView(card(), false, "no").pay).toBe("Lønn avtales med arbeidsgiveren");
+    expect(marketCardView(card(), false, "ro").pay).toBe("Salariul se stabilește cu angajatorul");
     expect(marketCardView(card({ pay: "250 NOK/hour" })).pay).toBe("250 NOK/hour");
+    expect(marketCardView(card({ pay: "250 NOK/hour" })).payStated).toBe(true);
   });
 
-  it("without pay in the advert, shows the legal minimum when the ATS sends one (rule 2)", () => {
-    const payFloor = { label: "Starting 276.48 NOK/hour", level: "Legal minimum pay in construction.", source: { text: "Arbeidstilsynet", url: "https://www.arbeidstilsynet.no/" } };
-    expect(marketCardView(card({ payFloor })).pay).toBe("Starting 276.48 NOK/hour");
+  it("never shows the legal minimum as the card's pay, in any language (ORDER 660)", () => {
+    const payFloor = { label: "Starting 276.48 NOK/hour", level: "Legal minimum pay in construction.", rate: 276.48, sector: "construction", source: { text: "Arbeidstilsynet", url: "https://www.arbeidstilsynet.no/" } };
+    for (const lang of ["en", "no", "ro"] as const) {
+      const pay = marketCardView(card({ payFloor }), false, lang).pay ?? "";
+      expect(pay).not.toMatch(/\d/);
+    }
     expect(marketCardView(card({ pay: "250 NOK/hour", payFloor })).pay).toBe("250 NOK/hour");
+  });
+
+  it("shows the advert's own title when it says more than the trade word (ORDER 660)", () => {
+    expect(marketCardView(card({ advertTitle: "Kranbilsjåfør" })).advertTitle).toBe("Kranbilsjåfør");
+    expect(marketCardView(card({ advertTitle: card().trade.no })).advertTitle).toBeNull();
+    expect(marketCardView(card()).advertTitle).toBeNull();
   });
 
   it("marks a private test from the list or the card", () => {

@@ -14,11 +14,19 @@ export type MarketSiteCard = {
   privateTest: boolean;
   trade: { key: string; en: string; no: string };
   title: string;
+  /** ORDER 660: the position as the employer named it, shown under the trade word. Absent from an ATS that predates it. */
+  advertTitle?: string | null;
   place: string | null;
   zone: string | null;
   employer: "local employer";
   pay: string | null;
-  /** Rule 2: no pay in the advert, the legal minimum with its level and source. Absent from an ATS that predates it. */
+  /** ORDER 660: the advert states no pay; the headline says it is agreed with the employer, never a figure. */
+  payAgreed?: boolean;
+  /**
+   * Rule 2 as ORDER 660 reads it: no pay in the advert and the advert names a
+   * trade with a legal minimum. The figure is shown only in the small sentence,
+   * and only when sector is present (an ATS that predates ORDER 660 sends none).
+   */
   payFloor?: StartingPay | null;
   perks: string[];
   englishWorks: boolean;
@@ -33,12 +41,16 @@ export type MarketSiteCard = {
 };
 
 /** rate and validFrom feed Check my pay; absent from an ATS that predates it. */
-export type StartingPay = { label: string; level: string; rate?: number; validFrom?: string; source: { text: string; url: string } };
+export type StartingPay = { label: string; level: string; rate?: number; validFrom?: string; sector?: string; source: { text: string; url: string } };
 
 export type MarketSiteDetail = MarketSiteCard & {
   requirements: string[];
   tasks: string[];
   gives: string[];
+  /** ORDER 660: the advert's running text, paragraph by paragraph, under its heading (Norwegian). Absent from an ATS that predates it. */
+  prose?: AdvertProse;
+  /** ORDER 660: kind of employment and extent in English ("Permanent, full time"); null when the advert states none. */
+  employment?: string | null;
   hours: string;
   housing: { text: string; usual: string | null };
   travelToWork: string;
@@ -68,7 +80,9 @@ export type MarketSiteDetail = MarketSiteCard & {
   similar: MarketSiteCard[];
 };
 
-export type AdvertWords = { requirements: string[]; tasks: string[]; gives: string[] };
+export type AdvertProse = { about: string[]; tasks: string[]; requirements: string[]; gives: string[] };
+
+export type AdvertWords = { requirements: string[]; tasks: string[]; gives: string[]; prose?: AdvertProse };
 
 export type MapPoint ={ lat: number; lon: number };
 

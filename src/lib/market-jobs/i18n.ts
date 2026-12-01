@@ -82,6 +82,22 @@ export function payText(text: string, lang: MarketLang): string {
   return text;
 }
 
+/**
+ * ORDER 660: the legal minimum as the small sentence under "Agreed with the
+ * employer". Only from an ATS that sends the sector (one that confirmed the
+ * trade from the advert's own words); otherwise null and no figure is shown.
+ */
+export function floorLawText(floor: { sector?: string; rate?: number } | null | undefined, lang: MarketLang): string | null {
+  const sector = floor?.sector?.trim();
+  const rate = floor?.rate;
+  if (!sector || typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) return null;
+  const figure = Number.isInteger(rate) ? String(rate) : rate.toFixed(2);
+  const trade = floorTrade(sector, lang);
+  if (lang === "no") return `Etter loven er lønnen i ${trade} minst ${decimal(figure, lang)} kr/time.`;
+  if (lang === "ro") return `Prin lege, salariul în ${trade} este de cel puțin ${decimal(figure, lang)} NOK/oră.`;
+  return `By law, pay in ${trade} is at least ${figure} NOK/hour.`;
+}
+
 /** "Legal minimum pay in construction." */
 export function floorLevelText(text: string, lang: MarketLang): string {
   if (lang === "en") return text;
@@ -125,6 +141,18 @@ const PART: Record<string, { no: string; ro: string }> = {
   "can be extended": { no: "kan forlenges", ro: "se poate prelungi" },
   "Full time": { no: "Heltid", ro: "Normă întreagă" },
   "Part time": { no: "Deltid", ro: "Normă parțială" },
+  // ORDER 660: the advert's own kind of employment and extent ("Permanent, full time").
+  "full time": { no: "heltid", ro: "normă întreagă" },
+  "part time": { no: "deltid", ro: "normă parțială" },
+  Permanent: { no: "Fast", ro: "Permanent" },
+  "Fixed-term": { no: "Engasjement", ro: "Pe durată determinată" },
+  Temporary: { no: "Vikariat", ro: "Temporar" },
+  Seasonal: { no: "Sesong", ro: "Sezonier" },
+  Project: { no: "Prosjekt", ro: "Proiect" },
+  Apprenticeship: { no: "Lærling", ro: "Ucenicie" },
+  Trainee: { no: "Trainee", ro: "Stagiu" },
+  "Summer job": { no: "Sommerjobb", ro: "Job de vară" },
+  "Self-employed": { no: "Selvstendig næringsdrivende", ro: "Activitate independentă" },
   rotation: { no: "rotasjon", ro: "rotație" },
   shifts: { no: "skift", ro: "în ture" },
   daytime: { no: "dagtid", ro: "ziua" },
@@ -192,6 +220,11 @@ type Texts = {
   employerOffers: string;
   pay: string;
   payAtInterview: string;
+  /** ORDER 660: the pay headline when the advert states none, in words. */
+  payAgreed: string;
+  payAgreedCard: string;
+  paySetter: string;
+  employment: string;
   source: string;
   employerAsks: string;
   goldTitle: string;
@@ -315,6 +348,10 @@ const EN: Texts = {
   employerOffers: "What the employer offers",
   pay: "Pay",
   payAtInterview: "Pay discussed at the interview",
+  payAgreed: "Agreed with the employer",
+  payAgreedCard: "Pay agreed with the employer",
+  paySetter: "The employer sets the pay by experience and qualifications.",
+  employment: "Employment",
   source: "Source:",
   employerAsks: "What the employer asks for",
   goldTitle: "Skilled and certified abroad? ArbeidMatch can recommend you.",
@@ -437,6 +474,10 @@ const NO: Texts = {
   employerOffers: "Dette tilbyr arbeidsgiveren",
   pay: "Lønn",
   payAtInterview: "Lønn avtales på intervjuet",
+  payAgreed: "Avtales med arbeidsgiveren",
+  payAgreedCard: "Lønn avtales med arbeidsgiveren",
+  paySetter: "Arbeidsgiveren fastsetter lønnen etter erfaring og kvalifikasjoner.",
+  employment: "Type ansettelse",
   source: "Kilde:",
   employerAsks: "Dette ber arbeidsgiveren om",
   goldTitle: "Faglært og sertifisert i utlandet? ArbeidMatch kan anbefale deg.",
@@ -559,6 +600,10 @@ const RO: Texts = {
   employerOffers: "Ce oferă angajatorul",
   pay: "Salariu",
   payAtInterview: "Salariul se discută la interviu",
+  payAgreed: "Se stabilește cu angajatorul",
+  payAgreedCard: "Salariul se stabilește cu angajatorul",
+  paySetter: "Angajatorul stabilește salariul după experiență și calificări.",
+  employment: "Tip de angajare",
   source: "Sursa:",
   employerAsks: "Ce cere angajatorul",
   goldTitle: "Calificat și certificat în străinătate? ArbeidMatch te poate recomanda.",
