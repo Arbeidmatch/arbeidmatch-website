@@ -23,7 +23,7 @@ function postEvent(id: string, event: MarketEventInput): Promise<boolean> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(event),
-    // A press that leaves the page (Recommend me, Check source) still arrives.
+    // A press that leaves the page (Recommend me, the direct apply button) still arrives.
     keepalive: true,
   })
     .then((res) => res.ok)
@@ -172,36 +172,18 @@ export function CheckMyPayButton({
   );
 }
 
-/** Check source: the only place the source of the advert is named. */
-export function CheckSourceButton({ id, url, lang = "en" }: { id: string; url: string; lang?: MarketLang }) {
+/**
+ * ORDER 619, the source's terms: the apply function deep-links straight to
+ * where the employer takes applications, with no window in between. The URL is
+ * the employer's application page, or the advert itself when it gives none; the
+ * press is still counted as check_source.
+ */
+export function ApplyDirectButton({ id, url, lang = "en" }: { id: string; url: string; lang?: MarketLang }) {
   const t = MARKET_TEXTS[lang];
-  const [open, setOpen] = useState(false);
   return (
-    <>
-      <button type="button" className="btn ghost" onClick={() => setOpen(true)}>
-        {t.checkSource}
-      </button>
-      <Dialog open={open} onClose={() => setOpen(false)} title={t.checkSource}>
-        <p>{t.sourceOpens}</p>
-        <p>{t.sourceDirect}</p>
-        <div className="mj-dlg-a">
-          <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
-            {t.back}
-          </button>
-          <button
-            type="button"
-            className="btn navy"
-            onClick={() => {
-              void postEvent(id, { kind: "check_source" });
-              window.open(url, "_blank", "noopener,noreferrer");
-              setOpen(false);
-            }}
-          >
-            {t.continue}
-          </button>
-        </div>
-      </Dialog>
-    </>
+    <a className="btn ghost" href={url} target="_blank" rel="noopener noreferrer" lang="nb" onClick={() => void postEvent(id, { kind: "check_source" })}>
+      {t.applyDirect}
+    </a>
   );
 }
 

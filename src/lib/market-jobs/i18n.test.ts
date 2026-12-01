@@ -90,13 +90,12 @@ describe("market job language (rule 7)", () => {
     expect(MARKET_TEXTS.en.experienceVsCertificate).toBe("Experience vs trade certificate");
   });
 
-  it("never names the source of the advert outside the Check source window", () => {
-    for (const lang of MARKET_LANGS) {
-      const { sourceOpens, sourceDirect, ...rest } = MARKET_TEXTS[lang];
-      void sourceDirect;
-      expect(sourceOpens).toContain("arbeidsplassen.nav.no");
-      expect(JSON.stringify(rest)).not.toMatch(/nav\.no|arbeidsplassen/i);
-    }
+  it("never names the source of the advert", () => {
+    for (const lang of MARKET_LANGS) expect(JSON.stringify(MARKET_TEXTS[lang])).not.toMatch(/nav\.no|arbeidsplassen/i);
+  });
+
+  it("ORDER 619: the apply button reads Norwegian on every page language", () => {
+    for (const lang of MARKET_LANGS) expect(MARKET_TEXTS[lang].applyDirect).toBe("Søk direkte hos arbeidsgiveren");
   });
 
   it("translates the fixed phrases RecOS writes, and leaves the advert's own words", () => {

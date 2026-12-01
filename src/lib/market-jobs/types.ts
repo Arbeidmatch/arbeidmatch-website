@@ -46,6 +46,12 @@ export type MarketSiteDetail = MarketSiteCard & {
   start: string;
   checkSourceUrl: string | null;
   /**
+   * ORDER 619: where "Sok direkte hos arbeidsgiveren" goes: the employer's own
+   * application page, else the advert itself. Null on a closed page; absent from
+   * an ATS that predates it.
+   */
+  applyUrl?: string | null;
+  /**
    * The advert's own words in English, translated once when the job was read
    * (ORDER 600). requirements, tasks and gives above stay the employer's
    * original Norwegian. Null or absent: the translation is not ready yet.

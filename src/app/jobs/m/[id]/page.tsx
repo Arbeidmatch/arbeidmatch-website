@@ -6,8 +6,8 @@ import { AdvertText } from "@/components/jobs/AdvertText";
 import { MarketJobCard } from "@/components/jobs/MarketJobCard";
 import { MarketLanguageSwitch } from "@/components/jobs/MarketLanguageSwitch";
 import {
+  ApplyDirectButton,
   CheckMyPayButton,
-  CheckSourceButton,
   MarketActionRail,
   MarketViewBeacon,
   RecommendButton,
@@ -138,6 +138,8 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
   if (!found) notFound();
   const { job } = found;
   const v = marketCardView(job, false, lang);
+  // ORDER 619: the employer's application page, else the advert; an ATS from before it sends only the advert.
+  const applyUrl = job.applyUrl !== undefined ? job.applyUrl : job.checkSourceUrl;
   const badges = job.recruitmentOnly ? [...v.badges, { label: t.recruitment, tone: "navy" as const }] : v.badges;
   const tag = MARKET_LANG_TAG[lang];
   const top = (
@@ -221,7 +223,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
               <div className="mj-btns">
                 <RecommendButton id={job.id} fit={job.fit} lang={lang} />
                 {job.legalMinimum ? <CheckMyPayButton id={job.id} title={v.title} place={job.zone ? fixedPhrase(job.zone, lang) : job.place} minimum={job.legalMinimum} fit={job.fit} lang={lang} /> : null}
-                {job.checkSourceUrl ? <CheckSourceButton id={job.id} url={job.checkSourceUrl} lang={lang} /> : null}
+                {applyUrl ? <ApplyDirectButton id={job.id} url={applyUrl} lang={lang} /> : null}
               </div>
             </div>
 

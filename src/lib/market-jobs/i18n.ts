@@ -252,7 +252,12 @@ type Texts = {
   employerAgrees: string;
   seeRates: string;
   close: string;
-  // Check source
+  /**
+   * ORDER 619: the apply button opens the employer's own application page.
+   * Norwegian on every page language, his words of 30 November 2026.
+   */
+  applyDirect: string;
+  // The translation note's link to the original advert
   checkSource: string;
   // The advert's own words: English by default, the original Norwegian on request (ORDER 600)
   advertTextLanguage: string;
@@ -260,10 +265,7 @@ type Texts = {
   advertNorwegian: string;
   translationNote: string;
   translationComing: string;
-  sourceOpens: string;
-  sourceDirect: string;
   back: string;
-  continue: string;
   // Register and Check if I fit
   registerFree: string;
   registerLead: string;
@@ -374,18 +376,14 @@ const EN: Texts = {
   employerAgrees: "The employer agrees the exact pay with you, at this level or higher.",
   seeRates: "See the rates",
   close: "Close",
+  applyDirect: "Søk direkte hos arbeidsgiveren",
   checkSource: "Check source",
   advertTextLanguage: "Language of the advert text",
   advertEnglish: "English",
   advertNorwegian: "Norwegian (original)",
   translationNote: "This is a translation of the employer's Norwegian advert. If the translation differs, the original advert prevails.",
   translationComing: "The English translation is on its way. Until then, the employer's original Norwegian text is shown.",
-  sourceOpens:
-    "The advert opens on arbeidsplassen.nav.no, where the employer posted it. We checked the employer in the Norwegian business register before the job appeared here.",
-  sourceDirect:
-    "Applying directly: your application goes straight to the employer, and the process is between you and them. ArbeidMatch follows up only the candidates it recommends. To be recommended, press Back and choose Register free.",
   back: "Back",
-  continue: "Continue",
   registerFree: "Register free",
   registerLead: "Register free with your e-mail. We send you a link to confirm it and finish your profile; this job is saved with it.",
   yes: "Yes",
@@ -502,18 +500,14 @@ const NO: Texts = {
   employerAgrees: "Arbeidsgiveren avtaler den nøyaktige lønnen med deg, på dette nivået eller høyere.",
   seeRates: "Se satsene",
   close: "Lukk",
+  applyDirect: "Søk direkte hos arbeidsgiveren",
   checkSource: "Se kilden",
   advertTextLanguage: "Språk i annonseteksten",
   advertEnglish: "Engelsk",
   advertNorwegian: "Norsk (original)",
   translationNote: "Dette er en oversettelse av arbeidsgiverens norske annonse. Ved avvik gjelder den originale annonsen.",
   translationComing: "Den engelske oversettelsen kommer snart. Til da vises arbeidsgiverens originale norske tekst.",
-  sourceOpens:
-    "Annonsen åpnes på arbeidsplassen.nav.no, der arbeidsgiveren la den ut. Vi sjekket arbeidsgiveren i Enhetsregisteret før jobben kom hit.",
-  sourceDirect:
-    "Søker du direkte, går søknaden rett til arbeidsgiveren, og prosessen er mellom deg og dem. ArbeidMatch følger bare opp kandidatene vi anbefaler. For å bli anbefalt, trykk Tilbake og velg Registrer deg gratis.",
   back: "Tilbake",
-  continue: "Fortsett",
   registerFree: "Registrer deg gratis",
   registerLead: "Registrer deg gratis med e-posten din. Vi sender deg en lenke for å bekrefte den og fullføre profilen; denne jobben lagres sammen med den.",
   yes: "Ja",
@@ -630,18 +624,14 @@ const RO: Texts = {
   employerAgrees: "Angajatorul stabilește cu tine salariul exact, la acest nivel sau mai mare.",
   seeRates: "Vezi tarifele",
   close: "Închide",
+  applyDirect: "Søk direkte hos arbeidsgiveren",
   checkSource: "Vezi sursa",
   advertTextLanguage: "Limba textului din anunț",
   advertEnglish: "Engleză",
   advertNorwegian: "Norvegiană (original)",
   translationNote: "Aceasta este o traducere a anunțului în norvegiană al angajatorului. Dacă traducerea diferă, prevalează anunțul original.",
   translationComing: "Traducerea în engleză este pe drum. Până atunci se vede textul original în norvegiană al angajatorului.",
-  sourceOpens:
-    "Anunțul se deschide pe arbeidsplassen.nav.no, unde l-a publicat angajatorul. Am verificat angajatorul în registrul norvegian al firmelor înainte ca jobul să apară aici.",
-  sourceDirect:
-    "Dacă aplici direct, candidatura ta ajunge direct la angajator, iar procesul este între tine și el. ArbeidMatch urmărește doar candidații pe care îi recomandă. Ca să fii recomandat, apasă Înapoi și alege Înregistrare gratuită.",
   back: "Înapoi",
-  continue: "Continuă",
   registerFree: "Înregistrare gratuită",
   registerLead: "Înregistrează-te gratuit cu e-mailul tău. Îți trimitem un link ca să-l confirmi și să-ți completezi profilul; jobul acesta rămâne salvat cu el.",
   yes: "Da",
