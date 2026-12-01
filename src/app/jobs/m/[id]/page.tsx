@@ -58,6 +58,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const found = await load(id);
   if (!found) return { title: `${MARKET_TEXTS[lang].notFound} | ArbeidMatch`, robots: NOINDEX };
   const { job } = found;
+  // ORDER 652: a closed job names nothing of the advert, not even its place.
+  if (job.state === "closed") return { title: { absolute: `${MARKET_TEXTS[lang].closed} | ArbeidMatch` }, robots: NOINDEX };
   const title = marketCardView(job, false, lang).title;
   return {
     title: { absolute: `${title}${job.place ? `, ${job.place}` : ""} | ArbeidMatch` },
@@ -163,10 +165,10 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
           <div className="w">
             {top}
             {job.privateTest ? <p className="mj-test">{t.privateTest}</p> : null}
+            {/* ORDER 652: our id and the trade only; nothing of the advert stays once it closed at the source. */}
             <span className="eb">{tradeLine}</span>
             <h1>{v.title}</h1>
-            {v.advertTitle ? <p className="mj-advtitle">{v.advertTitle}</p> : null}
-            <p className="mj-place">{v.placeLine}</p>
+            <p className="mj-place">{t.jobId(job.id)}</p>
             <p className="mj-closed" role="status">
               {t.closed}
             </p>
