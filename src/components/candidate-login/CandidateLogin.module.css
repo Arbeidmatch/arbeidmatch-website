@@ -229,6 +229,24 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+/* Date of birth: day, month and year side by side, the month the widest. */
+.birth {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.birth select {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 0.5rem;
+  padding-right: 0.25rem;
+  color-scheme: dark;
+}
+
+.birth select:nth-child(2) {
+  flex: 1.7 1 0;
+}
+
 .input:focus {
   outline: none;
   border-color: rgba(244, 228, 166, 0.95);

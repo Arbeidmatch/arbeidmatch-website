@@ -14,6 +14,7 @@ import {
   type GateCitizenship,
   type GateCitizenshipRule,
 } from "@/lib/candidateGate";
+import { BirthDateSelects } from "@/components/candidate-login/BirthDateSelects";
 import { TRADES } from "@/lib/trades";
 
 import { AreaRow, ConsentSwitch, Done, Group, Hint, InputRow, NavRow, OptionRow, PrivacySwitch, Segmented } from "./rows";
@@ -286,7 +287,9 @@ export function RegisterSheet({ open, close, preset }: SheetProps) {
             </p>
           ) : null}
           <Group label="Date of birth">
-            <InputRow id="am-register-birth" label="Born" type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} value={birth} onChange={(e) => setBirth(e.target.value)} required />
+            <div className="row">
+              <BirthDateSelects id="am-register-birth" className="bdate" value={birth} onChange={setBirth} />
+            </div>
           </Group>
           <Group>
             <InputRow id="am-register-email" icon="mail" label="E-mail" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />

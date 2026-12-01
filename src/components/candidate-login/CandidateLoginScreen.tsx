@@ -14,6 +14,7 @@ import {
   type GateCitizenshipRule,
 } from "@/lib/candidateGate";
 import { HANDOVER_ACTION, TEXTS, errorText, langFrom, safeNext, signInStartHref, type LoginLang } from "./candidateLoginRules";
+import { BirthDateSelects } from "./BirthDateSelects";
 import styles from "./CandidateLogin.module.css";
 
 /**
@@ -411,7 +412,7 @@ function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: 
               <label className={styles.label} htmlFor="cl-birth">
                 {t.birth}
               </label>
-              <input id="cl-birth" className={styles.input} type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} value={birth} onChange={(e) => setBirth(e.target.value)} required />
+              <BirthDateSelects id="cl-birth" lang={lang} className={styles.birth} selectClassName={styles.input} value={birth} onChange={setBirth} />
             </div>
           ) : null}
           {needs.consent ? (
@@ -551,7 +552,7 @@ export function CreateProfile({ lang, params, onSignIn, embedded = false }: { la
               <label className={styles.label} htmlFor="cl-gate-birth">
                 {t.birth}
               </label>
-              <input id="cl-gate-birth" className={styles.input} type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} value={birth} onChange={(e) => setBirth(e.target.value)} required />
+              <BirthDateSelects id="cl-gate-birth" lang={lang} className={styles.birth} selectClassName={styles.input} value={birth} onChange={setBirth} />
             </div>
             <div className={styles.field}>
               <label className={styles.label} htmlFor="cl-gate-email">
