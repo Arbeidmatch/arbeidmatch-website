@@ -27,6 +27,21 @@ export function marketJobPath(id: string): string {
 }
 
 /**
+ * ORDER 654: may search engines list this job's page? Only an open job seen by
+ * an ordinary visitor: no staff preview cookie, no staff answer and no
+ * private-test view. A closed job and every preview stay out.
+ */
+export function marketPageIndexable(job: { state: "open" | "closed"; privateTest: boolean }, staff: boolean, previewToken: string | null): boolean {
+  return job.state === "open" && !job.privateTest && !staff && previewToken === null;
+}
+
+/** ORDER 654: the addresses the sitemap lists, from the public list: open jobs only, never a private-test view. */
+export function marketSitemapPaths(list: { jobs: Array<{ id: string; state: "open" | "closed"; privateTest: boolean }>; privateTest: boolean; staff: boolean }): string[] {
+  if (list.privateTest || list.staff) return [];
+  return list.jobs.filter((j) => j.state === "open" && !j.privateTest && isMarketId(j.id)).map((j) => marketJobPath(j.id));
+}
+
+/**
  * Sign in from a market job's window (ORDER 514, rule 14b): the session opens
  * in RecOS, and its jobs page then opens this job's Recommend me window, where
  * the candidate confirms "Recommend me for this job" and sends.

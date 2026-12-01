@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  marketPageIndexable,
+  marketSitemapPaths,
   cleanFitAnswers,
   cleanPreviewToken,
   englishWorksOnly,
@@ -242,5 +244,29 @@ describe("staffPictureUrl (rule 16)", () => {
 
   it("keeps an odd id inside the path", () => {
     expect(staffPictureUrl("https://ats.arbeidmatch.no", "a/b?c")).toBe("https://ats.arbeidmatch.no/jobs/a%2Fb%3Fc?edit=image");
+  });
+});
+
+describe("ORDER 654: market pages in search", () => {
+  const open = { state: "open" as const, privateTest: false };
+  it("lets an open job seen by an ordinary visitor be indexed", () => {
+    expect(marketPageIndexable(open, false, null)).toBe(true);
+  });
+  it("keeps a closed job, a private-test view and every staff preview out", () => {
+    expect(marketPageIndexable({ ...open, state: "closed" }, false, null)).toBe(false);
+    expect(marketPageIndexable({ ...open, privateTest: true }, false, null)).toBe(false);
+    expect(marketPageIndexable(open, true, null)).toBe(false);
+    expect(marketPageIndexable(open, false, "a".repeat(40))).toBe(false);
+  });
+  it("lists only open public jobs in the sitemap, and nothing from a preview list", () => {
+    const jobs = [
+      { id: "M-10", ...open },
+      { id: "M-11", state: "closed" as const, privateTest: false },
+      { id: "M-12", state: "open" as const, privateTest: true },
+      { id: "bad", ...open },
+    ];
+    expect(marketSitemapPaths({ jobs, privateTest: false, staff: false })).toEqual(["/jobs/m/M-10"]);
+    expect(marketSitemapPaths({ jobs, privateTest: true, staff: false })).toEqual([]);
+    expect(marketSitemapPaths({ jobs, privateTest: false, staff: true })).toEqual([]);
   });
 });

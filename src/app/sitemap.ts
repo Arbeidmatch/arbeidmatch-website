@@ -3,6 +3,8 @@ import type { MetadataRoute } from "next";
 import { PREMIUM_ARTICLE_SLUGS } from "@/lib/premium/articleSlugs";
 import { facetPath, getBoard, listFacets } from "@/lib/jobs-facets";
 import { jobUrl } from "@/lib/jobs-fetch";
+import { fetchMarketJobs } from "@/lib/market-jobs/fetch";
+import { marketSitemapPaths } from "@/lib/market-jobs/pure";
 import { SITE_POLICIES } from "@/lib/sitePolicies";
 
 const SITE = "https://www.arbeidmatch.no";
@@ -74,8 +76,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     )
     .catch(() => []);
 
+  /**
+   * ORDER 654: the open market jobs, as an anonymous visitor sees them (no
+   * preview token). The ATS answers with none while the Go public switch is
+   * off, and a closed job is not in its list, so a job that closes leaves the
+   * sitemap on the next request.
+   */
+  const marketPages = await fetchMarketJobs(null)
+    .then((list) =>
+      marketSitemapPaths(list).map((path) => ({
+        url: `${SITE}${path}`,
+        lastModified: new Date(),
+        changeFrequency: "daily" as const,
+        priority: 0.8,
+      })),
+    )
+    .catch(() => []);
+
   return [
     ...advertPages,
+    ...marketPages,
     { url: `${SITE}/recos`, lastModified: new Date("2026-09-27"), changeFrequency: "monthly", priority: 0.8 },
     {
       url: `${SITE}/jobs`,

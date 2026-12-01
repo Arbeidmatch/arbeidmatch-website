@@ -26,7 +26,7 @@ import {
   tradeName,
   type MarketLang,
 } from "@/lib/market-jobs/i18n";
-import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, marketJobPath, openMapUrl } from "@/lib/market-jobs/pure";
+import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, marketJobPath, marketPageIndexable, openMapUrl } from "@/lib/market-jobs/pure";
 import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
 
 /**
@@ -35,8 +35,9 @@ import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
  *
  * Per request and never cached: the ATS answers a visitor without a staff
  * preview with a 404 while the Go public switch is off, and a cached answer
- * would hand a preview to the next visitor. Never indexed for now either:
- * these pages stay out of search until the owner goes public.
+ * would hand a preview to the next visitor. ORDER 654: since the owner went
+ * public (1 December 2026) an open job seen by an ordinary visitor may be found
+ * in search; a closed job, a missing page and any staff preview stay noindex.
  *
  * EN, NO or RO from ?lang= (rule 7): the page renders in the chosen language
  * on the server; the advert's own words stay as the advert wrote them.
@@ -49,7 +50,9 @@ const NOINDEX: Metadata["robots"] = { index: false, follow: false };
 
 async function load(id: string) {
   if (!isMarketId(id)) return null;
-  return fetchMarketJob(id, await previewTokenFromCookies());
+  const token = await previewTokenFromCookies();
+  const found = await fetchMarketJob(id, token);
+  return found ? { ...found, token } : null;
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
@@ -57,13 +60,15 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const lang = parseMarketLang((await searchParams).lang);
   const found = await load(id);
   if (!found) return { title: `${MARKET_TEXTS[lang].notFound} | ArbeidMatch`, robots: NOINDEX };
-  const { job } = found;
+  const { job, staff, token } = found;
   // ORDER 652: a closed job names nothing of the advert, not even its place.
   if (job.state === "closed") return { title: { absolute: `${MARKET_TEXTS[lang].closed} | ArbeidMatch` }, robots: NOINDEX };
   const title = marketCardView(job, false, lang).title;
   return {
     title: { absolute: `${title}${job.place ? `, ${job.place}` : ""} | ArbeidMatch` },
-    robots: NOINDEX,
+    robots: marketPageIndexable(job, staff, token) ? { index: true, follow: true } : NOINDEX,
+    // The address without ?lang, so the three languages are one page to a search engine.
+    alternates: marketPageIndexable(job, staff, token) ? { canonical: marketJobPath(job.id) } : undefined,
   };
 }
 
