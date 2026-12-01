@@ -57,6 +57,8 @@ export type MarketSiteDetail = MarketSiteCard & {
    * original Norwegian. Null or absent: the translation is not ready yet.
    */
   english?: AdvertWords | null;
+  /** ORDER 659: the same lists in Romanian, written about the employer in the third person. Null or absent: not ready yet. */
+  romanian?: AdvertWords | null;
   /** Check if I fit: one yes-or-no question per requirement. Absent from an ATS that predates it. */
   fit?: FitQuestion[];
   /** Check my pay: the trade's legal minimum, also when the advert names pay. Absent from an ATS that predates it. */

@@ -189,11 +189,11 @@ type Texts = {
   staffOnly: string;
   closed: string;
   seeEveryJob: string;
-  whatYouGet: string;
+  employerOffers: string;
   pay: string;
   payAtInterview: string;
   source: string;
-  requirements: string;
+  employerAsks: string;
   goldTitle: string;
   bigAdvantageLabel: string;
   bigAdvantage: string;
@@ -209,7 +209,7 @@ type Texts = {
   mapOf: (place: string) => string;
   whereText: (place: string) => string;
   aboutJob: string;
-  tasks: string;
+  theWork: string;
   housing: string;
   travelToWork: string;
   travelToNorway: string;
@@ -260,9 +260,7 @@ type Texts = {
   // The translation note's link to the original advert
   checkSource: string;
   // The advert's own words: English by default, the original Norwegian on request (ORDER 600)
-  advertTextLanguage: string;
-  advertEnglish: string;
-  advertNorwegian: string;
+  ownWords: string;
   translationNote: string;
   translationComing: string;
   back: string;
@@ -314,11 +312,11 @@ const EN: Texts = {
   staffOnly: "Seen only by ArbeidMatch staff who are signed in",
   closed: "This job is closed",
   seeEveryJob: "See every open job",
-  whatYouGet: "What you get",
+  employerOffers: "What the employer offers",
   pay: "Pay",
   payAtInterview: "Pay discussed at the interview",
   source: "Source:",
-  requirements: "Requirements",
+  employerAsks: "What the employer asks for",
   goldTitle: "Skilled and certified abroad? ArbeidMatch can recommend you.",
   bigAdvantageLabel: "Big advantage:",
   bigAdvantage: "a reference from your last supervisor, or a recommendation from ArbeidMatch, puts you ahead of other applicants.",
@@ -334,7 +332,7 @@ const EN: Texts = {
   mapOf: (place) => `Map of ${place}`,
   whereText: (place) => `${place}. When the advert gives only the town, the exact workplace is discussed at the interview.`,
   aboutJob: "About the job",
-  tasks: "Tasks",
+  theWork: "The work",
   housing: "Housing",
   travelToWork: "Travel to work",
   travelToNorway: "Travel to Norway",
@@ -378,9 +376,7 @@ const EN: Texts = {
   close: "Close",
   applyDirect: "Søk direkte hos arbeidsgiveren",
   checkSource: "Check source",
-  advertTextLanguage: "Language of the advert text",
-  advertEnglish: "English",
-  advertNorwegian: "Norwegian (original)",
+  ownWords: "The employer's own words",
   translationNote: "This is a translation of the employer's Norwegian advert. If the translation differs, the original advert prevails.",
   translationComing: "The English translation is on its way. Until then, the employer's original Norwegian text is shown.",
   back: "Back",
@@ -438,11 +434,11 @@ const NO: Texts = {
   staffOnly: "Vises bare for innloggede ansatte i ArbeidMatch",
   closed: "Denne jobben er avsluttet",
   seeEveryJob: "Se alle ledige jobber",
-  whatYouGet: "Dette får du",
+  employerOffers: "Dette tilbyr arbeidsgiveren",
   pay: "Lønn",
   payAtInterview: "Lønn avtales på intervjuet",
   source: "Kilde:",
-  requirements: "Krav",
+  employerAsks: "Dette ber arbeidsgiveren om",
   goldTitle: "Faglært og sertifisert i utlandet? ArbeidMatch kan anbefale deg.",
   bigAdvantageLabel: "Stor fordel:",
   bigAdvantage: "en referanse fra din siste arbeidsleder, eller en anbefaling fra ArbeidMatch, gir deg et forsprang på andre søkere.",
@@ -458,7 +454,7 @@ const NO: Texts = {
   mapOf: (place) => `Kart over ${place}`,
   whereText: (place) => `${place}. Når annonsen bare oppgir stedet, avtales det nøyaktige arbeidsstedet på intervjuet.`,
   aboutJob: "Om jobben",
-  tasks: "Arbeidsoppgaver",
+  theWork: "Arbeidet",
   housing: "Bolig",
   travelToWork: "Reise til jobb",
   travelToNorway: "Reise til Norge",
@@ -502,11 +498,9 @@ const NO: Texts = {
   close: "Lukk",
   applyDirect: "Søk direkte hos arbeidsgiveren",
   checkSource: "Se kilden",
-  advertTextLanguage: "Språk i annonseteksten",
-  advertEnglish: "Engelsk",
-  advertNorwegian: "Norsk (original)",
+  ownWords: "Arbeidsgiverens egne ord",
   translationNote: "Dette er en oversettelse av arbeidsgiverens norske annonse. Ved avvik gjelder den originale annonsen.",
-  translationComing: "Den engelske oversettelsen kommer snart. Til da vises arbeidsgiverens originale norske tekst.",
+  translationComing: "Oversettelsen kommer snart. Til da vises arbeidsgiverens originale norske tekst.",
   back: "Tilbake",
   registerFree: "Registrer deg gratis",
   registerLead: "Registrer deg gratis med e-posten din. Vi sender deg en lenke for å bekrefte den og fullføre profilen; denne jobben lagres sammen med den.",
@@ -562,11 +556,11 @@ const RO: Texts = {
   staffOnly: "Văzut doar de oamenii ArbeidMatch care sunt logați",
   closed: "Acest job s-a închis",
   seeEveryJob: "Vezi toate joburile disponibile",
-  whatYouGet: "Ce primești",
+  employerOffers: "Ce oferă angajatorul",
   pay: "Salariu",
   payAtInterview: "Salariul se discută la interviu",
   source: "Sursa:",
-  requirements: "Cerințe",
+  employerAsks: "Ce cere angajatorul",
   goldTitle: "Calificat și certificat în străinătate? ArbeidMatch te poate recomanda.",
   bigAdvantageLabel: "Un mare avantaj:",
   bigAdvantage: "o referință de la ultimul tău șef direct sau o recomandare de la ArbeidMatch te pune înaintea altor candidați.",
@@ -582,7 +576,7 @@ const RO: Texts = {
   mapOf: (place) => `Harta zonei ${place}`,
   whereText: (place) => `${place}. Când anunțul dă doar localitatea, locul exact de muncă se discută la interviu.`,
   aboutJob: "Despre job",
-  tasks: "Sarcini",
+  theWork: "Munca",
   housing: "Cazare",
   travelToWork: "Drumul la lucru",
   travelToNorway: "Drumul până în Norvegia",
@@ -626,11 +620,9 @@ const RO: Texts = {
   close: "Închide",
   applyDirect: "Søk direkte hos arbeidsgiveren",
   checkSource: "Vezi sursa",
-  advertTextLanguage: "Limba textului din anunț",
-  advertEnglish: "Engleză",
-  advertNorwegian: "Norvegiană (original)",
+  ownWords: "Cuvintele proprii ale angajatorului",
   translationNote: "Aceasta este o traducere a anunțului în norvegiană al angajatorului. Dacă traducerea diferă, prevalează anunțul original.",
-  translationComing: "Traducerea în engleză este pe drum. Până atunci se vede textul original în norvegiană al angajatorului.",
+  translationComing: "Traducerea în română este pe drum. Până atunci se vede textul original în norvegiană al angajatorului.",
   back: "Înapoi",
   registerFree: "Înregistrare gratuită",
   registerLead: "Înregistrează-te gratuit cu e-mailul tău. Îți trimitem un link ca să-l confirmi și să-ți completezi profilul; jobul acesta rămâne salvat cu el.",

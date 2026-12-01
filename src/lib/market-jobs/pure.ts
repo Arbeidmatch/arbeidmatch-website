@@ -306,24 +306,23 @@ export function openMapUrl(p: MapPoint): string {
 }
 
 /**
- * The advert's own words, in English by default (ORDER 600, his rule of 30
- * November 2026: "anuntul trebuie sa fie default in engleza dar cu selector in
- * norvegiana"). The visitor may switch to the original Norwegian. A job whose
- * translation is not ready shows the Norwegian, and English cannot be chosen.
+ * The advert's own words in the page's language (ORDER 659, his words of 1
+ * December 2026: the language is handled from the top, not from two places).
+ * The one language choice at the top of the page rules the advert too: a
+ * Norwegian page shows the employer's original words, an English page the
+ * stored English, a Romanian page the stored Romanian, both written about the
+ * employer in the third person. While the translation is not stored yet the
+ * page shows the original with the "on its way" line, never a mix.
  */
-export type AdvertChoice = "en" | "no";
-export const ADVERT_LANG_KEY = "mj-advert-lang";
+export type AdvertShown = "original" | "translation" | "coming";
 
-export function advertWordsFor(
-  job: Pick<MarketSiteDetail, "requirements" | "tasks" | "gives" | "english">,
-  choice: AdvertChoice,
-): { words: AdvertWords; showing: AdvertChoice; englishReady: boolean } {
-  const englishReady = Boolean(job.english && (job.english.requirements.length || job.english.tasks.length || job.english.gives.length));
-  if (englishReady && choice === "en") return { words: job.english as AdvertWords, showing: "en", englishReady };
-  return { words: { requirements: job.requirements, tasks: job.tasks, gives: job.gives }, showing: "no", englishReady };
-}
-
-/** The choice kept for the session; anything else is the default, English. */
-export function readAdvertChoice(stored: unknown): AdvertChoice {
-  return stored === "no" ? "no" : "en";
+export function advertFor(
+  job: Pick<MarketSiteDetail, "requirements" | "tasks" | "gives"> & { english?: AdvertWords | null; romanian?: AdvertWords | null },
+  lang: MarketLang,
+): { words: AdvertWords; shown: AdvertShown } {
+  const original: AdvertWords = { requirements: job.requirements, tasks: job.tasks, gives: job.gives };
+  if (lang === "no") return { words: original, shown: "original" };
+  const stored = lang === "en" ? job.english : job.romanian;
+  const ready = Boolean(stored && (stored.requirements.length || stored.tasks.length || stored.gives.length));
+  return ready ? { words: stored as AdvertWords, shown: "translation" } : { words: original, shown: "coming" };
 }

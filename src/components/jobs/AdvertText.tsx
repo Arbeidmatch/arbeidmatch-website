@@ -1,58 +1,31 @@
-"use client";
-
-import { useEffect, useState } from "react";
-
 import { Icon } from "@/components/site/Icon";
-import { MARKET_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
-import { ADVERT_LANG_KEY, advertWordsFor, readAdvertChoice, type AdvertChoice } from "@/lib/market-jobs/pure";
+import { MARKET_LANG_TAG, MARKET_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
+import { advertFor } from "@/lib/market-jobs/pure";
 import type { MarketSiteDetail } from "@/lib/market-jobs/types";
 
 /**
- * The employer's advert on a market job page (ORDER 600): what you get, the
- * requirements and the tasks, in English by default on every page language,
- * with a switch to the original Norwegian. The translation note sits under the
- * switch, beside the text it qualifies, whenever the English is shown; it is
- * never behind a click. The choice is kept for the session.
+ * The employer's advert on a market job page (ORDER 659): what the employer
+ * offers and asks for, and the work, in the language chosen once at the top of
+ * the page. The Norwegian page shows the employer's own words under one line
+ * that says so; the English and Romanian pages show the stored translation,
+ * written about the employer in the third person, with the translation note
+ * and the link to the source beside it. The advert keeps no choice of its own.
  */
 export function AdvertText({
   job,
   lang,
 }: {
-  job: Pick<MarketSiteDetail, "id" | "requirements" | "tasks" | "gives" | "english" | "checkSourceUrl">;
+  job: Pick<MarketSiteDetail, "id" | "requirements" | "tasks" | "gives" | "english" | "romanian" | "checkSourceUrl">;
   lang: MarketLang;
 }) {
   const t = MARKET_TEXTS[lang];
-  const [choice, setChoice] = useState<AdvertChoice>("en");
-  useEffect(() => {
-    try {
-      setChoice(readAdvertChoice(window.sessionStorage.getItem(ADVERT_LANG_KEY)));
-    } catch {
-      // A browser that refuses storage keeps the default, English.
-    }
-  }, []);
-  function pick(next: AdvertChoice) {
-    setChoice(next);
-    try {
-      window.sessionStorage.setItem(ADVERT_LANG_KEY, next);
-    } catch {
-      // Not kept for the session; the page still switches.
-    }
-  }
-  const { words, showing, englishReady } = advertWordsFor(job, choice);
+  const { words, shown } = advertFor(job, lang);
   if (!words.requirements.length && !words.tasks.length && !words.gives.length) return null;
-  const textLang = showing === "en" ? "en" : "nb";
+  const textLang = shown === "translation" ? MARKET_LANG_TAG[lang] : "nb";
 
   return (
     <div className="card mj-advert">
-      <div className="mj-adlang" role="group" aria-label={t.advertTextLanguage}>
-        <button type="button" aria-pressed={showing === "en"} disabled={!englishReady} onClick={() => pick("en")}>
-          {t.advertEnglish}
-        </button>
-        <button type="button" aria-pressed={showing === "no"} onClick={() => pick("no")}>
-          {t.advertNorwegian}
-        </button>
-      </div>
-      {showing === "en" ? (
+      {shown === "translation" ? (
         <p className="mj-adnote">
           {t.translationNote}
           {job.checkSourceUrl ? (
@@ -64,14 +37,16 @@ export function AdvertText({
             </>
           ) : null}
         </p>
-      ) : !englishReady ? (
+      ) : shown === "coming" ? (
         <p className="mj-adnote">{t.translationComing}</p>
-      ) : null}
+      ) : (
+        <p className="mj-adnote">{t.ownWords}</p>
+      )}
 
       <div lang={textLang} className="mj-adbody">
         {words.gives.length > 0 ? (
           <section>
-            <h2 className="mj-cap">{t.whatYouGet}</h2>
+            <h2 className="mj-cap">{t.employerOffers}</h2>
             <ul className="mj-chips">
               {words.gives.map((g) => (
                 <li key={g}>
@@ -84,7 +59,7 @@ export function AdvertText({
         ) : null}
         {words.requirements.length > 0 ? (
           <section>
-            <h2 className="mj-h2">{t.requirements}</h2>
+            <h2 className="mj-h2">{t.employerAsks}</h2>
             <ul className="req">
               {words.requirements.map((r) => (
                 <li key={r}>
@@ -97,7 +72,7 @@ export function AdvertText({
         ) : null}
         {words.tasks.length > 0 ? (
           <section>
-            <h2 className="mj-h2">{t.tasks}</h2>
+            <h2 className="mj-h2">{t.theWork}</h2>
             <ul className="mj-list">
               {words.tasks.map((x) => (
                 <li key={x}>{x}</li>

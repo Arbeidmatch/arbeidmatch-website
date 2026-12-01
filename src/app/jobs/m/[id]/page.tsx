@@ -227,7 +227,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
               </div>
             </div>
 
-            {/* ORDER 600: the employer's own words, English by default with the original Norwegian a click away. */}
+            {/* ORDER 659: the employer's own words, in the language chosen at the top of the page. */}
             <AdvertText job={job} lang={lang} />
 
             <div className="card mj-gold">
