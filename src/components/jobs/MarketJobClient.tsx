@@ -8,13 +8,6 @@ import { MARKET_TEXTS, fitQuestionText, floorSourceText, marketLangHref, type Ma
 import { marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayWeek } from "@/lib/market-jobs/pure";
 import type { FitAnswer, FitQuestion, StartingPay } from "@/lib/market-jobs/types";
 
-/**
- * How soon a report is checked, as the approved board promises it. The RecOS
- * numbers registry (ORDER 302) has no key for this promise yet; until it has,
- * this is the one place it is set, and it should move there.
- */
-const REPORT_CHECK_DAYS = 1;
-
 /** The address a shared job carries: the public site, the same on the server and in the browser. */
 const SITE = "https://www.arbeidmatch.no";
 
@@ -490,7 +483,7 @@ export function ReportAdvert({ id, lang = "en" }: { id: string; lang?: MarketLan
       >
         {done ? (
           <>
-            <p role="status">{t.reportThanks(t.workingDays(REPORT_CHECK_DAYS))}</p>
+            <p role="status">{t.reportThanks}</p>
             <div className="mj-dlg-a">
               <button type="button" className="btn navy" onClick={() => setOpen(false)}>
                 {t.close}

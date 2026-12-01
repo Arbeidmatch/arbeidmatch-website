@@ -126,7 +126,7 @@ export function AlertsSheet({ open, close }: SheetProps) {
       }
     >
       {status === "done" ? (
-        <Done title="You are signed up for job alerts." text="We will e-mail you when we publish new jobs in your trade. You can unsubscribe with the link in each alert." />
+        <Done title="You are signed up for job alerts." text="Each alert has an unsubscribe link." />
       ) : (
         <form onSubmit={submit} noValidate style={{ display: "contents" }}>
           <Group>

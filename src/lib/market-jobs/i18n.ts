@@ -279,7 +279,7 @@ type Texts = {
   cancel: string;
   send: string;
   report: string;
-  reportThanks: (days: string) => string;
+  reportThanks: string;
   reportLead: string;
   reportFailed: string;
   noteWrong: (needed: boolean) => string;
@@ -297,7 +297,6 @@ type Texts = {
   copyLink: string;
   linkCopied: string;
   email: string;
-  workingDays: (n: number) => string;
   passReasons: Record<PassReason, string>;
   reportReasons: Record<ReportReason, string>;
 };
@@ -399,7 +398,7 @@ const EN: Texts = {
   cancel: "Cancel",
   send: "Send",
   report: "Report this advert",
-  reportThanks: (days) => `Thank you. We check it within ${days}.`,
+  reportThanks: "Thank you. We check reported adverts as soon as possible.",
   reportLead: "Choose a reason. It goes to our team.",
   reportFailed: "The report could not be sent just now. Please try again.",
   noteWrong: (needed) => (needed ? "What is wrong (required)" : "Anything else (optional)"),
@@ -417,7 +416,6 @@ const EN: Texts = {
   copyLink: "Copy link",
   linkCopied: "Link copied",
   email: "E-mail",
-  workingDays: (n) => (n === 1 ? "one working day" : `${n} working days`),
   passReasons: { pay: "Pay too low", place: "Too far away", trade: "Not my trade", language: "Language", housing: "No housing", other: "Other" },
   reportReasons: {
     fee: "Asks for money",
@@ -527,7 +525,7 @@ const NO: Texts = {
   cancel: "Avbryt",
   send: "Send",
   report: "Rapporter denne annonsen",
-  reportThanks: (days) => `Takk. Vi sjekker den innen ${days}.`,
+  reportThanks: "Takk. Vi sjekker rapporterte annonser så snart som mulig.",
   reportLead: "Velg en grunn. Den går til teamet vårt.",
   reportFailed: "Rapporten kunne ikke sendes akkurat nå. Prøv igjen.",
   noteWrong: (needed) => (needed ? "Hva er feil (påkrevd)" : "Noe annet (valgfritt)"),
@@ -545,7 +543,6 @@ const NO: Texts = {
   copyLink: "Kopier lenken",
   linkCopied: "Lenken er kopiert",
   email: "E-post",
-  workingDays: (n) => (n === 1 ? "én virkedag" : `${n} virkedager`),
   passReasons: { pay: "For lav lønn", place: "For langt unna", trade: "Ikke mitt fag", language: "Språk", housing: "Ingen bolig", other: "Annet" },
   reportReasons: {
     fee: "Ber om penger",
@@ -655,7 +652,7 @@ const RO: Texts = {
   cancel: "Renunță",
   send: "Trimite",
   report: "Raportează acest anunț",
-  reportThanks: (days) => `Mulțumim. Îl verificăm în cel mult ${days}.`,
+  reportThanks: "Mulțumim. Verificăm anunțurile raportate cât mai curând posibil.",
   reportLead: "Alege un motiv. Ajunge la echipa noastră.",
   reportFailed: "Raportarea nu a putut fi trimisă acum. Încearcă din nou.",
   noteWrong: (needed) => (needed ? "Ce este greșit (obligatoriu)" : "Altceva (opțional)"),
@@ -673,7 +670,6 @@ const RO: Texts = {
   copyLink: "Copiază linkul",
   linkCopied: "Link copiat",
   email: "E-mail",
-  workingDays: (n) => (n === 1 ? "o zi lucrătoare" : `${n} zile lucrătoare`),
   passReasons: { pay: "Salariu prea mic", place: "Prea departe", trade: "Nu e meseria mea", language: "Limba", housing: "Fără cazare", other: "Altceva" },
   reportReasons: {
     fee: "Cere bani",
