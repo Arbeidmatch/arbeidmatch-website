@@ -79,7 +79,7 @@ export function JobPostingJsonLd({ jobs }: { jobs: PublicJob[] }) {
         // The one requirement every posting on this board carries, and the one
         // an assistant is being asked about: EU or EEA citizenship, no visa
         // sponsorship. Stated rather than implied.
-        eligibilityToWorkRequirement: "EU/EEA citizenship required (passport or national ID card). No visa sponsorship.",
+        eligibilityToWorkRequirement: "Open to EU and EEA citizens with a passport or national ID card.",
         qualifications: "Trade certificate, or documented equivalent experience. Never beginners.",
         industry: industryLabel(job),
         employmentUnit: { "@type": "Organization", name: "ArbeidMatch Norge AS" },
@@ -131,7 +131,7 @@ function buildDescription(job: PublicJob): string {
   else if (where) parts.push(`Work in ${where}, Norway.`);
   else parts.push("Work in Norway.");
 
-  parts.push("EU/EEA citizenship required (passport or national ID card); we do not sponsor visas. The advert says whether travel is included.");
+  parts.push("Open to EU and EEA citizens with a passport or national ID card. The advert says whether travel is included.");
   parts.push("Trade certificate or documented equivalent experience.");
   const benefitLine = job.accommodation?.label?.trim();
   if (benefitLine) parts.push(`${benefitLine}.`);

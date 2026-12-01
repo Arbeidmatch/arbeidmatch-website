@@ -244,7 +244,7 @@ export default async function StillingPage({ params }: Props) {
               </dl>
               <p className="fref">
                 {reference ? `Reference ${reference}. ` : ""}
-                {certificate}. EU/EEA citizenship required (passport or national ID card). No visa sponsorship. The advert says whether travel is included.
+                {certificate}. Open to EU and EEA citizens with a passport or national ID card. The advert says whether travel is included.
               </p>
               <div className="apply-row">
                 <ApplyGateButton loginHref={loginHref} registerHref={registerHref} slug={slug} jobTitle={job.title} className={applyClass} />
