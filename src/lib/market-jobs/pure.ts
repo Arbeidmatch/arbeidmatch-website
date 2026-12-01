@@ -209,6 +209,20 @@ export function filterMarketSearch(cards: MarketSiteCard[], search: string, loca
   });
 }
 
+/**
+ * The "English works" filter on /jobs (ORDER 596): only the market jobs whose
+ * advert says English is enough. Our own adverts carry no such fact, so the
+ * filtered list holds none of them rather than a guess.
+ */
+export function englishWorksOnly(cards: MarketSiteCard[]): MarketSiteCard[] {
+  return cards.filter((card) => card.englishWorks === true);
+}
+
+/** ?english=1 turns the filter on; anything else leaves the list whole. */
+export function parseEnglishFilter(value: string | string[] | undefined): boolean {
+  return (Array.isArray(value) ? value[0] : value) === "1";
+}
+
 /** Check my pay: the week the visitor picks. A rotation averages full time over its period. */
 export type PayWeek = 37.5 | 40 | 45 | "rotation";
 export const PAY_WEEKS: Array<{ key: PayWeek; label: string }> = [

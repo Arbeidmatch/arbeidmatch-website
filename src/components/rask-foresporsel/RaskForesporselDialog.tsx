@@ -417,7 +417,15 @@ export default function RaskForesporselDialog({ onClose, warm = null }: { onClos
               }}
             />
           ) : step === 1 ? (
-            <AnswerModeStep titleId={titleId} value={answers.answerMode} onChoose={chooseMode} />
+            <AnswerModeStep
+              titleId={titleId}
+              value={answers.answerMode}
+              onChoose={chooseMode}
+              onDetailed={() => {
+                onClose();
+                router.push("/request");
+              }}
+            />
           ) : step === 2 ? (
             <TradeStep {...stepProps} />
           ) : step === 3 ? (

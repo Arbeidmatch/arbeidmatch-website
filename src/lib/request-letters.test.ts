@@ -71,6 +71,18 @@ describe("the pop-up's request letters (ORDER 296)", () => {
     }
   });
 
+  it("names the person on the receipt when the pop-up had a name, and reads without one (ORDER 596)", async () => {
+    await sendRequestLetters(raskLetterData(popup, "AM-ER-2026-ABCD1234", null));
+    const named = String(mocks.sent.find((m) => m.to === "post@testbygg.invalid")?.html);
+    expect(named).toMatch(/Navn<\/td>\s*<td[^>]*>Test Person</);
+    mocks.sent.length = 0;
+    await sendRequestLetters(raskLetterData({ ...popup, full_name: "" }, "AM-ER-2026-ABCD1234", null));
+    const plain = String(mocks.sent.find((m) => m.to === "post@testbygg.invalid")?.html);
+    expect(plain).not.toMatch(/>Navn<\/td>/);
+    expect(plain).toContain("Takk, <strong>Test Bygg AS</strong>. Vi har mottatt forespørselen deres.");
+    expect(plain).not.toContain("undefined");
+  });
+
   it("throws when the mail server is not configured, so the caller can log it", async () => {
     mocks.smtp = false;
     await expect(sendRequestLetters(raskLetterData(popup, "AM-ER-2026-ABCD1234", null))).rejects.toThrow("SMTP is not configured.");

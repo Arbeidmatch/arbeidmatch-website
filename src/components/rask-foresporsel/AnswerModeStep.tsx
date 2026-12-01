@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import type { AnswerMode } from "@/lib/pay-conditions";
 
 import { serif, Tile, TileGrid, type Tone } from "./ui";
@@ -21,11 +23,14 @@ export default function AnswerModeStep({
   onChoose,
   tone = "light",
   titleId,
+  onDetailed,
 }: {
   value: AnswerMode | "";
   onChoose: (mode: AnswerMode) => void;
   tone?: Tone;
   titleId?: string;
+  /** On the popup only (ORDER 596, the mockup): the gold link to the detailed request, where Tilbake would stand. */
+  onDetailed?: () => void;
 }) {
   return (
     <div>
@@ -45,6 +50,21 @@ export default function AnswerModeStep({
           ))}
         </TileGrid>
       </div>
+      {onDetailed ? (
+        <p className="mt-6">
+          <Link
+            href="/request"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              onDetailed();
+            }}
+            className="text-[14px] font-medium text-[#0D1B2A] underline decoration-[#C9A84C] underline-offset-4"
+          >
+            Detaljert forespørsel i stedet
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

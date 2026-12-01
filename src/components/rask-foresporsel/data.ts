@@ -112,6 +112,8 @@ export type RaskAnswers = {
   benefits: Benefit[];
   companyQuery: string;
   company: { name: string; orgNumber: string; city?: string } | null;
+  /** Optional (ORDER 596): the receipt greets the person when given. */
+  fullName: string;
   email: string;
   privacyAccepted: boolean;
   termsAccepted: boolean;
@@ -141,6 +143,7 @@ export const EMPTY_ANSWERS: RaskAnswers = {
   benefits: [],
   companyQuery: "",
   company: null,
+  fullName: "",
   email: "",
   privacyAccepted: false,
   termsAccepted: false,

@@ -6,7 +6,7 @@ import { facetLabel, facetPath, getBoard, jobsForFacet, listFacets } from "@/lib
 import { filterJobSearch } from "@/lib/job-search";
 import Link from "next/link";
 import { fetchMarketJobs, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
-import { filterMarketSearch } from "@/lib/market-jobs/pure";
+import { englishWorksOnly, filterMarketSearch, parseEnglishFilter } from "@/lib/market-jobs/pure";
 import { LIST_TEXTS, marketLangHref, parseMarketLang, type MarketLang } from "@/lib/market-jobs/i18n";
 
 /**
@@ -55,19 +55,26 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE.url] },
 };
 
-export default async function JobsPage({ searchParams }: { searchParams: Promise<{ search?: string | string[]; location?: string | string[]; lang?: string | string[] }> }) {
+export default async function JobsPage({ searchParams }: { searchParams: Promise<{ search?: string | string[]; location?: string | string[]; lang?: string | string[]; english?: string | string[] }> }) {
   const { jobs, totalOpen, ok } = await getBoard();
   const facets = await listFacets();
   const params = await searchParams;
   const search = (Array.isArray(params.search) ? params.search[0] : params.search)?.trim() ?? "";
   const location = (Array.isArray(params.location) ? params.location[0] : params.location)?.trim() ?? "";
-  const filtered = filterJobSearch(jobs, search, location);
-  const searching = Boolean(search || location);
+  const englishOn = parseEnglishFilter(params.english);
+  const searched = filterJobSearch(jobs, search, location);
   // ORDER 514: the market jobs, read per request with this visitor's own preview
   // cookie and never cached. Without a staff preview the ATS returns none, so a
   // visitor sees exactly the list above while the Go public switch is off.
   const market = await fetchMarketJobs(await previewTokenFromCookies());
-  const marketShown = filterMarketSearch(market.jobs, search, location);
+  const marketSearched = filterMarketSearch(market.jobs, search, location);
+  const englishCount = englishWorksOnly(marketSearched).length;
+  // ORDER 596: "English works" is a fact only market adverts carry, so the
+  // filtered list is those alone; our own adverts never claim it by default.
+  const filtered = englishOn ? [] : searched;
+  const marketShown = englishOn ? englishWorksOnly(marketSearched) : marketSearched;
+  const searching = Boolean(search || location);
+  const narrowed = searching || englishOn;
   const shownCount = filtered.length + marketShown.length;
   // EN | NO | RO (rule 7) only where market jobs are on the list: a staff preview
   // today, everyone after Go public. Until then a visitor's /jobs is exactly the
@@ -78,6 +85,9 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const query = new URLSearchParams();
   if (search) query.set("search", search);
   if (location) query.set("location", location);
+  const englishQuery = new URLSearchParams(query);
+  englishQuery.set("english", "1");
+  if (englishOn) query.set("english", "1");
   const listPath = query.size > 0 ? `/jobs?${query.toString()}` : "/jobs";
 
   // Only lists that have something in them. A chip leading to an empty page is
@@ -102,7 +112,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     <JobsListing
       jobs={filtered}
       ok={ok}
-      heading={searching ? (ok ? t.matching(shownCount) : t.searchResults) : t.heading(totalOpen + marketShown.length)}
+      heading={narrowed ? (ok ? t.matching(shownCount) : t.searchResults) : t.heading(totalOpen + marketShown.length)}
       lede={t.lede}
       related={related}
       total={totalOpen + market.jobs.length}
@@ -112,6 +122,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       staffPictures={market.staff}
       lang={lang}
       langSwitchPath={withMarket ? listPath : undefined}
+      english={{ href: marketLangHref(englishOn ? listPath : `/jobs?${englishQuery.toString()}`, lang), count: englishCount, on: englishOn }}
     />
     </>
   );

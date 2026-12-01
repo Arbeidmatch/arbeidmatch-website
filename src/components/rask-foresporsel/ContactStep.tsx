@@ -33,7 +33,7 @@ export function contactProblem(a: StepProps["answers"]): string | null {
  * Step 8: who we answer. The company only through the register (his rule
  * R133, 8 October 2026: never a free-text employer): by name or by org.nr.,
  * picked from the list, shown under the field. Not found offers the same ways
- * on as the contact page. Then the work e-mail, the request in one line, and
+ * on as the contact page. Then the name, optional (ORDER 596), the work e-mail, the request in one line, and
  * the two confirmations /request asks before a code is sent.
  */
 export default function ContactStep({
@@ -149,7 +149,7 @@ export default function ContactStep({
                         onClick={() => {
                           update({ company: c });
                           setHits(null);
-                          requestAnimationFrame(() => document.getElementById("rf-email")?.focus());
+                          requestAnimationFrame(() => document.getElementById("rf-name")?.focus());
                         }}
                       >
                         <span className="text-[15px] font-medium text-[#14202F]">{c.name}</span>
@@ -211,6 +211,21 @@ export default function ContactStep({
               ) : null}
             </div>
           )}
+        </div>
+
+        <div>
+          <label htmlFor="rf-name" className={labelClass}>
+            Navn <span className="normal-case tracking-normal">(valgfritt)</span>
+          </label>
+          <input
+            id="rf-name"
+            type="text"
+            autoComplete="name"
+            maxLength={120}
+            value={answers.fullName}
+            onChange={(e) => update({ fullName: e.target.value })}
+            className={`${inputClass} mt-2`}
+          />
         </div>
 
         <div>

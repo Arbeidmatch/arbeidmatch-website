@@ -56,6 +56,12 @@ describe("step 1, Hvordan vil dere ha svar?", () => {
     const t = text(renderToStaticMarkup(<AnswerModeStep value="" onChoose={noop} />));
     for (const w of ["Hvordan vil dere ha svar?", "Kandidat på rolle", "Raskere svar", "Kandidat på detaljer", "Tar lengre tid"]) expect(t).toContain(w);
   });
+
+  it("shows the gold link to the detailed request on the popup only (ORDER 596)", () => {
+    const popup = renderToStaticMarkup(<AnswerModeStep value="" onChoose={noop} onDetailed={noop} />);
+    expect(popup).toMatch(/<a href="\/request"[^>]*>Detaljert forespørsel i stedet<\/a>/);
+    expect(renderToStaticMarkup(<AnswerModeStep value="" onChoose={noop} />)).not.toContain("Detaljert forespørsel i stedet");
+  });
 });
 
 describe("step 2, Hvilket fagområde?", () => {
@@ -216,6 +222,20 @@ describe("the request the popup sends", () => {
     expect(p).not.toHaveProperty("full_name");
     expect(p).not.toHaveProperty("phone");
     expect(summaryLine(answers)).toContain("260 kr/t");
+  });
+
+  it("carries the name only when the client typed one, as plain text (ORDER 596)", () => {
+    const base = { ...EMPTY_ANSWERS, ...ROLLE, payFrom: "260", company: { name: "Test Bygg AS", orgNumber: "999999999" }, email: "post@test.invalid" };
+    expect(buildRaskPayload({ ...base, fullName: "  Test   Person " }, "t", 250)).toMatchObject({ full_name: "Test Person" });
+    expect(buildRaskPayload({ ...base, fullName: "<b>Test</b>" }, "t", 250)).toMatchObject({ full_name: "bTest/b" });
+    expect(buildRaskPayload({ ...base, fullName: "   " }, "t", 250)).not.toHaveProperty("full_name");
+  });
+
+  it("asks the name on the contact step, and Send does not wait for it", () => {
+    const t = text(renderToStaticMarkup(<ContactStep {...props(ROLLE)} onSend={noop} busy={false} error={null} />));
+    expect(t).toContain("Navn (valgfritt)");
+    const company = { name: "Test Bygg AS", orgNumber: "999999999" };
+    expect(contactProblem({ ...EMPTY_ANSWERS, company, fullName: "", email: "a@b.invalid", privacyAccepted: true, termsAccepted: true })).toBeNull();
   });
 
   it("never opens further than the first unanswered step", () => {

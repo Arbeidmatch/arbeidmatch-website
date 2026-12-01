@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   cleanFitAnswers,
   cleanPreviewToken,
+  englishWorksOnly,
   filterMarketSearch,
   isMarketId,
   mapImageUrl,
   marketCardView,
   mergeNewestFirst,
   openMapUrl,
+  parseEnglishFilter,
   payMonth,
   staffPictureUrl,
   safePreviewNext,
@@ -149,6 +151,15 @@ describe("mixing the lists", () => {
     expect(filterMarketSearch(cards, "murer", "").map((c) => c.id)).toEqual(["M-2"]);
     expect(filterMarketSearch(cards, "", "raelingen").map((c) => c.id)).toEqual(["M-12"]);
     expect(filterMarketSearch(cards, "carpenter", "Trondheim")).toEqual([]);
+  });
+
+  it("keeps only the jobs where English works, and turns on only for ?english=1 (ORDER 596)", () => {
+    const cards = [card({ id: "M-1", englishWorks: true }), card({ id: "M-2", englishWorks: false })];
+    expect(englishWorksOnly(cards).map((c) => c.id)).toEqual(["M-1"]);
+    expect(englishWorksOnly([])).toEqual([]);
+    expect(parseEnglishFilter("1")).toBe(true);
+    expect(parseEnglishFilter(["1", "0"])).toBe(true);
+    for (const v of [undefined, "", "0", "true", "yes"]) expect(parseEnglishFilter(v)).toBe(false);
   });
 });
 

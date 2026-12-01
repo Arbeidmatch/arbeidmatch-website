@@ -132,6 +132,7 @@ export function JobsListing({
   staffPictures = false,
   lang = "en",
   langSwitchPath,
+  english,
 }: {
   jobs: PublicJob[];
   ok: boolean;
@@ -159,12 +160,15 @@ export function JobsListing({
   lang?: MarketLang;
   /** Where the EN | NO | RO switch points, with the list's own query; no switch without it. */
   langSwitchPath?: string;
+  /** The "English works" pill (ORDER 596): a link like the others, shown only when it has jobs behind it or is chosen. */
+  english?: { href: string; count: number; on: boolean };
 }) {
   const t = LIST_TEXTS[lang];
   const entries = mergeNewestFirst(jobs, marketJobs, (job) => job.published_at ?? job.created_at);
   const placement = signup ? signupPlacement(entries.length) : null;
   const pills = (related ?? []).slice(0, FILTER_PILLS);
   const more = (related ?? []).slice(FILTER_PILLS);
+  const allOn = !current && !english?.on;
   return (
     <main className="ams page" lang={MARKET_LANG_TAG[lang]}>
       <JobPostingJsonLd jobs={jobs} />
@@ -191,9 +195,14 @@ export function JobsListing({
       <section className="sec">
         <div className="w">
           <nav className="pills" style={{ marginTop: 0 }} aria-label={t.filterJobs}>
-            <Link className={`pill${current ? "" : " on"}`} href={marketLangHref("/jobs", lang)} aria-current={current ? undefined : "page"}>
+            <Link className={`pill${allOn ? " on" : ""}`} href={marketLangHref("/jobs", lang)} aria-current={allOn ? "page" : undefined}>
               {t.all}{typeof total === "number" && total > 0 ? <b>{total}</b> : null}
             </Link>
+            {english && (english.on || english.count > 0) ? (
+              <Link className={`pill${english.on ? " on" : ""}`} href={english.href} aria-current={english.on ? "page" : undefined}>
+                {MARKET_TEXTS[lang].englishWorks} <b>{english.count}</b>
+              </Link>
+            ) : null}
             {current ? (
               <Link className="pill on" href={current.href} aria-current="page">
                 {current.label} <b>{current.count}</b>
