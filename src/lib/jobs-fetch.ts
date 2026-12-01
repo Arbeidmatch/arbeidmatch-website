@@ -121,6 +121,8 @@ export type PublicJob = {
   employer_label?: string | null;
   /** Set on the postings whose trade the law itself certifies. */
   public_requires_dsb?: boolean | null;
+  /** ORDER 617: the advert says Norwegian is required (set in RecOS from the employer's advert). */
+  public_requires_norwegian?: boolean | null;
   /**
    * Who employs the person: "staffing" is us, "recruitment" is the client.
    * Null and undefined both mean nobody has said, and the card then states
@@ -264,7 +266,6 @@ export type PublicJobDetail = PublicJob & {
   required_specialties?: string[] | null;
   engagement_model?: string | null;
   external_url?: string | null;
-  public_requires_norwegian?: boolean | null;
   /**
    * The job's own search title and description, written in the ATS (by a
    * person or the assistant, since 11 September 2026). Used by the page's

@@ -22,6 +22,8 @@ export type MarketSiteCard = {
   payFloor?: StartingPay | null;
   perks: string[];
   englishWorks: boolean;
+  /** ORDER 617: the advert itself says Norwegian is required. Absent from an ATS that predates it. */
+  norwegianRequired?: boolean;
   experienceInsteadOfCertificate: boolean;
   newToday: boolean;
   positions: number;

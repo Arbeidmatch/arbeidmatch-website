@@ -224,6 +224,8 @@ type Texts = {
   jobId: (id: string) => string;
   applyByShort: (date: string) => string;
   englishWorks: string;
+  /** ORDER 617: the advert says Norwegian is required; shown where "English works" is. */
+  norwegianRequired: string;
   experienceVsCertificate: string;
   newToday: string;
   positions: (n: number) => string;
@@ -344,6 +346,7 @@ const EN: Texts = {
   jobId: (id) => `Job ID ${id}`,
   applyByShort: (date) => `apply by ${date}`,
   englishWorks: "English works",
+  norwegianRequired: "Norwegian required",
   experienceVsCertificate: "Experience vs trade certificate",
   newToday: "New today",
   positions: (n) => `${n} ${n === 1 ? "position" : "positions"}`,
@@ -471,6 +474,7 @@ const NO: Texts = {
   jobId: (id) => `Jobb-ID ${id}`,
   applyByShort: (date) => `frist ${date}`,
   englishWorks: "Engelsk holder",
+  norwegianRequired: "Krever norsk",
   experienceVsCertificate: "Erfaring i stedet for fagbrev",
   newToday: "Ny i dag",
   positions: (n) => `${n} ${n === 1 ? "stilling" : "stillinger"}`,
@@ -598,6 +602,7 @@ const RO: Texts = {
   jobId: (id) => `ID job ${id}`,
   applyByShort: (date) => `aplică până la ${date}`,
   englishWorks: "Merge și engleza",
+  norwegianRequired: "Necesită norvegiană",
   experienceVsCertificate: "Experiența în locul certificatului de calificare",
   newToday: "Nou azi",
   positions: (n) => (n === 1 ? "1 post" : `${n} posturi`),

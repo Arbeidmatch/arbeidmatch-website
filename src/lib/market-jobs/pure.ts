@@ -141,6 +141,8 @@ export function marketCardView(card: MarketSiteCard, listPrivateTest = false, la
   const where = [card.place, zone].map((v) => (v ?? "").trim()).filter(Boolean);
   const badges: MarketCardView["badges"] = [];
   if (card.englishWorks) badges.push({ label: t.englishWorks, tone: "green" });
+  // ORDER 617: the advert's own Norwegian requirement, in the same place and size; never guessed.
+  else if (card.norwegianRequired === true) badges.push({ label: t.norwegianRequired, tone: "navy" });
   if (card.experienceInsteadOfCertificate) badges.push({ label: t.experienceVsCertificate, tone: "green" });
   if (card.newToday) badges.push({ label: t.newToday, tone: "gold" });
   if (Number.isFinite(card.positions) && card.positions > 0) {

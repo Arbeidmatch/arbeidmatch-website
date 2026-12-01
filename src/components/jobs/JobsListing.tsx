@@ -76,6 +76,11 @@ export function JobCard({ job, lang = "en", staffPicture = false }: { job: Publi
         <p>{[where, employs].filter(Boolean).join(" · ")}</p>
         <span className="jc-m">EU/EEA{dsb ? " · DSB certified" : ""}</span>
         <JobNumbers views={job.public_views} likes={job.public_likes} shares={job.public_shares} lang={lang} />
+        {job.public_requires_norwegian === true ? (
+          <span className="mj-badges">
+            <span className="mj-badge navy">{MARKET_TEXTS[lang].norwegianRequired}</span>
+          </span>
+        ) : null}
         <span className="jc-f">
           <span>{rate ?? t.payInAdvert}</span>
           <Icon name="arrow" />

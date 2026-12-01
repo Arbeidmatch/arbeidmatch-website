@@ -112,6 +112,15 @@ describe("a market card in the list", () => {
     expect(marketCardView(card()).badges.map((b) => b.label)).toEqual(["1 position"]);
   });
 
+  it("says Norwegian required where the advert requires it, English works where English is enough, neither when it says nothing (ORDER 617)", () => {
+    expect(marketCardView(card({ norwegianRequired: true })).badges.map((b) => b.label)[0]).toBe("Norwegian required");
+    expect(marketCardView(card({ norwegianRequired: true }), false, "no").badges.map((b) => b.label)[0]).toBe("Krever norsk");
+    expect(marketCardView(card({ englishWorks: true })).badges.map((b) => b.label)[0]).toBe("English works");
+    const silent = marketCardView(card()).badges.map((b) => b.label);
+    expect(silent).not.toContain("Norwegian required");
+    expect(silent).not.toContain("English works");
+  });
+
   it("shows pay only when the advert states it", () => {
     expect(marketCardView(card()).pay).toBeNull();
     expect(marketCardView(card({ pay: "250 NOK/hour" })).pay).toBe("250 NOK/hour");

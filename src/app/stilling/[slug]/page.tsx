@@ -16,6 +16,7 @@ import {
 import { applyNextStep, contractLabel, hiringModelLabel, type HiringModel } from "@/lib/job-contract";
 import { LANGUAGE_LABELS, splitJobAdvertLanguages } from "@/lib/job-advert-languages";
 import { roleWithoutCity } from "@/lib/job-title";
+import { MARKET_TEXTS } from "@/lib/market-jobs/i18n";
 import { candidateRegisterHref } from "@/lib/candidateGate";
 import { CANDIDATE_PORTAL_LOGIN_ABSOLUTE_URL } from "@/lib/candidatePortal";
 
@@ -222,6 +223,11 @@ export default async function StillingPage({ params }: Props) {
               {tradeNo && tradeNo !== title ? (
                 <p className="jp-no">
                   Norwegian: <span lang="nb">{tradeNo}</span>
+                </p>
+              ) : null}
+              {job.public_requires_norwegian === true ? (
+                <p className="mj-badges">
+                  <span className="mj-badge navy">{MARKET_TEXTS.en.norwegianRequired}</span>
                 </p>
               ) : null}
               <JobPageEngagement
