@@ -59,7 +59,7 @@ describe("step 1, Hvordan vil dere ha svar?", () => {
 
   it("shows the gold link to the detailed request on the popup only (ORDER 596)", () => {
     const popup = renderToStaticMarkup(<AnswerModeStep value="" onChoose={noop} onDetailed={noop} />);
-    expect(popup).toMatch(/<a href="\/request"[^>]*>Detaljert forespørsel i stedet<\/a>/);
+    expect(popup).toMatch(/<a [^>]*href="\/request"[^>]*>Detaljert forespørsel i stedet<\/a>/);
     expect(renderToStaticMarkup(<AnswerModeStep value="" onChoose={noop} />)).not.toContain("Detaljert forespørsel i stedet");
   });
 });
