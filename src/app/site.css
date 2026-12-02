@@ -789,3 +789,72 @@
 .ams .dark .jn{color:var(--dim)}
 .ams .jn-share{height:44px;min-height:44px;padding:0 16px;gap:8px}
 @media (max-width:760px){.ams .band .jn-share{width:auto}}
+/* ORDER 689: the job list's filters, from the approved mockup (docs/mockups/job-board-filters-2026-12-01.html in RecOS). */
+.ams .jf-search{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;max-width:820px;margin-top:20px}
+.ams .jf-search.jf-phone{display:none;grid-template-columns:minmax(0,1fr)}
+.ams .jf-inp{height:40px;border-radius:10px;border:1px solid #2B4058;background:#fff;color:var(--navy);padding:0 12px;min-width:0;width:100%;font:inherit;font-size:15px}
+.ams .jf-search .btn{height:40px;min-height:40px;padding:0 18px}
+.ams .jf-sec{padding-top:28px}
+.ams .jf-body{display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px;align-items:start}
+.ams .jf-body[aria-busy="true"] .jf-main{opacity:.6;transition:opacity .15s}
+.ams .jf-rail{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:6px 14px 14px;font-size:14px}
+.ams .jf-head{display:flex;justify-content:space-between;align-items:center;padding:10px 0 6px}
+.ams .jf-head b{font-size:15px}
+.ams .jf-link{all:unset;cursor:pointer;color:var(--goldink);font-weight:600;font-size:13px}
+.ams .jf-link:focus-visible,.ams .jf-grp>button:focus-visible,.ams .jf-opt input:focus-visible,.ams .jf-btn:focus-visible,.ams .jf-sel:focus-visible,.ams .jf-chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ams .jf-more{padding:4px 0}
+.ams .jf-grp{border-top:1px solid var(--rule)}
+.ams .jf-grp>button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;padding:11px 0;cursor:pointer;font-weight:700}
+.ams .jf-grp>button i{margin-left:auto;font-style:normal;color:var(--soft);font-weight:500;transition:transform .15s}
+.ams .jf-grp[data-open="false"]>button i{transform:rotate(-90deg)}
+.ams .jf-n{display:inline-block;margin-left:6px;min-width:18px;padding:0 6px;border-radius:999px;background:var(--navy);color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px}
+.ams .jf-opts{display:flex;flex-direction:column;gap:2px;padding:0 0 10px}
+.ams .jf-opt{display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer;min-width:0;line-height:1.35}
+.ams .jf-opt input{width:16px;height:16px;accent-color:var(--navy);flex:none;margin:0}
+.ams .jf-opt span{min-width:0}
+.ams .jf-opt em{margin-left:auto;padding-left:8px;font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums;font-size:12px}
+.ams .jf-opt.jf-sub{padding-left:24px}
+.ams .jf-hint{color:var(--soft);font-size:12px;margin:0 0 6px}
+.ams .jf-rail .jf-inp,.ams .jf-sheet .jf-inp{height:36px;border-color:var(--rule)}
+.ams .jf-payrow{display:grid;gap:6px;margin-bottom:6px}
+.ams .jf-payrow.jf-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ams .jf-payrow .jf-sel{width:100%}
+.ams .jf-sel{height:36px;border-radius:10px;border:1px solid var(--rule);background:var(--card);color:var(--navy);padding:0 10px;font:inherit;font-size:14px}
+.ams .jf-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ams .jf-bar b{font-size:16px}
+.ams .jf-grow{flex:1 1 auto}
+.ams .jf-sortlabel{display:inline-flex;align-items:center;gap:8px;color:var(--soft);font-size:14px}
+.ams .jf-btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 16px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;border:1px solid var(--rule);background:var(--card);color:var(--navy)}
+.ams .jf-btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.ams .jf-btn.gold{background:var(--gold);border-color:var(--gold);color:#1B1505}
+.ams .jf-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ams .jf-chip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:var(--navy);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;max-width:100%}
+.ams .jf-chip::after{content:"\00d7";font-weight:400}
+.ams .jf-main{min-width:0}
+.ams .jf-main .jgrid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;margin-top:0}
+/* Each row of cards as tall as its tallest card, not the tallest card of the whole list. */
+.ams .jf-main .jgrid.mjgrid{grid-auto-rows:auto auto auto auto auto auto auto auto auto}
+.ams .jf-empty{background:var(--card);border:1px dashed var(--rule);border-radius:14px;padding:22px;text-align:center;color:var(--soft)}
+.ams .jf-pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;color:var(--soft);font-size:14px}
+.ams .jf-pg{min-width:32px;height:32px;border-radius:8px;border:1px solid var(--rule);display:inline-grid;place-items:center;background:var(--card);color:var(--navy);font-weight:600;padding:0 8px}
+.ams .jf-pg.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.ams .jf-per{display:inline-flex;align-items:center;gap:8px;margin-left:auto}
+.ams .jf-pbar{display:none}
+.ams .jf-dim{position:fixed;inset:0;z-index:80;background:rgba(13,27,42,.55);display:flex;flex-direction:column;justify-content:flex-end}
+.ams .jf-sheet{background:var(--card);border-radius:18px 18px 0 0;max-height:88dvh;display:flex;flex-direction:column;outline:none;font-size:14px}
+.ams .jf-sheet-body{overflow-y:auto;padding:6px 14px 10px;flex:1 1 auto}
+.ams .jf-foot{padding:10px 12px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--rule);background:var(--card);display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.ams .jf-foot .jf-btn{height:44px}
+@media (max-width:900px){
+  .ams .jf-search.jf-desk{display:none}
+  .ams .jf-search.jf-phone{display:grid}
+  .ams .jf-body{grid-template-columns:minmax(0,1fr)}
+  .ams .jf-rail{display:none}
+  .ams .jf-bar{display:none}
+  .ams .jf-pbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+  .ams .jf-pbar .jf-btn{height:38px;width:100%}
+  .ams .jf-sortbtn{position:relative;overflow:hidden}
+  .ams .jf-sortover{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+  .ams .jf-main .jgrid{grid-template-columns:minmax(0,1fr)}
+  .ams .jf-sec{padding-top:16px}
+}

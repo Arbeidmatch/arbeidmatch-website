@@ -4,6 +4,10 @@ import { DEFAULT_OG_IMAGE } from "@/lib/nbPageMetadata";
 import { notFound, redirect } from "next/navigation";
 import { JobsListing } from "@/components/jobs/JobsListing";
 import { canonicalFacetPath, facetCopy, facetLabel, facetPath, getBoard, jobsForFacet, listFacets, resolveFacet } from "@/lib/jobs-facets";
+import { fetchMarketJobs, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
+import { filtersHref, parseFilters, slugify } from "@/lib/market-jobs/filters";
+import { buildJobList } from "@/lib/market-jobs/job-list";
+import { parseMarketLang, type MarketLang } from "@/lib/market-jobs/i18n";
 
 
 /**
@@ -79,7 +83,13 @@ export async function generateMetadata({ params }: { params: Promise<{ facet: st
   };
 }
 
-export default async function FacetJobsPage({ params }: { params: Promise<{ facet: string[] }> }) {
+export default async function FacetJobsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ facet: string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { facet: segments } = await params;
   const facet = await resolveFacet(segments);
   if (!facet) {
@@ -96,8 +106,29 @@ export default async function FacetJobsPage({ params }: { params: Promise<{ face
   }
 
   const { jobs, ok } = await getBoard();
+  const query = await searchParams;
   const mine = jobsForFacet(jobs, facet);
-  const copy = facetCopy(facet, mine.length);
+
+  // ORDER 689: the same filter column as /jobs, with this page's trade and town
+  // already chosen. A trade or town page is the whole list with that choice, so
+  // any change moves on to /jobs with the choices in the address; an industry
+  // page is a list of its own (only our jobs carry an industry) and filters in place.
+  const market = facet.kind === "industry" ? { jobs: [], privateTest: false, staff: false } : await fetchMarketJobs(await previewTokenFromCookies());
+  const withMarket = market.jobs.length > 0;
+  const lang: MarketLang = withMarket ? parseMarketLang(query.lang) : "en";
+  const parsed = parseFilters(query);
+  const state =
+    facet.kind === "trade" || facet.kind === "town" || facet.kind === "trade-town"
+      ? {
+          ...parsed,
+          trade: "trade" in facet && !parsed.trade.length ? [slugify(facet.trade)] : parsed.trade,
+          town: "town" in facet && !parsed.town.length ? [slugify(facet.town)] : parsed.town,
+        }
+      : parsed;
+  const base = facet.kind === "industry" ? mine : jobs;
+  const list = buildJobList(base, market.jobs, state, lang);
+  const path = facet.kind === "industry" ? facetPath(facet) : "/jobs";
+  const copy = facetCopy(facet, list.shown);
 
   // Neighbours that actually have adverts on them, so nothing here links into
   // an empty page. Sorted biggest first and capped, because a wall of chips is
@@ -116,14 +147,20 @@ export default async function FacetJobsPage({ params }: { params: Promise<{ face
 
   return (
     <JobsListing
-      jobs={mine}
       ok={ok}
       heading={copy.h1}
-      subline={ok && mine.length > 0 ? copy.count : undefined}
+      subline={ok && list.shown > 0 ? copy.count : undefined}
       lede={copy.description}
       related={related}
-      current={{ href: facetPath(facet), label: facetLabel(facet), count: mine.length }}
-      total={jobs.length}
+      marketPrivateTest={market.privateTest}
+      staffPictures={market.staff}
+      lang={lang}
+      langSwitchPath={withMarket ? filtersHref(facetPath(facet), parsed) : undefined}
+      list={list}
+      state={state}
+      path={path}
+      langParam={lang === "en" ? null : lang}
+      withMarket={withMarket}
     />
   );
 }

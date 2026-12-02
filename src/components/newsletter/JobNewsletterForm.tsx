@@ -4,7 +4,9 @@ import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { TRADES } from "@/lib/trades";
 
-export default function JobNewsletterForm() {
+/** defaultTrade: the trade chosen on the job list (ORDER 689); one the sign-up does not offer is ignored. */
+export default function JobNewsletterForm({ defaultTrade }: { defaultTrade?: string } = {}) {
+  const chosenTrade = TRADES.some((trade) => trade.name === defaultTrade) ? defaultTrade! : "";
   const id = useId();
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -37,7 +39,7 @@ export default function JobNewsletterForm() {
 
   return <form onSubmit={submit} className="mt-7 space-y-5" aria-label="Job newsletter signup" aria-busy={busy}>
     <div><label htmlFor={`${id}-email`} className="mb-2 block text-sm font-medium text-white">Your email</label><input id={`${id}-email`} name="email" type="email" autoComplete="email" maxLength={200} required className="min-h-[48px] w-full rounded-lg border border-white/25 bg-white/5 px-4 text-white focus:outline-none focus:ring-2 focus:ring-[#C9A84C]" placeholder="you@example.com" /></div>
-    <div><label htmlFor={`${id}-trade`} className="mb-2 block text-sm font-medium text-white">Which trade interests you?</label><select id={`${id}-trade`} name="trade" required defaultValue="" className="min-h-[48px] w-full rounded-lg border border-white/25 bg-[#172838] px-4 text-white focus:outline-none focus:ring-2 focus:ring-[#C9A84C]"><option value="" disabled>Choose your trade</option>{TRADES.map((trade) => <option key={trade.name} value={trade.name}>{trade.name}</option>)}</select></div>
+    <div><label htmlFor={`${id}-trade`} className="mb-2 block text-sm font-medium text-white">Which trade interests you?</label><select id={`${id}-trade`} name="trade" required defaultValue={chosenTrade} className="min-h-[48px] w-full rounded-lg border border-white/25 bg-[#172838] px-4 text-white focus:outline-none focus:ring-2 focus:ring-[#C9A84C]"><option value="" disabled>Choose your trade</option>{TRADES.map((trade) => <option key={trade.name} value={trade.name}>{trade.name}</option>)}</select></div>
     <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden"><label htmlFor={`${id}-website`}>Leave empty</label><input id={`${id}-website`} name="website" tabIndex={-1} autoComplete="off" /></div>
     <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-white/80"><input name="notifyConsent" type="checkbox" required className="mt-1 h-4 w-4 shrink-0 accent-[#C9A84C]" /><span>I want emails from ArbeidMatch about new jobs in my selected trade. I can unsubscribe at any time.</span></label>
     <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-white/70"><input name="dataConsent" type="checkbox" required className="mt-1 h-4 w-4 shrink-0 accent-[#C9A84C]" /><span>I agree that ArbeidMatch stores my email and trade to provide these alerts. <Link href="/privacy" className="text-[#C9A84C] underline">Privacy policy</Link>.</span></label>

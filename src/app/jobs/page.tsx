@@ -3,11 +3,10 @@ import type { Metadata } from "next";
 import { DEFAULT_OG_IMAGE } from "@/lib/nbPageMetadata";
 import { JobsListing } from "@/components/jobs/JobsListing";
 import { facetLabel, facetPath, getBoard, jobsForFacet, listFacets } from "@/lib/jobs-facets";
-import { filterJobSearch } from "@/lib/job-search";
-import Link from "next/link";
 import { fetchMarketJobs, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
-import { englishWorksOnly, filterMarketSearch, parseEnglishFilter } from "@/lib/market-jobs/pure";
-import { LIST_TEXTS, marketLangHref, parseMarketLang, type MarketLang } from "@/lib/market-jobs/i18n";
+import { filtersHref, parseFilters } from "@/lib/market-jobs/filters";
+import { buildJobList } from "@/lib/market-jobs/job-list";
+import { LIST_TEXTS, parseMarketLang, type MarketLang } from "@/lib/market-jobs/i18n";
 
 /**
  * Every open job, and the way into the pages that answer a narrower question.
@@ -50,6 +49,10 @@ export const dynamic = "force-dynamic";
  */
 const OG_LOCALE: Record<MarketLang, string> = { en: "en_US", no: "nb_NO", ro: "ro_RO" };
 
+/**
+ * ORDER 689: a filtered list is not a new page for search engines; every
+ * address of it names the unfiltered list as canonical.
+ */
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ lang?: string | string[] }> }): Promise<Metadata> {
   const lang = parseMarketLang((await searchParams).lang);
   const { metaTitle: title, metaDescription: description } = LIST_TEXTS[lang];
@@ -62,43 +65,29 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   };
 }
 
-export default async function JobsPage({ searchParams }: { searchParams: Promise<{ search?: string | string[]; location?: string | string[]; lang?: string | string[]; english?: string | string[] }> }) {
+export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { jobs, totalOpen, ok } = await getBoard();
   const facets = await listFacets();
   const params = await searchParams;
-  const search = (Array.isArray(params.search) ? params.search[0] : params.search)?.trim() ?? "";
-  const location = (Array.isArray(params.location) ? params.location[0] : params.location)?.trim() ?? "";
-  const englishOn = parseEnglishFilter(params.english);
-  const searched = filterJobSearch(jobs, search, location);
+  // ORDER 689: every choice is read from the address; ?search=, ?location= and
+  // ?english=1 keep working as the word search, the place search and "English works".
+  const state = parseFilters(params);
   // ORDER 514: the market jobs, read per request with this visitor's own preview
   // cookie and never cached. Without a staff preview the ATS returns none, so a
-  // visitor sees exactly the list above while the Go public switch is off.
+  // visitor sees exactly our own list while the Go public switch is off.
   const market = await fetchMarketJobs(await previewTokenFromCookies());
-  const marketSearched = filterMarketSearch(market.jobs, search, location);
-  const englishCount = englishWorksOnly(marketSearched).length;
-  // ORDER 596: "English works" is a fact only market adverts carry, so the
-  // filtered list is those alone; our own adverts never claim it by default.
-  const filtered = englishOn ? [] : searched;
-  const marketShown = englishOn ? englishWorksOnly(marketSearched) : marketSearched;
-  const searching = Boolean(search || location);
-  const narrowed = searching || englishOn;
-  const shownCount = filtered.length + marketShown.length;
   // EN | NO | RO (rule 7) only where market jobs are on the list: a staff preview
   // today, everyone after Go public. Until then a visitor's /jobs is exactly the
   // English page it was, whatever ?lang= says.
   const withMarket = market.jobs.length > 0;
   const lang: MarketLang = withMarket ? parseMarketLang(params.lang) : "en";
+  const langParam = lang === "en" ? null : lang;
   const t = LIST_TEXTS[lang];
-  const query = new URLSearchParams();
-  if (search) query.set("search", search);
-  if (location) query.set("location", location);
-  const englishQuery = new URLSearchParams(query);
-  englishQuery.set("english", "1");
-  if (englishOn) query.set("english", "1");
-  const listPath = query.size > 0 ? `/jobs?${query.toString()}` : "/jobs";
+  const list = buildJobList(jobs, market.jobs, state, lang);
+  const listPath = filtersHref("/jobs", state);
 
-  // Only lists that have something in them. A chip leading to an empty page is
-  // worse than no chip, and the facet list is computed from the live board so
+  // Only lists that have something in them. A link leading to an empty page is
+  // worse than no link, and the facet list is computed from the live board so
   // this cannot drift out of step with what is open.
   const related = facets
     .map((f) => ({
@@ -111,28 +100,23 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     .slice(0, 16);
 
   return (
-    <>
-    {searching && <div className="ams"><div className="w jl-search">
-      {search && <span>{t.trade}: {search}. </span>}{location && <span>{t.location}: {location}. </span>}
-      <Link href={marketLangHref("/jobs", lang)} className="pill">{t.clearFilters}</Link>
-    </div></div>}
     <JobsListing
-      jobs={filtered}
       ok={ok}
-      heading={narrowed ? (ok ? t.matching(shownCount) : t.searchResults) : t.headline}
+      heading={t.headline}
       /* ORDER 688: the live count in the small line under the headline, never in it. */
-      subline={!narrowed && ok && totalOpen + marketShown.length > 0 ? t.openToday(totalOpen + marketShown.length) : undefined}
+      subline={ok && totalOpen + market.jobs.length > 0 ? t.openToday(totalOpen + market.jobs.length) : undefined}
       lede={t.lede}
       related={related}
-      total={totalOpen + market.jobs.length}
       signup
-      marketJobs={marketShown}
       marketPrivateTest={market.privateTest}
       staffPictures={market.staff}
       lang={lang}
       langSwitchPath={withMarket ? listPath : undefined}
-      english={{ href: marketLangHref(englishOn ? listPath : `/jobs?${englishQuery.toString()}`, lang), count: englishCount, on: englishOn }}
+      list={list}
+      state={state}
+      path="/jobs"
+      langParam={langParam}
+      withMarket={withMarket}
     />
-    </>
   );
 }

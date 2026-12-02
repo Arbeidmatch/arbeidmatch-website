@@ -4,9 +4,12 @@ import { Icon } from "@/components/site/Icon";
 import { JobPostingJsonLd } from "@/components/seo/JobPostingJsonLd";
 import { atsBaseUrl, jobCardImage, jobUrl, rateLine, type PublicJob } from "@/lib/jobs-fetch";
 import { signupPlacement } from "@/lib/jobs-signup-placement";
-import { LIST_TEXTS, MARKET_LANG_TAG, MARKET_TEXTS, facetPillLabel, marketLangHref, type ListTexts, type MarketLang } from "@/lib/market-jobs/i18n";
-import { mergeNewestFirst, staffPictureUrl } from "@/lib/market-jobs/pure";
-import type { MarketSiteCard } from "@/lib/market-jobs/types";
+import { LIST_TEXTS, MARKET_LANG_TAG, MARKET_TEXTS, facetPillLabel, type ListTexts, type MarketLang } from "@/lib/market-jobs/i18n";
+import { FILTER_TEXTS } from "@/lib/market-jobs/filter-texts";
+import { filtersQuery, withChange, type FilterState } from "@/lib/market-jobs/filters";
+import { newsletterHref, type JobList } from "@/lib/market-jobs/job-list";
+import { staffPictureUrl } from "@/lib/market-jobs/pure";
+import { JobFilters } from "./JobFilters";
 import { JobShareButton } from "./JobEngagement";
 import { JobNumbers } from "./JobNumbers";
 import { MarketJobCard } from "./MarketJobCard";
@@ -118,54 +121,41 @@ export function JobCard({ job, lang = "en", staffPicture = false }: { job: Publi
 
 type Pill = { href: string; label: string; count: number };
 
-/** How many neighbouring lists sit in the filter row; the rest stay linked under the list. */
-const FILTER_PILLS = 5;
-
 /**
  * One list of adverts, drawn the same way wherever it appears: /jobs and every
- * trade-and-town page under it (ORDER 295, stage 3, from the approved mockup).
- * The list comes first, with the filters as pills that are links to the
- * trade-and-town pages, so a filtered list keeps its own address. The markup
- * travels with the list: a page listing four carpenter adverts carries those
- * four as JobPosting.
+ * trade-and-town page under it. ORDER 689, from the mockup he approved: the
+ * two search fields under the headline, the filter column on the left (a sheet
+ * from the bottom on a phone), the count, the chosen filters as chips, the
+ * sort, and the list a page at a time. Every choice is in the address, and the
+ * list is rendered on the server for it. The markup travels with the list: a
+ * page listing four carpenter adverts carries those four as JobPosting.
  */
 export function JobsListing({
-  jobs,
   ok,
   heading,
   subline,
   lede,
   related,
-  current,
-  total,
   signup = false,
-  marketJobs = [],
   marketPrivateTest = false,
   staffPictures = false,
   lang = "en",
   langSwitchPath,
-  english,
+  list,
+  state,
+  path,
+  langParam = null,
+  withMarket = false,
 }: {
-  jobs: PublicJob[];
   ok: boolean;
   heading: string;
   /** ORDER 688: the small line under the headline with the live count ("96 open today. New ones are added every day."). */
   subline?: string;
   lede: string;
-  /** Neighbouring pages that also have adverts on them. Never a dead link. */
+  /** The trade and town pages that also have adverts on them, linked under the list for search engines and people. Never a dead link. */
   related?: Pill[];
-  /** The trade-and-town page this list is, shown as the chosen pill. */
-  current?: Pill;
-  /** Every open job, for the "All" pill. */
-  total?: number;
   /** Show the sign-up band, above or after the list by `signupPlacement`. */
   signup?: boolean;
-  /**
-   * Jobs from the Norwegian market (ORDER 514), mixed in newest first. Empty for
-   * every visitor while the owner's Go public switch is off. They are never in
-   * the JobPosting markup: those pages are not indexed until Go public.
-   */
-  marketJobs?: MarketSiteCard[];
   /** The ATS said this list is a private test: every market card says so. */
   marketPrivateTest?: boolean;
   /** A signed-in member of staff is looking: our cards offer Change picture (rule 16). */
@@ -174,18 +164,26 @@ export function JobsListing({
   lang?: MarketLang;
   /** Where the EN | NO | RO switch points, with the list's own query; no switch without it. */
   langSwitchPath?: string;
-  /** The "English works" pill (ORDER 596): a link like the others, shown only when it has jobs behind it or is chosen. */
-  english?: { href: string; count: number; on: boolean };
+  /** ORDER 689: this address's list, its page, and the filter column's options and facts. */
+  list: JobList;
+  state: FilterState;
+  /** Where the search and the filters send the visitor. */
+  path: string;
+  /** The page's ?lang=, kept on every address. */
+  langParam?: string | null;
+  /** Market jobs are on the list (the grid lines up their rows). */
+  withMarket?: boolean;
 }) {
   const t = LIST_TEXTS[lang];
-  const entries = mergeNewestFirst(jobs, marketJobs, (job) => job.published_at ?? job.created_at);
-  const placement = signup ? signupPlacement(entries.length) : null;
-  const pills = (related ?? []).slice(0, FILTER_PILLS);
-  const more = (related ?? []).slice(FILTER_PILLS);
-  const allOn = !current && !english?.on;
+  const ft = FILTER_TEXTS[lang];
+  const entries = list.entries;
+  const ownOnPage = entries.flatMap((e) => (e.kind === "own" ? [e.job] : []));
+  const placement = signup ? signupPlacement(list.shown) : null;
+  // The search forms keep every other choice; a new search starts on the first page.
+  const keep = [...filtersQuery(withChange(state, { q: "", where: "" }), { lang: langParam }).entries()];
   return (
     <main className="ams page" lang={MARKET_LANG_TAG[lang]}>
-      <JobPostingJsonLd jobs={jobs} />
+      <JobPostingJsonLd jobs={ownOnPage} />
 
       <section className="dark band">
         <div className="w">
@@ -202,59 +200,64 @@ export function JobsListing({
           <p className="lede" style={{ maxWidth: 640 }}>
             {lede}
           </p>
+          <form className="jf-search jf-desk" action={path} method="get" role="search">
+            <input className="jf-inp" type="search" name="q" defaultValue={state.q} placeholder={ft.searchWord} aria-label={ft.searchWordLabel} />
+            <input className="jf-inp" type="search" name="where" defaultValue={state.where} placeholder={ft.searchWhere} aria-label={ft.searchWhere} />
+            {keep.map(([k, v]) => (
+              <input key={k} type="hidden" name={k} value={v} />
+            ))}
+            <button className="btn gold" type="submit">
+              {ft.search}
+            </button>
+          </form>
+          <form className="jf-search jf-phone" action={path} method="get" role="search">
+            <input className="jf-inp" type="search" name="q" defaultValue={[state.q, state.where].filter(Boolean).join(" ")} placeholder={ft.phoneSearch} aria-label={ft.phoneSearch} enterKeyHint="search" />
+            {keep.map(([k, v]) => (
+              <input key={k} type="hidden" name={k} value={v} />
+            ))}
+          </form>
         </div>
       </section>
 
       {placement === "above" ? <SignupBand t={t} /> : null}
 
-      <section className="sec">
+      <section className="sec jf-sec">
         <div className="w">
-          <nav className="pills" style={{ marginTop: 0 }} aria-label={t.filterJobs}>
-            <Link className={`pill${allOn ? " on" : ""}`} href={marketLangHref("/jobs", lang)} aria-current={allOn ? "page" : undefined}>
-              {t.all}{typeof total === "number" && total > 0 ? <b>{total}</b> : null}
-            </Link>
-            {english && (english.on || english.count > 0) ? (
-              <Link className={`pill${english.on ? " on" : ""}`} href={english.href} aria-current={english.on ? "page" : undefined}>
-                {MARKET_TEXTS[lang].englishWorks} <b>{english.count}</b>
-              </Link>
-            ) : null}
-            {current ? (
-              <Link className="pill on" href={current.href} aria-current="page">
-                {facetPillLabel(current.label, lang)} <b>{current.count}</b>
-              </Link>
-            ) : null}
-            {pills.map((p) => (
-              <Link key={p.href} className="pill" href={p.href}>
-                {facetPillLabel(p.label, lang)} <b>{p.count}</b>
-              </Link>
-            ))}
-          </nav>
           {/* An empty board and an unreachable ATS look identical to a visitor,
               and they are not the same thing to whoever has to fix it. */}
-          {!ok ? (
+          {!ok && !withMarket ? (
             <p className="jl-note">{t.couldNotLoad}</p>
-          ) : entries.length === 0 ? (
-            <p className="jl-note">
-              {t.nothingOpen} <Link href={marketLangHref("/jobs", lang)}>{MARKET_TEXTS[lang].seeEveryJob}</Link>.
-            </p>
           ) : (
-            // ORDER 688: with market cards in it, the grid lines up the cards of a row (site.css, .mjgrid).
-            <div className={marketJobs.length > 0 ? "jgrid mjgrid" : "jgrid"}>
-              {entries.map((entry) =>
-                entry.kind === "own" ? (
-                  <JobCard key={entry.job.id} job={entry.job} lang={lang} staffPicture={staffPictures} />
-                ) : (
-                  <MarketJobCard key={entry.card.id} card={entry.card} privateTest={marketPrivateTest} lang={lang} />
-                ),
-              )}
-            </div>
+            <JobFilters
+              lang={lang}
+              path={path}
+              langParam={langParam}
+              state={state}
+              facts={list.facts}
+              options={list.options}
+              shown={list.shown}
+              page={list.page}
+              pages={list.pages}
+              emailHref={newsletterHref(state)}
+            >
+              {/* ORDER 688: with market cards in it, the grid lines up the cards of a row (site.css, .mjgrid). */}
+              <div className={withMarket ? "jgrid mjgrid" : "jgrid"}>
+                {entries.map((entry) =>
+                  entry.kind === "own" ? (
+                    <JobCard key={entry.job.id} job={entry.job} lang={lang} staffPicture={staffPictures} />
+                  ) : (
+                    <MarketJobCard key={entry.card.id} card={entry.card} privateTest={marketPrivateTest} lang={lang} />
+                  ),
+                )}
+              </div>
+            </JobFilters>
           )}
 
-          {more.length > 0 ? (
+          {(related ?? []).length > 0 ? (
             <nav className="jl-more" aria-label={t.otherLists}>
               <h2 className="eb">{t.alsoOpen}</h2>
               <div className="pills">
-                {more.map((item) => (
+                {(related ?? []).map((item) => (
                   <Link key={item.href} className="pill" href={item.href}>
                     {facetPillLabel(item.label, lang)} <b>{item.count}</b>
                   </Link>

@@ -48,6 +48,21 @@ export type MarketSiteCard = {
   applyByDate?: string | null;
   postedAt: string | null;
   recruitmentOnly: boolean;
+  /** ORDER 689, the list's filters (absent from an ATS that predates it): the county's name. */
+  county?: string | null;
+  /** ORDER 689: the stated pay as numbers in its unit; null when the advert states no sum. */
+  payMin?: number | null;
+  payMax?: number | null;
+  payUnit?: "hour" | "month" | "year" | null;
+  /** ORDER 689: the kind and extent of the employment as the advert states them. */
+  employmentKind?: "permanent" | "temporary" | "seasonal" | null;
+  employmentExtent?: "full_time" | "part_time" | null;
+  /** ORDER 689: the advert says something about housing. */
+  housingMentioned?: boolean;
+  /** ORDER 689: the deadline is "as soon as possible". */
+  applyAsap?: boolean;
+  /** ORDER 689: the advert's words the search reads, lower case, each once. */
+  words?: string;
 };
 
 /** rate and validFrom feed Check my pay; absent from an ATS that predates it. */
