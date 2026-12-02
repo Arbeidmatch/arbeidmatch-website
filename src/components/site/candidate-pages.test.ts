@@ -109,7 +109,7 @@ describe("the job page", () => {
     expect(page).toContain('consent: "1"');
     expect(page).toContain("`${CANDIDATE_PORTAL_LOGIN_ABSOLUTE_URL}?${portalQuery}`");
     // A new profile only through the one entry gate (ORDER 396), carrying the advert.
-    expect(page).toContain("candidateRegisterHref(`job:${slug}`)");
+    expect(page).toContain("candidateRegisterHref(`job:${slug}`, { next: `/candidate/apply/${slug}` })");
     expect(page).not.toMatch(/<form/);
   });
 

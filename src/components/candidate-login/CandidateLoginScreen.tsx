@@ -13,7 +13,7 @@ import {
   type GateCitizenship,
   type GateCitizenshipRule,
 } from "@/lib/candidateGate";
-import { HANDOVER_ACTION, TEXTS, errorText, langFrom, safeNext, signInStartHref, type LoginLang } from "./candidateLoginRules";
+import { HANDOVER_ACTION, TEXTS, errorText, langFrom, refusalText, safeNext, signInStartHref, type LoginLang } from "./candidateLoginRules";
 import { BirthDateSelects } from "./BirthDateSelects";
 import styles from "./CandidateLogin.module.css";
 
@@ -35,12 +35,13 @@ import styles from "./CandidateLogin.module.css";
  */
 
 type View = "signin" | "create";
-type Step = "email" | "code" | "profile";
+type Step = "email" | "code" | "profile" | "gate";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RESEND_MS = 2 * 60 * 1000;
 const PENDING_KEY = "arbeidmatch.candidateSignIn.pending";
 const PENDING_MS = 10 * 60 * 1000;
+const PROOF_KEY = "arbeidmatch.candidateSignIn.proof";
 const GATE_COOLDOWN_KEY = "arbeidmatch-candidate-request-cooldown";
 const GATE_COOLDOWN_MS = 60_000;
 
@@ -199,6 +200,56 @@ function Head({ title, sub }: { title: string; sub: string }) {
   );
 }
 
+/** A line on the screen, written in whichever language is chosen when it is drawn. */
+type Line = ((lang: LoginLang) => string) | null;
+
+const say =
+  (code: unknown, n?: number) =>
+  (l: LoginLang): string =>
+    refusalText(code, l, n);
+
+/** The sign-in's answer, as the screen says it: by its code, never RecOS's own words (ORDER 672, F6). */
+function lineFor(data: Record<string, unknown>): Line {
+  const seconds = Number(data.retry_after_sec) || 0;
+  return say(data.code, data.code === "code_too_many" ? seconds / 60 : seconds || undefined);
+}
+
+/**
+ * THE ADDRESS ONCE PROVEN STAYS PROVEN FOR THE VISIT (ORDER 672, F1 and F2).
+ * The code is spent the moment it is checked; what stands in for it is the
+ * ticket RecOS gives back, bound to the address and valid fifteen minutes. It
+ * is kept in this tab's session storage, so a reload on the name step, or on
+ * the create form after "no profile yet", goes on where it was instead of
+ * asking for a code the mailbox no longer holds.
+ */
+type Proof =
+  | { kind: "profile"; email: string; ticket: string; needs: { name: boolean; consent: boolean; birth: boolean }; gateToken: string }
+  | { kind: "gate"; email: string; ticket: string; reason: string; source: string };
+
+function ticketAlive(ticket: string, now = Date.now()): boolean {
+  const expiresAt = Number(String(ticket).split(".")[0]);
+  return Number.isFinite(expiresAt) && expiresAt > now;
+}
+
+function readProof(): Proof | null {
+  try {
+    const v = JSON.parse(window.sessionStorage.getItem(PROOF_KEY) ?? "null") as Proof | null;
+    if (v && typeof v.email === "string" && typeof v.ticket === "string" && ticketAlive(v.ticket) && (v.kind === "profile" || v.kind === "gate")) return v;
+  } catch {
+    /* storage blocked: the visit still works, a reload asks for a code again */
+  }
+  return null;
+}
+
+function writeProof(proof: Proof | null) {
+  try {
+    if (proof) window.sessionStorage.setItem(PROOF_KEY, JSON.stringify(proof));
+    else window.sessionStorage.removeItem(PROOF_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: string; nextPath: string; notice: string | null; onCreate: () => void }) {
   const { lang, params, gate, nextPath, notice, onCreate } = props;
   const t = TEXTS[lang];
@@ -208,19 +259,41 @@ function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: 
   const [askedAt, setAskedAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<Line>(null);
   const [ticket, setTicket] = useState("");
   const [needs, setNeeds] = useState({ name: false, consent: false, birth: false });
   const [fullName, setFullName] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [birth, setBirth] = useState("");
+  // The token a proven address got straight back from the gate, in place of the letter's (F1).
+  const [gateToken, setGateToken] = useState("");
+  const [gateProof, setGateProof] = useState<Extract<Proof, { kind: "gate" }> | null>(null);
+  // Until when a new code is refused for the pause between two (F2).
+  const [codeWaitUntil, setCodeWaitUntil] = useState(0);
 
   const carried = useMemo(() => ({ get: (k: string) => params?.get(k) ?? null }), [params]);
   const consentSource = params?.get("source") ?? "";
   const invite = params?.get("invite") ?? "";
+  const activeGate = gateToken || gate;
 
   useEffect(() => {
-    // Back from the mail app: the address and the time the code was asked for are kept for its ten minutes.
+    // A reload in the middle: the proven address goes on where it was (F2) ...
+    const proof = readProof();
+    if (proof?.kind === "profile") {
+      setEmail(proof.email);
+      setTicket(proof.ticket);
+      setNeeds(proof.needs);
+      setGateToken(proof.gateToken);
+      setStep("profile");
+      return;
+    }
+    if (proof?.kind === "gate") {
+      setEmail(proof.email);
+      setGateProof(proof);
+      setStep("gate");
+      return;
+    }
+    // ... and back from the mail app, the address and the time the code was asked for are kept for its ten minutes.
     const pending = readPending();
     if (pending) {
       setEmail(pending.email);
@@ -230,100 +303,139 @@ function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: 
   }, []);
 
   const resendIn = askedAt ? askedAt + RESEND_MS - now : 0;
+  const codeWait = codeWaitUntil > now ? codeWaitUntil - now : 0;
   useEffect(() => {
-    if (step !== "code" || resendIn <= 0) return;
+    if (!((step === "code" && resendIn > 0) || codeWait > 0)) return;
     const id = window.setTimeout(() => setNow(Date.now()), 1000);
     return () => window.clearTimeout(id);
-  }, [step, resendIn, now]);
+  }, [step, resendIn, codeWait, now]);
 
   async function requestCode(e?: FormEvent) {
     e?.preventDefault();
-    if (!EMAIL.test(email.trim())) return setMsg(t.badEmail);
+    if (!EMAIL.test(email.trim())) return setMsg(() => (l: LoginLang) => TEXTS[l].badEmail);
     setMsg(null);
     setBusy(true);
     const { status, data } = await ask({ action: "code", email: email.trim(), next: nextPath });
     setBusy(false);
     if (status !== 200) {
-      setMsg(typeof data.error === "string" ? data.error : t.tryAgain);
       const wait = Number(data.retry_after_sec) || 0;
-      // A code already on its way: wait where it is typed.
-      if (status === 429 && wait > 0 && wait <= RESEND_MS / 1000) {
-        setAskedAt(Date.now() - (RESEND_MS - wait * 1000));
+      if (data.code === "code_too_soon" && wait > 0) {
+        // The pause between two codes: say how long is left, and never that a code was just sent (F2).
+        setCodeWaitUntil(Date.now() + wait * 1000);
         setNow(Date.now());
-        setStep("code");
+        setMsg(null);
+        return;
       }
+      setMsg(() => (status === 0 ? say("unavailable") : lineFor(data)));
       return;
     }
     const at = Date.now();
     setAskedAt(at);
     setNow(at);
+    setCodeWaitUntil(0);
     setCode("");
     setStep("code");
     writePending(email.trim(), at);
   }
 
-  async function verify(e: FormEvent) {
-    e.preventDefault();
-    const onProfile = step === "profile";
-    if (onProfile) {
-      if (needs.name && fullName.trim().length < 2) return setMsg(t.needName);
-      if (needs.birth && !isAdult(birth)) return setMsg(birth ? t.underAge : t.needBirth);
-      if (needs.consent && !accepted) return setMsg(t.needConsent);
-    }
+  /** One check of the code or the ticket, and whatever RecOS answers next. */
+  async function check(body: Record<string, unknown>, onProfile: boolean) {
     setMsg(null);
     setBusy(true);
-    // Only the person's own tick on this screen (ORDER 395): consent=1 in the address
-    // bar records nothing, since a shared link could carry it for somebody who never ticked.
-    const consentNow = onProfile && needs.consent && accepted;
-    const { status, data } = await ask({
-      action: "verify",
-      email: email.trim(),
-      ...(onProfile ? { ticket, full_name: fullName.trim() } : { code: code.trim() }),
-      next: nextPath,
-      invite,
-      ...(gate ? { gate } : {}),
-      ...(consentNow ? { consent: true, consent_source: consentSource || "registration" } : {}),
-      ...(onProfile && needs.birth ? { birth_date: birth } : {}),
-    });
-    if (data.gate_needed && typeof data.gate_url === "string" && data.gate_url.startsWith("https://www.arbeidmatch.no/")) {
+    const { status, data } = await ask({ action: "verify", email: email.trim(), next: nextPath, invite, ...body });
+    if (data.gate_needed) {
       writePending(null);
-      window.location.assign(data.gate_url);
-      return;
+      // The address is proven: the create form opens here, with it, and finishes with this one code (F1).
+      if (typeof data.ticket === "string" && data.ticket) {
+        const gateUrl = typeof data.gate_url === "string" ? data.gate_url : "";
+        const source = gateUrl.startsWith("https://www.arbeidmatch.no/") ? (new URL(gateUrl).searchParams.get("source") ?? "") : "";
+        const proof: Extract<Proof, { kind: "gate" }> = { kind: "gate", email: email.trim(), ticket: data.ticket, reason: String(data.gate_reason || "missing"), source };
+        writeProof(proof);
+        setGateProof(proof);
+        setBusy(false);
+        setStep("gate");
+        return;
+      }
+      if (typeof data.gate_url === "string" && data.gate_url.startsWith("https://www.arbeidmatch.no/")) {
+        window.location.assign(data.gate_url);
+        return;
+      }
     }
     if (status === 200 && typeof data.handover === "string") {
       writePending(null);
+      writeProof(null);
       handOver(data.handover, safeNext(typeof data.redirect === "string" ? data.redirect : "") || nextPath);
       return;
     }
     setBusy(false);
     if (status === 200 && data.profile_needed && typeof data.ticket === "string") {
       writePending(null);
+      const nextNeeds = { name: Boolean(data.needs_name), consent: Boolean(data.needs_consent), birth: Boolean(data.needs_birth_date) };
       setTicket(data.ticket);
-      setNeeds({ name: Boolean(data.needs_name), consent: Boolean(data.needs_consent), birth: Boolean(data.needs_birth_date) });
-      if (onProfile) setMsg(data.needs_name ? t.needName : data.needs_birth_date ? t.needBirth : t.needConsent);
+      setNeeds(nextNeeds);
+      writeProof({ kind: "profile", email: email.trim(), ticket: data.ticket, needs: nextNeeds, gateToken: typeof body.gate === "string" ? body.gate : "" });
+      if (onProfile) setMsg(() => (l: LoginLang) => (data.needs_name ? TEXTS[l].needName : data.needs_birth_date ? TEXTS[l].needBirth : TEXTS[l].needConsent));
       setStep("profile");
       return;
     }
-    setMsg(typeof data.error === "string" ? data.error : t.tryAgain);
+    setMsg(() => (status === 0 ? say("unavailable") : lineFor(data)));
     if (data.under_age || (onProfile && status === 401)) {
       writePending(null);
+      writeProof(null);
       setTicket("");
       setStep("email");
     }
   }
 
+  async function verify(e: FormEvent) {
+    e.preventDefault();
+    const onProfile = step === "profile";
+    if (onProfile) {
+      if (needs.name && fullName.trim().length < 2) return setMsg(() => (l: LoginLang) => TEXTS[l].needName);
+      if (needs.birth && !isAdult(birth)) return setMsg(() => (l: LoginLang) => (birth ? TEXTS[l].underAge : TEXTS[l].needBirth));
+      if (needs.consent && !accepted) return setMsg(() => (l: LoginLang) => TEXTS[l].needConsent);
+    }
+    // Only the person's own tick on this screen (ORDER 395): consent=1 in the address
+    // bar records nothing, since a shared link could carry it for somebody who never ticked.
+    const consentNow = onProfile && needs.consent && accepted;
+    await check(
+      {
+        ...(onProfile ? { ticket, full_name: fullName.trim() } : { code: code.trim() }),
+        ...(activeGate ? { gate: activeGate } : {}),
+        ...(consentNow ? { consent: true, consent_source: consentSource || "registration" } : {}),
+        ...(onProfile && needs.birth ? { birth_date: birth } : {}),
+      },
+      onProfile,
+    );
+  }
+
+  /** The gate handed a proven address its token: on to the name, with the same proof. */
+  async function continueWith(token: string) {
+    if (!gateProof) return;
+    setGateToken(token);
+    await check({ ticket: gateProof.ticket, gate: token }, false);
+  }
+
   function otherEmail() {
     writePending(null);
+    writeProof(null);
+    setGateProof(null);
+    setGateToken("");
+    setTicket("");
     setStep("email");
     setCode("");
     setMsg(null);
   }
 
-  const shown = msg ?? (step === "email" ? notice : null);
+  if (step === "gate" && gateProof) {
+    return <CreateProfile lang={lang} params={params} onSignIn={otherEmail} proven={gateProof} renewGate={gate} onProven={continueWith} />;
+  }
+
+  const shown = codeWait > 0 && step === "email" ? say("code_too_soon", codeWait / 1000)(lang) : msg ? msg(lang) : step === "email" ? notice : null;
 
   return (
     <>
-      <Head title={gate ? t.finishTitle : t.welcome} sub={gate ? t.finishSub : t.welcomeSub} />
+      <Head title={activeGate ? t.finishTitle : t.welcome} sub={activeGate ? t.finishSub : t.welcomeSub} />
 
       {step === "email" && !gate ? (
         <>
@@ -356,8 +468,8 @@ function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: 
             </label>
             <input id="cl-email" className={styles.input} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
-          <button type="submit" className={styles.primary} disabled={busy}>
-            {busy ? t.sending : t.sendCode}
+          <button type="submit" className={styles.primary} disabled={busy || codeWait > 0}>
+            {busy ? t.sending : codeWait > 0 ? t.newCodeIn(clock(codeWait)) : t.sendCode}
           </button>
         </form>
       ) : null}
@@ -390,8 +502,8 @@ function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: 
             <button type="button" className={styles.link} onClick={otherEmail}>
               {t.otherEmail}
             </button>
-            <button type="button" className={styles.link} disabled={busy || resendIn > 0} onClick={() => void requestCode()}>
-              {resendIn > 0 ? t.newCodeIn(clock(resendIn)) : t.newCode}
+            <button type="button" className={styles.link} disabled={busy || resendIn > 0 || codeWait > 0} onClick={() => void requestCode()}>
+              {resendIn > 0 || codeWait > 0 ? t.newCodeIn(clock(Math.max(resendIn, codeWait))) : t.newCode}
             </button>
           </div>
         </form>
@@ -453,19 +565,44 @@ function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: 
  * The create face, also drawn inside a market job's Check if I fit window
  * (ORDER 514, board 7): `embedded` drops the page heading, and the job rides
  * in `params` as the source, so the request is saved with the profile.
+ *
+ * `proven` (ORDER 672, F1): the sign-in has just proven the address with a
+ * code and RecOS has no profile for it. The form says why it is shown, keeps
+ * the address, and sends the proof along; the gate's token comes straight
+ * back and `onProven` finishes the profile with it. A link that expired or
+ * was used offers one button that makes a new one for the same address.
  */
-export function CreateProfile({ lang, params, onSignIn, embedded = false }: { lang: LoginLang; params: URLSearchParams | null; onSignIn: () => void; embedded?: boolean }) {
+export function CreateProfile({
+  lang,
+  params,
+  onSignIn,
+  embedded = false,
+  proven = null,
+  renewGate = "",
+  onProven,
+}: {
+  lang: LoginLang;
+  params: URLSearchParams | null;
+  onSignIn: () => void;
+  embedded?: boolean;
+  proven?: { email: string; ticket: string; reason: string; source?: string } | null;
+  renewGate?: string;
+  onProven?: (token: string) => void | Promise<void>;
+}) {
   const t = TEXTS[lang];
   const [rule, setRule] = useState<GateCitizenshipRule>(DEFAULT_CITIZENSHIP_RULE);
   const [citizenship, setCitizenship] = useState<GateCitizenship>("eu_eea");
   const [birth, setBirth] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(proven?.email ?? "");
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Line>(null);
   const [remaining, setRemaining] = useState(0);
+  // An expired or used link is offered a new one first; the questions show if it cannot be renewed.
+  const renewable = Boolean(proven && renewGate && (proven.reason === "expired" || proven.reason === "used"));
+  const [askQuestions, setAskQuestions] = useState(!renewable);
 
   useEffect(() => {
     // Which citizenship answers RecOS takes today; his rule B until it says otherwise.
@@ -495,15 +632,55 @@ export function CreateProfile({ lang, params, onSignIn, embedded = false }: { la
           { value: "other", label: t.neither },
         ];
 
+  const next = safeNext(params?.get("next"));
+  const fromParams = gateSourceFrom(params ?? new URLSearchParams());
+  const source = fromParams === "site" && proven?.source ? gateSourceFrom(new URLSearchParams({ source: proven.source })) : fromParams;
+
+  function cooldown(seconds: number) {
+    window.localStorage.setItem(GATE_COOLDOWN_KEY, String(Date.now() + seconds * 1000));
+    setRemaining(seconds);
+  }
+
+  /** What the create route answered; true when the page moved on. */
+  async function settle(res: Response | null): Promise<boolean> {
+    const data = ((await res?.json().catch(() => ({}))) ?? {}) as Record<string, unknown>;
+    if (res?.ok && data.proven === true && typeof data.gate === "string" && onProven) {
+      await onProven(data.gate);
+      return true;
+    }
+    if (!res || !res.ok) {
+      if (data.code === "gate_not_renewable") setAskQuestions(true);
+      if ((data.code === "too_soon" || data.code === "too_many_requests") && Number(data.retry_after_sec) > 0) cooldown(Math.min(3600, Number(data.retry_after_sec)));
+      setError(() => (res ? lineFor(data) : say("gate_unavailable")));
+      return false;
+    }
+    cooldown(GATE_COOLDOWN_MS / 1000);
+    setSent(true);
+    return false;
+  }
+
+  async function renew() {
+    if (!proven || remaining > 0) return;
+    setBusy(true);
+    setError(null);
+    const res = await fetch("/api/candidate-join-network", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "renew", email: proven.email, gate: renewGate, ticket: proven.ticket, next, lang }),
+    }).catch(() => null);
+    const moved = await settle(res);
+    if (!moved) setBusy(false);
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (remaining > 0 || refused) return;
-    if (!birth) return setError(t.needBirth);
-    if (!isAdult(birth)) return setError(t.underAge);
-    if (!EMAIL.test(email.trim())) return setError(t.badEmail);
-    if (!consent) return setError(t.needConsent);
+    if (!birth) return setError(() => (l: LoginLang) => TEXTS[l].needBirth);
+    if (!isAdult(birth)) return setError(() => (l: LoginLang) => TEXTS[l].underAge);
+    if (!EMAIL.test(email.trim())) return setError(() => (l: LoginLang) => TEXTS[l].badEmail);
+    if (!consent) return setError(() => (l: LoginLang) => TEXTS[l].needConsent);
     setBusy(true);
-    setError("");
+    setError(null);
     const res = await fetch("/api/candidate-join-network", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -513,87 +690,127 @@ export function CreateProfile({ lang, params, onSignIn, embedded = false }: { la
         date_of_birth: birth,
         consent: true,
         consent_text_version: GATE_CONSENT_TEXT_VERSION,
-        source: gateSourceFrom(params ?? new URLSearchParams()),
+        source,
         website,
+        ...(proven ? { ticket: proven.ticket } : {}),
+        ...(next ? { next } : {}),
+        lang,
       }),
     }).catch(() => null);
-    const data = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
-    setBusy(false);
-    if (!res || !res.ok) return setError(data?.error || t.tryAgain);
-    window.localStorage.setItem(GATE_COOLDOWN_KEY, String(Date.now() + GATE_COOLDOWN_MS));
-    setRemaining(60);
-    setSent(true);
+    const moved = await settle(res);
+    if (!moved) setBusy(false);
   }
+
+  const errorLine = error ? error(lang) : "";
 
   return (
     <div className={embedded ? styles.embed : styles.contents}>
       {embedded ? null : <Head title={t.createTitle} sub={t.createSub} />}
-      <form className={styles.form} onSubmit={submit} noValidate>
-        <fieldset className={styles.field} style={{ border: 0, margin: 0, padding: 0 }}>
-          <legend className={styles.label} style={{ marginBottom: "0.5rem" }}>
-            {t.citizenshipQ}
-          </legend>
-          <div className={styles.choices}>
-            {options.map((o) => (
-              <label key={o.value} className={`${styles.choice} ${citizenship === o.value ? styles.choiceOn : ""}`}>
-                <input type="radio" name="cl-citizenship" value={o.value} checked={citizenship === o.value} onChange={() => setCitizenship(o.value)} />
-                {o.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        {refused ? (
-          <p className={styles.notice} role="status">
-            {t.refused}
-          </p>
-        ) : (
-          <>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="cl-gate-birth">
-                {t.birth}
-              </label>
-              <BirthDateSelects id="cl-gate-birth" lang={lang} className={styles.birth} selectClassName={styles.input} value={birth} onChange={setBirth} />
+      {proven ? (
+        <p className={styles.notice} role="status">
+          {refusalText(`gate_${proven.reason}`, lang)}
+        </p>
+      ) : null}
+      {!askQuestions ? (
+        <div className={styles.form}>
+          {sent ? (
+            <p className={styles.notice} role="status">
+              {t.checkMail}
+            </p>
+          ) : null}
+          {errorLine ? (
+            <div className={styles.error} role="alert">
+              {errorLine}
             </div>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="cl-gate-email">
-                {t.email}
-              </label>
-              <input id="cl-gate-email" className={styles.input} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          ) : null}
+          <button type="button" className={styles.primary} disabled={busy || remaining > 0} onClick={() => void renew()}>
+            {busy ? t.sending : remaining > 0 ? t.again(remaining) : t.renewLink}
+          </button>
+        </div>
+      ) : (
+        <form className={styles.form} onSubmit={submit} noValidate>
+          <fieldset className={styles.field} style={{ border: 0, margin: 0, padding: 0 }}>
+            <legend className={styles.label} style={{ marginBottom: "0.5rem" }}>
+              {t.citizenshipQ}
+            </legend>
+            <div className={styles.choices}>
+              {options.map((o) => (
+                <label key={o.value} className={`${styles.choice} ${citizenship === o.value ? styles.choiceOn : ""}`}>
+                  <input type="radio" name="cl-citizenship" value={o.value} checked={citizenship === o.value} onChange={() => setCitizenship(o.value)} />
+                  {o.label}
+                </label>
+              ))}
             </div>
-            <label className={styles.consent}>
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} aria-label={t.gateConsentLabel} />
-              {/* The consent RecOS records is this English text, by its version; it is shown as recorded in either language. */}
-              <span>
-                {GATE_CONSENT_TEXT_LEAD}{" "}
-                <a href="/privacy" target="_blank" rel="noopener">
-                  privacy notice
-                </a>
-                .
-              </span>
-            </label>
-            <p className={styles.hint}>{t.adult}</p>
-            <div className={styles.hp} aria-hidden="true">
-              <label>
-                Website
-                <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
-              </label>
-            </div>
-            {sent ? (
-              <p className={styles.notice} role="status">
-                {t.checkMail}
-              </p>
-            ) : null}
-            {error ? (
-              <div className={styles.error} role="alert">
-                {error}
+          </fieldset>
+          {refused ? (
+            <p className={styles.notice} role="status">
+              {t.refused}
+            </p>
+          ) : (
+            <>
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="cl-gate-birth">
+                  {t.birth}
+                </label>
+                <BirthDateSelects id="cl-gate-birth" lang={lang} className={styles.birth} selectClassName={styles.input} value={birth} onChange={setBirth} />
               </div>
-            ) : null}
-            <button type="submit" className={styles.primary} disabled={busy || remaining > 0}>
-              {busy ? t.sending : remaining > 0 ? t.again(remaining) : t.createButton}
-            </button>
-          </>
-        )}
-      </form>
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="cl-gate-email">
+                  {t.email}
+                </label>
+                <input
+                  id="cl-gate-email"
+                  className={styles.input}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={email}
+                  readOnly={Boolean(proven)}
+                  aria-describedby={proven ? "cl-gate-email-proven" : undefined}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+                {proven ? (
+                  <span id="cl-gate-email-proven" className={styles.hint}>
+                    {t.yourEmail(proven.email)}
+                  </span>
+                ) : null}
+              </div>
+              <label className={styles.consent}>
+                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} aria-label={t.gateConsentLabel} />
+                {/* The consent RecOS records is this English text, by its version; it is shown as recorded in either language. */}
+                <span>
+                  {GATE_CONSENT_TEXT_LEAD}{" "}
+                  <a href="/privacy" target="_blank" rel="noopener">
+                    privacy notice
+                  </a>
+                  .
+                </span>
+              </label>
+              <p className={styles.hint}>{t.adult}</p>
+              <div className={styles.hp} aria-hidden="true">
+                <label>
+                  Website
+                  <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+                </label>
+              </div>
+              {sent ? (
+                <p className={styles.notice} role="status">
+                  {t.checkMail}
+                </p>
+              ) : null}
+              {errorLine ? (
+                <div className={styles.error} role="alert">
+                  {errorLine}
+                </div>
+              ) : null}
+              <button type="submit" className={styles.primary} disabled={busy || remaining > 0}>
+                {busy ? t.sending : remaining > 0 ? t.again(remaining) : t.createButton}
+              </button>
+            </>
+          )}
+        </form>
+      )}
       <div className={styles.row}>
         <span className={styles.hint}>{t.haveProfile}</span>
         <button type="button" className={styles.link} onClick={onSignIn}>

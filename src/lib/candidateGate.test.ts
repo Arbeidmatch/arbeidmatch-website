@@ -33,6 +33,22 @@ describe("the rest of the gate", () => {
     expect(isAdult("not-a-date", today)).toBe(false);
   });
 
+  // ORDER 672, F9: Oslo's date on every clock, and RecOS's upper bound of 110.
+  it("counts today in Oslo, not in UTC or on the device", () => {
+    // 23:30 UTC on 19 November is already 20 November in Oslo: the birthday has come.
+    const lateUtc = new Date("2026-11-19T23:30:00Z");
+    expect(isAdult("2008-11-20", lateUtc)).toBe(true);
+    expect(isAdult("2008-11-21", lateUtc)).toBe(false);
+  });
+
+  it("takes up to 110, as RecOS does", () => {
+    const today = new Date("2026-11-20T12:00:00Z");
+    expect(isAdult("1916-11-20", today)).toBe(true);
+    expect(isAdult("1926-01-01", today)).toBe(true);
+    expect(isAdult("1915-11-19", today)).toBe(false);
+    expect(isAdult("2030-01-01", today)).toBe(false);
+  });
+
   it("asks the work permit question only under rule B", () => {
     expect(citizenshipAccepted("work_permit", "eu_eea_only")).toBe(false);
     expect(citizenshipAccepted("work_permit", "eu_eea_or_work_permit")).toBe(true);
@@ -50,6 +66,11 @@ describe("the rest of the gate", () => {
   it("builds the gate's address for the other doors", () => {
     expect(candidateRegisterHref("job:tile-layer")).toBe("/candidate-register?source=job%3Atile-layer");
     expect(candidateRegisterHref("nonsense")).toBe("/candidate-register");
+    // ORDER 672, F8: the apply page travels with Create my profile.
+    expect(candidateRegisterHref("job:tile-layer", { next: "/candidate/apply/tile-layer" })).toBe(
+      "/candidate-register?source=job%3Atile-layer&next=%2Fcandidate%2Fapply%2Ftile-layer",
+    );
+    expect(candidateRegisterHref("job:tile-layer", { next: "https://evil.example/" })).toBe("/candidate-register?source=job%3Atile-layer");
   });
 });
 
@@ -57,7 +78,7 @@ describe("every door of the site leads to the gate", () => {
   it("a job's Register and a recruiter's link no longer open the RecOS sign-up page directly", () => {
     const job = readFileSync("src/app/stilling/[slug]/page.tsx", "utf8");
     const invite = readFileSync("src/app/register/[handle]/page.tsx", "utf8");
-    expect(job).toContain("candidateRegisterHref(`job:${slug}`)");
+    expect(job).toContain("candidateRegisterHref(`job:${slug}`");
     expect(invite).toContain("candidateRegisterHref(`invite:${invitation.token}`)");
     for (const src of [job, invite]) expect(src).not.toContain("/candidate/login/register");
   });

@@ -63,19 +63,44 @@ export function gateSourceFrom(params: { get(name: string): string | null }, amG
   return "site";
 }
 
-/** The address of the gate with a source, for the other doors. */
-export function candidateRegisterHref(source: string): string {
-  return SOURCE.test(source) ? `/candidate-register?source=${encodeURIComponent(source)}` : "/candidate-register";
+/**
+ * The address of the gate with a source, for the other doors. `next` is the
+ * portal page the person was on the way to, an advert's apply (ORDER 672, F8),
+ * so finishing the profile lands there.
+ */
+export function candidateRegisterHref(source: string, opts: { next?: string } = {}): string {
+  const q = new URLSearchParams();
+  if (SOURCE.test(source)) q.set("source", source);
+  const next = String(opts.next ?? "");
+  if (next.startsWith("/candidate/") && !next.startsWith("//") && next.length <= 400) q.set("next", next);
+  const s = q.toString();
+  return s ? `/candidate-register?${s}` : "/candidate-register";
 }
 
-/** Years between a YYYY-MM-DD date and today, Oslo's calendar day being close enough here; RecOS checks again. */
-export function isAdult(dob: string, today: Date = new Date()): boolean {
+/** The oldest age RecOS takes (its age gate refuses above 110); the site uses the same. */
+export const MAX_CANDIDATE_AGE = 110;
+
+/** Today's date in Oslo as YYYY-MM-DD, whatever the device's or the server's clock zone. */
+export function osloToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+/**
+ * 18 or older and not past RecOS's upper bound, counted on Oslo's calendar
+ * day in the browser and on the server alike (ORDER 672, F9): the device's own
+ * date and the server's UTC used to refuse somebody turning 18 in the first
+ * hours of the day in Norway, and anybody from 100 up. RecOS checks again.
+ */
+export function isAdult(dob: string, now: Date = new Date()): boolean {
+  const today = osloToday(now);
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob);
-  if (!m) return false;
+  const t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today);
+  if (!m || !t || dob > today) return false;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  let age = today.getFullYear() - y;
-  if (today.getMonth() + 1 < mo || (today.getMonth() + 1 === mo && today.getDate() < d)) age -= 1;
-  return age >= 18 && age < 100;
+  const [ty, tm, td] = [Number(t[1]), Number(t[2]), Number(t[3])];
+  let age = ty - y;
+  if (tm < mo || (tm === mo && td < d)) age -= 1;
+  return age >= 18 && age <= MAX_CANDIDATE_AGE;
 }
 
 export const candidateGateBodySchema = z.object({
@@ -85,6 +110,11 @@ export const candidateGateBodySchema = z.object({
   consent: z.literal(true),
   consent_text_version: z.literal(GATE_CONSENT_TEXT_VERSION),
   source: z.string().max(220).optional(),
+  /** The proof that the address was confirmed by a code in this visit (ORDER 672, F1); RecOS checks it. */
+  ticket: z.string().max(200).optional(),
+  /** Where finishing the profile lands, and in which language (ORDER 672, F8). */
+  next: z.string().max(400).optional(),
+  lang: z.enum(["en", "no"]).optional(),
 });
 
 export type CandidateGateBody = z.infer<typeof candidateGateBodySchema>;

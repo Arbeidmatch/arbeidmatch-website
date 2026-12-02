@@ -45,6 +45,11 @@ export const CANDIDATE_PORTAL_REGISTER_URL = "https://www.arbeidmatch.no/candida
  * RecOS handed out for the answers given on /candidate-register. Since ORDER
  * 426 it opens the site's sign-in, which finishes the profile with it.
  */
-export function candidateRegisterUrlWithGate(token: string): string {
-  return `${CANDIDATE_PORTAL_LOGIN_ABSOLUTE_URL}?gate=${encodeURIComponent(token)}`;
+export function candidateRegisterUrlWithGate(token: string, opts: { next?: string | null; lang?: string | null } = {}): string {
+  const q = new URLSearchParams({ gate: token });
+  // ORDER 672, F8: the advert being applied to and the language chosen travel with the link.
+  const next = String(opts.next ?? "");
+  if (next.startsWith("/candidate/") && !next.startsWith("//") && next.length <= 400) q.set("next", next);
+  if (opts.lang === "no") q.set("lang", "no");
+  return `${CANDIDATE_PORTAL_LOGIN_ABSOLUTE_URL}?${q.toString()}`;
 }

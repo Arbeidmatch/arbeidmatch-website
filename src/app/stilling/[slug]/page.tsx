@@ -163,7 +163,8 @@ export default async function StillingPage({ params }: Props) {
   // The sign-in is on this site since ORDER 426; RecOS opens the session behind it.
   const loginHref = `${CANDIDATE_PORTAL_LOGIN_ABSOLUTE_URL}?${portalQuery}`;
   // A new profile is made only on the one entry gate (ORDER 396), carrying the advert it came from.
-  const registerHref = candidateRegisterHref(`job:${slug}`);
+  // ORDER 672, F8: Create my profile carries the apply page too, so the finished profile lands back on this job.
+  const registerHref = candidateRegisterHref(`job:${slug}`, { next: `/candidate/apply/${slug}` });
 
   // The bar on every posting: a diploma or documented equivalent experience,
   // never a beginner. The electricians say DSB instead, because for them the
