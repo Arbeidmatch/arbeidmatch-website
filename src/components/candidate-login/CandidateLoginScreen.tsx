@@ -338,8 +338,8 @@ function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: 
     writePending(email.trim(), at);
   }
 
-  /** One check of the code or the ticket, and whatever RecOS answers next. */
-  async function check(body: Record<string, unknown>, onProfile: boolean) {
+  /** One check of the code or the ticket, and whatever RecOS answers next; true when the screen moved on. */
+  async function check(body: Record<string, unknown>, onProfile: boolean): Promise<boolean> {
     setMsg(null);
     setBusy(true);
     const { status, data } = await ask({ action: "verify", email: email.trim(), next: nextPath, invite, ...body });
@@ -354,18 +354,18 @@ function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: 
         setGateProof(proof);
         setBusy(false);
         setStep("gate");
-        return;
+        return true;
       }
       if (typeof data.gate_url === "string" && data.gate_url.startsWith("https://www.arbeidmatch.no/")) {
         window.location.assign(data.gate_url);
-        return;
+        return true;
       }
     }
     if (status === 200 && typeof data.handover === "string") {
       writePending(null);
       writeProof(null);
       handOver(data.handover, safeNext(typeof data.redirect === "string" ? data.redirect : "") || nextPath);
-      return;
+      return true;
     }
     setBusy(false);
     if (status === 200 && data.profile_needed && typeof data.ticket === "string") {
@@ -376,7 +376,7 @@ function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: 
       writeProof({ kind: "profile", email: email.trim(), ticket: data.ticket, needs: nextNeeds, gateToken: typeof body.gate === "string" ? body.gate : "" });
       if (onProfile) setMsg(() => (l: LoginLang) => (data.needs_name ? TEXTS[l].needName : data.needs_birth_date ? TEXTS[l].needBirth : TEXTS[l].needConsent));
       setStep("profile");
-      return;
+      return true;
     }
     setMsg(() => (status === 0 ? say("unavailable") : lineFor(data)));
     if (data.under_age || (onProfile && status === 401)) {
@@ -384,7 +384,9 @@ function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: 
       writeProof(null);
       setTicket("");
       setStep("email");
+      return true;
     }
+    return false;
   }
 
   async function verify(e: FormEvent) {
@@ -410,10 +412,10 @@ function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: 
   }
 
   /** The gate handed a proven address its token: on to the name, with the same proof. */
-  async function continueWith(token: string) {
-    if (!gateProof) return;
+  async function continueWith(token: string): Promise<boolean> {
+    if (!gateProof) return false;
     setGateToken(token);
-    await check({ ticket: gateProof.ticket, gate: token }, false);
+    return check({ ticket: gateProof.ticket, gate: token }, false);
   }
 
   function otherEmail() {
@@ -428,7 +430,17 @@ function SignIn(props: { lang: LoginLang; params: URLSearchParams | null; gate: 
   }
 
   if (step === "gate" && gateProof) {
-    return <CreateProfile lang={lang} params={params} onSignIn={otherEmail} proven={gateProof} renewGate={gate} onProven={continueWith} />;
+    // A refusal of the last step is said above the form, which stays usable (audit of ORDER 672).
+    return (
+      <>
+        {msg ? (
+          <div className={styles.error} role="alert">
+            {msg(lang)}
+          </div>
+        ) : null}
+        <CreateProfile lang={lang} params={params} onSignIn={otherEmail} proven={gateProof} renewGate={gate} onProven={continueWith} />
+      </>
+    );
   }
 
   const shown = codeWait > 0 && step === "email" ? say("code_too_soon", codeWait / 1000)(lang) : msg ? msg(lang) : step === "email" ? notice : null;
@@ -587,7 +599,8 @@ export function CreateProfile({
   embedded?: boolean;
   proven?: { email: string; ticket: string; reason: string; source?: string } | null;
   renewGate?: string;
-  onProven?: (token: string) => void | Promise<void>;
+  /** Resolves true when the page moved on; false leaves the form usable again. */
+  onProven?: (token: string) => boolean | Promise<boolean>;
 }) {
   const t = TEXTS[lang];
   const [rule, setRule] = useState<GateCitizenshipRule>(DEFAULT_CITIZENSHIP_RULE);
@@ -645,8 +658,7 @@ export function CreateProfile({
   async function settle(res: Response | null): Promise<boolean> {
     const data = ((await res?.json().catch(() => ({}))) ?? {}) as Record<string, unknown>;
     if (res?.ok && data.proven === true && typeof data.gate === "string" && onProven) {
-      await onProven(data.gate);
-      return true;
+      return (await onProven(data.gate)) === true;
     }
     if (!res || !res.ok) {
       if (data.code === "gate_not_renewable") setAskQuestions(true);
