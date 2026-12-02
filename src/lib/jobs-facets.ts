@@ -229,34 +229,42 @@ export function jobsForFacet(jobs: PublicJob[], facet: Facet): PublicJob[] {
  * "Carpenter jobs in Bergen" is the heading somebody searching for carpenter
  * work in Bergen was hoping to see. A generic "Open positions" on the same page
  * would be the same list under a title that answers nobody.
+ *
+ * ORDER 688: no heading, title or description states a count of jobs "in
+ * Norway" (it read as if those were all the jobs there). The live count is the
+ * small line under the heading, `count`.
  */
-export function facetCopy(facet: Facet, count: number): { h1: string; title: string; description: string } {
-  const plural = count === 1 ? "job" : "jobs";
+export function facetCopy(facet: Facet, count: number): { h1: string; title: string; description: string; count: string } {
+  const line = `${count} open today. New ones are added every day.`;
   if (facet.kind === "industry") {
     return {
       h1: `${facet.label} jobs in Norway`,
       title: `${facet.label} jobs in Norway | ArbeidMatch`,
-      description: `${count} open ${plural} in ${facet.label.toLowerCase()} in Norway. EU/EEA citizenship required, trade certificate or documented equivalent experience.`,
+      description: `${facet.label} jobs in Norway for skilled trades. EU/EEA citizenship required, trade certificate or documented equivalent experience.`,
+      count: line,
     };
   }
   if (facet.kind === "trade") {
     return {
       h1: `${facet.trade} jobs in Norway`,
       title: `${facet.trade} jobs in Norway | ArbeidMatch`,
-      description: `${count} open ${facet.trade.toLowerCase()} ${plural} in Norway. EU/EEA citizenship required, trade certificate or documented equivalent experience.`,
+      description: `${facet.trade} jobs in Norway for EU/EEA tradespeople. EU/EEA citizenship required, trade certificate or documented equivalent experience.`,
+      count: line,
     };
   }
   if (facet.kind === "town") {
     return {
       h1: `Jobs in ${facet.town}`,
       title: `Jobs in ${facet.town}, Norway | ArbeidMatch`,
-      description: `${count} open ${plural} in ${facet.town}, Norway, for skilled trades. EU/EEA citizenship required, no visa sponsorship.`,
+      description: `Jobs in ${facet.town}, Norway, for skilled trades. EU/EEA citizenship required, no visa sponsorship.`,
+      count: line,
     };
   }
   return {
     h1: `${facet.trade} jobs in ${facet.town}`,
     title: `${facet.trade} jobs in ${facet.town}, Norway | ArbeidMatch`,
-    description: `${count} open ${facet.trade.toLowerCase()} ${plural} in ${facet.town}, Norway. EU/EEA citizenship, trade certificate or documented equivalent experience.`,
+    description: `${facet.trade} jobs in ${facet.town}, Norway. EU/EEA citizenship, trade certificate or documented equivalent experience.`,
+    count: line,
   };
 }
 

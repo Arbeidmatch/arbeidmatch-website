@@ -42,18 +42,25 @@ import { LIST_TEXTS, marketLangHref, parseMarketLang, type MarketLang } from "@/
  */
 export const dynamic = "force-dynamic";
 
-const TITLE = "Open jobs in Norway for EU and EEA tradespeople | ArbeidMatch";
-// Under 160 characters, so a search result shows it whole.
-const DESCRIPTION =
-  "Open jobs in Norway for EU/EEA tradespeople: carpenters, bricklayers, car mechanics, welders and electricians. Trade certificate or proven experience.";
+/**
+ * ORDER 688: the title and description name the kind of work in the chosen
+ * language and never a count "in Norway"; the address stays the one canonical
+ * English page. Each description is under 160 characters, so a search result
+ * shows it whole.
+ */
+const OG_LOCALE: Record<MarketLang, string> = { en: "en_US", no: "nb_NO", ro: "ro_RO" };
 
-export const metadata: Metadata = {
-  title: { absolute: TITLE },
-  description: DESCRIPTION,
-  alternates: { canonical: "https://www.arbeidmatch.no/jobs" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "https://www.arbeidmatch.no/jobs", locale: "en_US", images: [DEFAULT_OG_IMAGE] },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [DEFAULT_OG_IMAGE.url] },
-};
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ lang?: string | string[] }> }): Promise<Metadata> {
+  const lang = parseMarketLang((await searchParams).lang);
+  const { metaTitle: title, metaDescription: description } = LIST_TEXTS[lang];
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: "https://www.arbeidmatch.no/jobs" },
+    openGraph: { title, description, url: "https://www.arbeidmatch.no/jobs", locale: OG_LOCALE[lang], images: [DEFAULT_OG_IMAGE] },
+    twitter: { card: "summary_large_image", title, description, images: [DEFAULT_OG_IMAGE.url] },
+  };
+}
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<{ search?: string | string[]; location?: string | string[]; lang?: string | string[]; english?: string | string[] }> }) {
   const { jobs, totalOpen, ok } = await getBoard();
@@ -112,7 +119,9 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     <JobsListing
       jobs={filtered}
       ok={ok}
-      heading={narrowed ? (ok ? t.matching(shownCount) : t.searchResults) : t.heading(totalOpen + marketShown.length)}
+      heading={narrowed ? (ok ? t.matching(shownCount) : t.searchResults) : t.headline}
+      /* ORDER 688: the live count in the small line under the headline, never in it. */
+      subline={!narrowed && ok && totalOpen + marketShown.length > 0 ? t.openToday(totalOpen + marketShown.length) : undefined}
       lede={t.lede}
       related={related}
       total={totalOpen + market.jobs.length}

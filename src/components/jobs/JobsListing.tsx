@@ -4,7 +4,7 @@ import { Icon } from "@/components/site/Icon";
 import { JobPostingJsonLd } from "@/components/seo/JobPostingJsonLd";
 import { atsBaseUrl, jobCardImage, jobUrl, rateLine, type PublicJob } from "@/lib/jobs-fetch";
 import { signupPlacement } from "@/lib/jobs-signup-placement";
-import { LIST_TEXTS, MARKET_LANG_TAG, MARKET_TEXTS, marketLangHref, type ListTexts, type MarketLang } from "@/lib/market-jobs/i18n";
+import { LIST_TEXTS, MARKET_LANG_TAG, MARKET_TEXTS, facetPillLabel, marketLangHref, type ListTexts, type MarketLang } from "@/lib/market-jobs/i18n";
 import { mergeNewestFirst, staffPictureUrl } from "@/lib/market-jobs/pure";
 import type { MarketSiteCard } from "@/lib/market-jobs/types";
 import { JobShareButton } from "./JobEngagement";
@@ -53,7 +53,8 @@ export function JobCard({ job, lang = "en", staffPicture = false }: { job: Publi
   // Our adverts are written in English: on a Norwegian or Romanian list their own words say so to a screen reader.
   const own = lang === "en" ? undefined : "en";
   const href = jobUrl(job);
-  const where = (job.location ?? "").trim() || (job.country ?? "").trim() || "Norway";
+  // ORDER 688: the fallback place in the list's language.
+  const where = (job.location ?? "").trim() || (job.country ?? "").trim() || t.norway;
   const rate = rateLine(job);
   // HIS WORDS, 4 October 2026: the card never names the client, so it says what the reader can know.
   const employs = job.engagement === "staffing" ? t.employedByUs : job.engagement === "recruitment" ? t.networkPartner : null;
@@ -74,11 +75,16 @@ export function JobCard({ job, lang = "en", staffPicture = false }: { job: Publi
           </span>
         ) : null}
         <p>{[where, employs].filter(Boolean).join(" · ")}</p>
-        <span className="jc-m">EU/EEA{dsb ? " · DSB certified" : ""}</span>
+        <span className="jc-m">
+          {MARKET_TEXTS[lang].euEea}
+          {dsb ? ` · ${t.dsbCertified}` : ""}
+        </span>
         <JobNumbers views={job.public_views} likes={job.public_likes} shares={job.public_shares} lang={lang} />
         {job.public_requires_norwegian === true ? (
           <span className="mj-badges">
             <span className="mj-badge navy">{MARKET_TEXTS[lang].norwegianRequired}</span>
+            {/* ORDER 688: the one line under the badge, as on the market cards. */}
+            <span className="mjc-hint">{MARKET_TEXTS[lang].courseHint}</span>
           </span>
         ) : null}
         <span className="jc-f">
@@ -127,6 +133,7 @@ export function JobsListing({
   jobs,
   ok,
   heading,
+  subline,
   lede,
   related,
   current,
@@ -142,6 +149,8 @@ export function JobsListing({
   jobs: PublicJob[];
   ok: boolean;
   heading: string;
+  /** ORDER 688: the small line under the headline with the live count ("96 open today. New ones are added every day."). */
+  subline?: string;
   lede: string;
   /** Neighbouring pages that also have adverts on them. Never a dead link. */
   related?: Pill[];
@@ -189,6 +198,7 @@ export function JobsListing({
             <span className="eb">{MARKET_TEXTS[lang].openJobs}</span>
           )}
           <h1>{heading}</h1>
+          {subline ? <p className="jl-count">{subline}</p> : null}
           <p className="lede" style={{ maxWidth: 640 }}>
             {lede}
           </p>
@@ -210,12 +220,12 @@ export function JobsListing({
             ) : null}
             {current ? (
               <Link className="pill on" href={current.href} aria-current="page">
-                {current.label} <b>{current.count}</b>
+                {facetPillLabel(current.label, lang)} <b>{current.count}</b>
               </Link>
             ) : null}
             {pills.map((p) => (
               <Link key={p.href} className="pill" href={p.href}>
-                {p.label} <b>{p.count}</b>
+                {facetPillLabel(p.label, lang)} <b>{p.count}</b>
               </Link>
             ))}
           </nav>
@@ -228,7 +238,8 @@ export function JobsListing({
               {t.nothingOpen} <Link href={marketLangHref("/jobs", lang)}>{MARKET_TEXTS[lang].seeEveryJob}</Link>.
             </p>
           ) : (
-            <div className="jgrid">
+            // ORDER 688: with market cards in it, the grid lines up the cards of a row (site.css, .mjgrid).
+            <div className={marketJobs.length > 0 ? "jgrid mjgrid" : "jgrid"}>
               {entries.map((entry) =>
                 entry.kind === "own" ? (
                   <JobCard key={entry.job.id} job={entry.job} lang={lang} staffPicture={staffPictures} />
@@ -245,7 +256,7 @@ export function JobsListing({
               <div className="pills">
                 {more.map((item) => (
                   <Link key={item.href} className="pill" href={item.href}>
-                    {item.label} <b>{item.count}</b>
+                    {facetPillLabel(item.label, lang)} <b>{item.count}</b>
                   </Link>
                 ))}
               </div>

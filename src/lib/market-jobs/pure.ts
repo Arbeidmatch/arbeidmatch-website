@@ -1,4 +1,4 @@
-import { MARKET_TEXTS, capitalised, fixedPhrase, marketLangHref, payText, tradeName, type MarketLang } from "./i18n";
+import { MARKET_TEXTS, applyByValue, capitalised, fixedPhrase, floorLawText, marketLangHref, payText, tradeName, type MarketLang } from "./i18n";
 import type { AdvertWords, MapPoint, MarketEventKind, MarketSiteCard, MarketSiteDetail, PassReason, ReportReason } from "./types";
 
 /**
@@ -139,15 +139,49 @@ export type MarketCardView = {
   advertTitle: string | null;
   placeLine: string;
   idLine: string;
+  /** The deadline as the Apply by row's value, in the page's language. */
   applyBy: string | null;
+  /** ORDER 688: the card's apply-by line as a sentence ("apply by 5 January 2027"). */
+  applyByLine: string | null;
   /** The advert's pay, or "Pay agreed with the employer": never the legal minimum (ORDER 660). */
   pay: string | null;
   /** The advert itself states the pay. */
   payStated: boolean;
+  /** ORDER 688: at most two whole benefits, in the language of `perksLang`. */
   perks: string[];
+  perksLang: MarketLang;
+  /** "and 3 more" when the advert names more benefits than the card shows. */
+  morePerks: string | null;
+  /** Always in the same order: language, experience vs certificate, positions, new today. */
   badges: Array<{ label: string; tone: "green" | "gold" | "navy" }>;
+  /** ORDER 688: the line under "Norwegian required". */
+  courseHint: string | null;
   privateTest: boolean;
 };
+
+/** ORDER 688: how many benefits a card names before "and N more". */
+export const CARD_PERKS = 2;
+
+function cleanList(list: string[] | null | undefined): string[] | null {
+  if (!Array.isArray(list)) return null;
+  const out = list.filter((p) => typeof p === "string" && p.trim()).map((p) => p.trim());
+  return out.length ? out : null;
+}
+
+/**
+ * ORDER 688: a card's benefits in the page's language. A job that asks for
+ * Norwegian keeps the employer's Norwegian; Romanian falls back to English, as
+ * the advert does; anything missing shows the advert's own list.
+ */
+export function cardPerks(card: Pick<MarketSiteCard, "perks" | "perksEn" | "perksRo" | "norwegianRequired">, lang: MarketLang): { list: string[]; lang: MarketLang } {
+  const base = cleanList(card.perks) ?? [];
+  if (card.norwegianRequired === true || lang === "no") return { list: base, lang: "no" };
+  const en = cleanList(card.perksEn);
+  const ro = lang === "ro" ? cleanList(card.perksRo) : null;
+  if (ro) return { list: ro, lang: "ro" };
+  if (en) return { list: en, lang: "en" };
+  return { list: base, lang: "no" };
+}
 
 /**
  * One market card. The place line never names the firm or the board the
@@ -164,10 +198,15 @@ export function marketCardView(card: MarketSiteCard, listPrivateTest = false, la
   // ORDER 617: the advert's own Norwegian requirement, in the same place and size; never guessed.
   else if (card.norwegianRequired === true) badges.push({ label: t.norwegianRequired, tone: "navy" });
   if (card.experienceInsteadOfCertificate) badges.push({ label: t.experienceVsCertificate, tone: "green" });
-  if (card.newToday) badges.push({ label: t.newToday, tone: "gold" });
+  // ORDER 688: always language, experience, positions, then new today, so the badges of a row line up.
   if (Number.isFinite(card.positions) && card.positions > 0) {
     badges.push({ label: t.positions(card.positions), tone: "navy" });
   }
+  if (card.newToday) badges.push({ label: t.newToday, tone: "gold" });
+  const perks = cardPerks(card, lang);
+  const shownPerks = perks.list.slice(0, CARD_PERKS);
+  const total = typeof card.perksTotal === "number" && Number.isFinite(card.perksTotal) ? Math.max(card.perksTotal, perks.list.length) : perks.list.length;
+  const deadline = applyByValue(card, lang);
   const trade = tradeName(card.trade, lang);
   // ORDER 660: the legal minimum is never the pay a card shows; without pay in the advert it is agreed with the employer.
   const pay = card.pay?.trim() || null;
@@ -182,12 +221,16 @@ export function marketCardView(card: MarketSiteCard, listPrivateTest = false, la
     title: card.title.trim().toLowerCase() === card.trade.en.trim().toLowerCase() ? capitalised(trade) : card.title,
     placeLine: [...where, t.localEmployer].join(", "),
     idLine: t.jobId(card.id),
-    applyBy: card.applyBy?.trim() ? fixedPhrase(card.applyBy.trim(), lang) : null,
+    applyBy: deadline?.text ?? null,
+    applyByLine: deadline ? (deadline.rolling ? t.applyRollingLine : t.applyByLine(deadline.text)) : null,
     advertTitle: ownTitle && ownTitle.toLowerCase() !== card.trade.no.trim().toLowerCase() && ownTitle.toLowerCase() !== card.trade.en.trim().toLowerCase() ? ownTitle : null,
     pay: pay ? payText(pay, lang) : t.payAgreedCard,
     payStated: Boolean(pay),
-    perks: card.perks.filter((p) => typeof p === "string" && p.trim()).slice(0, 3),
+    perks: shownPerks,
+    perksLang: perks.lang,
+    morePerks: total > shownPerks.length ? t.morePerks(total - shownPerks.length) : null,
     badges,
+    courseHint: !card.englishWorks && card.norwegianRequired === true ? t.courseHint : null,
     privateTest: listPrivateTest || card.privateTest,
   };
 }
@@ -332,13 +375,21 @@ export function openMapUrl(p: MapPoint): string {
 /**
  * The advert's own words in the page's language (ORDER 659, his words of 1
  * December 2026: the language is handled from the top, not from two places).
- * The one language choice at the top of the page rules the advert too: a
- * Norwegian page shows the employer's original words, an English page the
- * stored English, a Romanian page the stored Romanian, both written about the
- * employer in the third person. While the translation is not stored yet the
- * page shows the original with the "on its way" line, never a mix.
+ *
+ * ORDER 688: English by default, every language reads whole, and nothing ever
+ * says a translation is on its way.
+ *  - a job that asks for Norwegian: the employer's Norwegian on every page;
+ *  - English page: the stored English, else the base fields;
+ *  - Romanian page: the stored Romanian, else the English, else the base fields;
+ *  - Norwegian page: the base fields (the Norwegian, or the English of an
+ *    advert the employer wrote in English).
+ * `note` says which line stands above the words: the ORDER 600 translation
+ * note only when the words shown were translated from the language the
+ * employer wrote in; "own words" only above the employer's own Norwegian;
+ * nothing above an advert shown in the language the employer wrote it in.
  */
-export type AdvertShown = "original" | "translation" | "coming";
+export type AdvertShown = "original" | "translation";
+export type AdvertNote = "translation" | "translationOther" | "ownWords" | null;
 
 function advertHasProse(w: AdvertWords): boolean {
   const p = w.prose;
@@ -350,15 +401,161 @@ export function isEmptyAdvert(w: AdvertWords): boolean {
   return !w.requirements.length && !w.tasks.length && !w.gives.length && !advertHasProse(w);
 }
 
-export function advertFor(
-  job: Pick<MarketSiteDetail, "requirements" | "tasks" | "gives" | "prose"> & { english?: AdvertWords | null; romanian?: AdvertWords | null },
-  lang: MarketLang,
-): { words: AdvertWords; shown: AdvertShown } {
-  const original: AdvertWords = { requirements: job.requirements, tasks: job.tasks, gives: job.gives, ...(job.prose ? { prose: job.prose } : {}) };
-  if (lang === "no") return { words: original, shown: "original" };
-  const stored = lang === "en" ? job.english : job.romanian;
+type AdvertSource = Pick<MarketSiteDetail, "requirements" | "tasks" | "gives" | "prose"> & {
+  english?: AdvertWords | null;
+  romanian?: AdvertWords | null;
+  norwegianRequired?: boolean;
+  advertLanguage?: "no" | "en" | "other";
+};
+
+export type AdvertChoice = { words: AdvertWords; shown: AdvertShown; wordsLang: MarketLang; note: AdvertNote };
+
+export function advertFor(job: AdvertSource, lang: MarketLang): AdvertChoice {
+  const base: AdvertWords = { requirements: job.requirements, tasks: job.tasks, gives: job.gives, ...(job.prose ? { prose: job.prose } : {}) };
+  const written: MarketLang = job.advertLanguage === "en" || job.advertLanguage === "other" ? "en" : "no";
+  const original: AdvertChoice = { words: base, shown: "original", wordsLang: written, note: written === "no" ? "ownWords" : null };
+  if (job.norwegianRequired === true || lang === "no") return original;
   // ORDER 660: a translation made before the advert's running text was read is not the whole advert.
-  const wantsProse = advertHasProse(original);
-  const ready = Boolean(stored && !isEmptyAdvert(stored) && (!wantsProse || stored.prose));
-  return ready ? { words: stored as AdvertWords, shown: "translation" } : { words: original, shown: "coming" };
+  const wantsProse = advertHasProse(base);
+  const usable = (w: AdvertWords | null | undefined): w is AdvertWords => Boolean(w && !isEmptyAdvert(w) && (!wantsProse || w.prose));
+  const pick = (words: AdvertWords, wordsLang: MarketLang): AdvertChoice =>
+    wordsLang === written
+      ? { words, shown: "original", wordsLang, note: null }
+      : { words, shown: "translation", wordsLang, note: written === "no" ? "translation" : "translationOther" };
+  if (lang === "ro" && usable(job.romanian)) return pick(job.romanian, "ro");
+  if (usable(job.english)) return pick(job.english, "en");
+  return original;
+}
+
+/** One row of the About the job table (ORDER 688: rows that say the same sentence are one row). */
+export type AboutRow = { label: string; value: string; notes: string[] };
+
+/** The comma-separated parts of a kind or extent line. */
+function parts(text: string): string[] {
+  return text
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+/** A text compared without case, punctuation or extra spaces. */
+function norm(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFKC")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/**
+ * ORDER 688: the kind of employment and the extent never say the same words.
+ * Whatever of the kind line the hours already say is left out of it; a kind
+ * line with nothing left is no row at all.
+ */
+export function employmentAndHours(employment: string | null | undefined, hours: string): { employment: string | null; hours: string } {
+  const kind = employment?.trim() || "";
+  if (!kind) return { employment: null, hours };
+  const said = new Set(parts(hours).map(norm));
+  const left = parts(kind).filter((p) => !said.has(norm(p)));
+  if (!left.length) return { employment: null, hours };
+  const joined = left.join(", ");
+  return { employment: /^[A-Z]/.test(kind) ? capitalised(joined) : joined, hours };
+}
+
+type AboutSource = Pick<MarketSiteDetail, "housing" | "travelToWork" | "travelToNorway" | "start" | "employment" | "hours" | "applyBy" | "applyByDate">;
+
+/**
+ * ORDER 688: the About the job table in the page's language. Rows whose value
+ * is the same sentence are one row whose label names them all; the small notes
+ * (usual housing, usual travel cost) stay once each beside it.
+ */
+export function aboutRows(job: AboutSource, lang: MarketLang): AboutRow[] {
+  const t = MARKET_TEXTS[lang];
+  const { employment, hours } = employmentAndHours(job.employment, job.hours);
+  const deadline = applyByValue(job, lang);
+  const raw: Array<{ label: string; value: string; note: string | null }> = [
+    { label: t.housing, value: fixedPhrase(job.housing.text, lang), note: job.housing.usual ? fixedPhrase(job.housing.usual, lang) : null },
+    { label: t.travelToWork, value: fixedPhrase(job.travelToWork, lang), note: null },
+    { label: t.travelToNorway, value: fixedPhrase(job.travelToNorway.text, lang), note: job.travelToNorway.usual ? fixedPhrase(job.travelToNorway.usual, lang) : null },
+    { label: t.start, value: fixedPhrase(job.start, lang), note: null },
+    ...(employment ? [{ label: t.employment, value: fixedPhrase(employment, lang), note: null }] : []),
+    { label: t.hours, value: fixedPhrase(hours, lang), note: null },
+    ...(deadline ? [{ label: t.applyBy, value: deadline.text, note: null }] : []),
+  ];
+  const rows: Array<{ labels: string[]; value: string; notes: string[] }> = [];
+  for (const r of raw) {
+    if (!r.value.trim()) continue;
+    const same = rows.find((x) => norm(x.value) === norm(r.value));
+    if (same) {
+      same.labels.push(r.label);
+      if (r.note && !same.notes.includes(r.note)) same.notes.push(r.note);
+    } else {
+      rows.push({ labels: [r.label], value: r.value, notes: r.note ? [r.note] : [] });
+    }
+  }
+  return rows.map((r) => ({
+    label: r.labels.map((l, i) => (i === 0 ? l : l.charAt(0).toLowerCase() + l.slice(1))).join(", "),
+    value: r.value,
+    notes: r.notes,
+  }));
+}
+
+/** ORDER 688, step 18: one fact as a page prints it, and where. */
+export type PageFact = { where: string; text: string };
+
+/**
+ * ORDER 688, step 18: the facts printed more than once. Texts are compared
+ * without case, punctuation or extra spaces; each repeated fact is named once,
+ * as it was first printed.
+ */
+export function repeatedFacts(facts: PageFact[]): string[] {
+  const seen = new Map<string, { text: string; count: number }>();
+  for (const f of facts) {
+    const key = norm(f.text);
+    if (!key) continue;
+    const entry = seen.get(key);
+    if (entry) entry.count += 1;
+    else seen.set(key, { text: f.text, count: 1 });
+  }
+  return [...seen.values()].filter((e) => e.count > 1).map((e) => e.text);
+}
+
+/** ORDER 688: the eyebrow over a page's title, the trade, left out when the title already says it. */
+export function pageEyebrow(job: MarketSiteCard, lang: MarketLang): string | null {
+  const trade = tradeName(job.trade, lang);
+  return norm(trade) === norm(marketCardView(job, false, lang).title) ? null : trade;
+}
+
+/**
+ * ORDER 688, step 18: the facts an open market job page prints, from the same
+ * helpers the page draws with: the header lines and badges, the pay box, the
+ * About the job table (the kind and extent of the work part by part, so a
+ * repeated "full time" shows) and the advert's list items.
+ */
+export function pageFacts(job: MarketSiteDetail, lang: MarketLang): PageFact[] {
+  const t = MARKET_TEXTS[lang];
+  const v = marketCardView(job, false, lang);
+  const out: PageFact[] = [];
+  const eyebrow = pageEyebrow(job, lang);
+  if (eyebrow) out.push({ where: "header", text: eyebrow });
+  out.push({ where: "header", text: v.title });
+  if (v.advertTitle) out.push({ where: "header", text: v.advertTitle });
+  out.push({ where: "header", text: v.placeLine });
+  for (const b of v.badges) out.push({ where: "badge", text: b.label });
+  if (job.recruitmentOnly) out.push({ where: "badge", text: t.recruitment });
+  out.push({ where: "pay", text: v.payStated ? (v.pay ?? "") : t.payAgreed });
+  const floor = job.pay ? null : floorLawText(job.payFloor, lang);
+  if (floor) out.push({ where: "pay", text: floor });
+  const { employment, hours } = employmentAndHours(job.employment, job.hours);
+  const kindOrExtent = new Set([employment ? fixedPhrase(employment, lang) : null, fixedPhrase(hours, lang)].filter(Boolean));
+  for (const row of aboutRows(job, lang)) {
+    if (kindOrExtent.has(row.value)) for (const p of parts(row.value)) out.push({ where: `about: ${row.label}`, text: p });
+    else out.push({ where: `about: ${row.label}`, text: row.value });
+    for (const n of row.notes) out.push({ where: `about: ${row.label}`, text: n });
+  }
+  const { words } = advertFor(job, lang);
+  for (const g of words.gives) out.push({ where: "advert: offers", text: g });
+  for (const r of words.requirements) out.push({ where: "advert: asks", text: r });
+  for (const x of words.tasks) out.push({ where: "advert: work", text: x });
+  return out;
 }

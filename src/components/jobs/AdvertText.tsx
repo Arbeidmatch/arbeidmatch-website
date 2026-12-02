@@ -14,25 +14,33 @@ import type { MarketSiteDetail } from "@/lib/market-jobs/types";
  * ORDER 660: the whole advert. The employer's introduction stands first, and
  * under each heading the employer's paragraphs come before the list items, as
  * the advert wrote them.
+ *
+ * ORDER 688: no line ever says a translation is missing or on its way. The
+ * translation note stands only over words translated from the language the
+ * employer wrote in; "the employer's own words" only over the employer's own
+ * Norwegian; an advert shown in the language it was written in has no line.
+ * The body's lang is the language of the words shown.
  */
 export function AdvertText({
   job,
   lang,
 }: {
-  job: Pick<MarketSiteDetail, "id" | "requirements" | "tasks" | "gives" | "prose" | "english" | "romanian" | "checkSourceUrl">;
+  job: Pick<MarketSiteDetail, "id" | "requirements" | "tasks" | "gives" | "prose" | "english" | "romanian" | "checkSourceUrl" | "norwegianRequired" | "advertLanguage">;
   lang: MarketLang;
 }) {
   const t = MARKET_TEXTS[lang];
-  const { words, shown } = advertFor(job, lang);
+  const { words, wordsLang, note } = advertFor(job, lang);
   if (isEmptyAdvert(words)) return null;
-  const textLang = shown === "translation" ? MARKET_LANG_TAG[lang] : "nb";
+  const textLang = MARKET_LANG_TAG[wordsLang];
+  // Our own headings stay in the page's language inside the advert's body.
+  const pageLang = MARKET_LANG_TAG[lang];
   const prose = words.prose ?? { about: [], tasks: [], requirements: [], gives: [] };
 
   return (
     <div className="card mj-advert">
-      {shown === "translation" ? (
+      {note === "translation" || note === "translationOther" ? (
         <p className="mj-adnote">
-          {t.translationNote}
+          {note === "translation" ? t.translationNote : t.translationNoteOther}
           {job.checkSourceUrl ? (
             <>
               {" "}
@@ -42,11 +50,9 @@ export function AdvertText({
             </>
           ) : null}
         </p>
-      ) : shown === "coming" ? (
-        <p className="mj-adnote">{t.translationComing}</p>
-      ) : (
+      ) : note === "ownWords" ? (
         <p className="mj-adnote">{t.ownWords}</p>
-      )}
+      ) : null}
 
       <div lang={textLang} className="mj-adbody">
         {prose.about.length > 0 ? (
@@ -56,7 +62,7 @@ export function AdvertText({
         ) : null}
         {words.gives.length > 0 || prose.gives.length > 0 ? (
           <section>
-            <h2 className="mj-cap">{t.employerOffers}</h2>
+            <h2 lang={pageLang} className="mj-cap">{t.employerOffers}</h2>
             <Paragraphs items={prose.gives} />
             {words.gives.length > 0 ? (
               <ul className="mj-chips">
@@ -72,7 +78,7 @@ export function AdvertText({
         ) : null}
         {words.requirements.length > 0 || prose.requirements.length > 0 ? (
           <section>
-            <h2 className="mj-h2">{t.employerAsks}</h2>
+            <h2 lang={pageLang} className="mj-h2">{t.employerAsks}</h2>
             <Paragraphs items={prose.requirements} />
             {words.requirements.length > 0 ? (
               <ul className="req">
@@ -88,7 +94,7 @@ export function AdvertText({
         ) : null}
         {words.tasks.length > 0 || prose.tasks.length > 0 ? (
           <section>
-            <h2 className="mj-h2">{t.theWork}</h2>
+            <h2 lang={pageLang} className="mj-h2">{t.theWork}</h2>
             <Paragraphs items={prose.tasks} />
             {words.tasks.length > 0 ? (
               <ul className="mj-list">

@@ -59,14 +59,16 @@ describe("market job language (rule 7)", () => {
     expect(marketLangHref("/jobs?search=welder", "en")).toBe("/jobs?search=welder");
   });
 
-  it("writes the /jobs list in all three languages, the English one as it was", () => {
+  it("writes the /jobs list in all three languages; the headline names the work and the count stands under it (ORDER 688)", () => {
     const keys = Object.keys(LIST_TEXTS.en).sort();
     for (const lang of MARKET_LANGS) expect(Object.keys(LIST_TEXTS[lang]).sort()).toEqual(keys);
-    expect(LIST_TEXTS.en.heading(12)).toBe("12 open jobs in Norway");
-    expect(LIST_TEXTS.en.heading(0)).toBe("Open jobs in Norway");
+    expect(LIST_TEXTS.en.headline).toBe("Jobs in Norway for skilled trades");
+    expect(LIST_TEXTS.en.openToday(96)).toBe("96 open today. New ones are added every day.");
+    expect(LIST_TEXTS.no.headline).toBe("Jobber i Norge for fagfolk");
+    expect(LIST_TEXTS.no.openToday(96)).toBe("96 ledige i dag. Nye legges til hver dag.");
+    expect(LIST_TEXTS.ro.headline).toBe("Joburi în Norvegia pentru meseriași");
+    expect(LIST_TEXTS.ro.openToday(96)).toBe("96 deschise azi. Se adaugă altele în fiecare zi.");
     expect(LIST_TEXTS.en.matching(1)).toBe("1 matching job");
-    expect(LIST_TEXTS.no.heading(1)).toBe("1 ledig jobb i Norge");
-    expect(LIST_TEXTS.ro.heading(3)).toBe("3 joburi disponibile în Norvegia");
     expect(LIST_TEXTS.ro.matching(1)).toBe("1 rezultat");
     const dash = new RegExp(`[${String.fromCharCode(0x2013)}${String.fromCharCode(0x2014)}]`);
     for (const lang of MARKET_LANGS) {
@@ -146,7 +148,7 @@ describe("market job language (rule 7)", () => {
   it("draws the card in the chosen language and keeps the language on its link", () => {
     const v = marketCardView(card(), false, "no");
     expect(v.title).toBe("Tømrer");
-    expect(v.placeLine).toBe("Rælingen, Oslo area, lokal arbeidsgiver");
+    expect(v.placeLine).toBe("Rælingen, Oslo-området, lokal arbeidsgiver");
     expect(v.href).toBe("/jobs/m/M-7?lang=no");
     expect(v.tradeNo).toBe("");
     expect(v.badges.map((b) => b.label)).toEqual(["Engelsk holder", "Erfaring i stedet for fagbrev", "2 stillinger"]);
@@ -156,6 +158,7 @@ describe("market job language (rule 7)", () => {
     expect(marketCardView(card({ zone: "the Oslo area", applyBy: "1 December 2026" }), false, "ro")).toMatchObject({
       placeLine: "Rælingen, zona Oslo, angajator local",
       applyBy: "1 decembrie 2026",
+      applyByLine: "aplică până la 1 decembrie 2026",
     });
     expect(marketCardView(card()).href).toBe("/jobs/m/M-7");
   });

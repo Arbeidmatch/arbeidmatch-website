@@ -49,10 +49,10 @@ describe("the whole advert", () => {
     expect(isEmptyAdvert({ requirements: [], tasks: [], gives: [] })).toBe(true);
   });
 
-  it("the Norwegian page shows the paragraphs; a translation without them waits", () => {
+  it("the Norwegian page shows the paragraphs; a translation without them is not used (ORDER 688: no coming state)", () => {
     expect(advertFor(job, "no").words.prose).toEqual(prose);
     const old = { requirements: ["x"], tasks: [], gives: [] };
-    expect(advertFor({ ...job, english: old }, "en").shown).toBe("coming");
+    expect(advertFor({ ...job, english: old }, "en")).toMatchObject({ shown: "original", wordsLang: "no", note: "ownWords" });
     const full = { requirements: [], tasks: [], gives: [], prose: { about: ["The employer is looking for a carpenter."], tasks: ["The work is varied."], requirements: [], gives: [] } };
     const shown = advertFor({ ...job, english: full }, "en");
     expect(shown.shown).toBe("translation");

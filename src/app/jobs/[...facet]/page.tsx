@@ -119,6 +119,7 @@ export default async function FacetJobsPage({ params }: { params: Promise<{ face
       jobs={mine}
       ok={ok}
       heading={copy.h1}
+      subline={ok && mine.length > 0 ? copy.count : undefined}
       lede={copy.description}
       related={related}
       current={{ href: facetPath(facet), label: facetLabel(facet), count: mine.length }}

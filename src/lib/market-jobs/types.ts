@@ -28,14 +28,24 @@ export type MarketSiteCard = {
    * and only when sector is present (an ATS that predates ORDER 660 sends none).
    */
   payFloor?: StartingPay | null;
+  /** The employer's benefits as the advert states them (Norwegian). */
   perks: string[];
+  /** ORDER 688: the same benefits in English; null or absent shows `perks`. Null on a job that asks for Norwegian. */
+  perksEn?: string[] | null;
+  /** ORDER 688: the same benefits in Romanian; null or absent falls back to English, then to `perks`. */
+  perksRo?: string[] | null;
+  /** ORDER 688: how many benefits the advert has in total; absent counts `perks`. */
+  perksTotal?: number;
   englishWorks: boolean;
   /** ORDER 617: the advert itself says Norwegian is required. Absent from an ATS that predates it. */
   norwegianRequired?: boolean;
   experienceInsteadOfCertificate: boolean;
   newToday: boolean;
   positions: number;
+  /** English text: a date ("5 January 2027") or "As soon as possible, applications are reviewed as they come". */
   applyBy: string | null;
+  /** ORDER 688: the deadline as yyyy-mm-dd, so each language writes its own date; null when none or rolling. */
+  applyByDate?: string | null;
   postedAt: string | null;
   recruitmentOnly: boolean;
 };
@@ -49,8 +59,9 @@ export type MarketSiteDetail = MarketSiteCard & {
   gives: string[];
   /** ORDER 660: the advert's running text, paragraph by paragraph, under its heading (Norwegian). Absent from an ATS that predates it. */
   prose?: AdvertProse;
-  /** ORDER 660: kind of employment and extent in English ("Permanent, full time"); null when the advert states none. */
+  /** ORDER 660: kind of employment in English ("Permanent"); null when the advert states none. ORDER 688: the extent stays in `hours`. */
   employment?: string | null;
+  /** The extent ("Full time", "Full time, daytime, 37.5 hours a week"). */
   hours: string;
   housing: { text: string; usual: string | null };
   travelToWork: string;
@@ -64,12 +75,18 @@ export type MarketSiteDetail = MarketSiteCard & {
    */
   applyUrl?: string | null;
   /**
+   * ORDER 688: the language the employer wrote the advert in. Absent from an ATS
+   * that predates it, read as Norwegian. For "en" and "other" the base fields
+   * above already hold the English.
+   */
+  advertLanguage?: "no" | "en" | "other";
+  /**
    * The advert's own words in English, translated once when the job was read
-   * (ORDER 600). requirements, tasks and gives above stay the employer's
-   * original Norwegian. Null or absent: the translation is not ready yet.
+   * (ORDER 600). requirements, tasks and gives above are the version a Norwegian
+   * page shows. Null on a job that asks for Norwegian (ORDER 688).
    */
   english?: AdvertWords | null;
-  /** ORDER 659: the same lists in Romanian, written about the employer in the third person. Null or absent: not ready yet. */
+  /** ORDER 659: the same lists in Romanian, written about the employer in the third person. Null or absent: English is shown. */
   romanian?: AdvertWords | null;
   /** Check if I fit: one yes-or-no question per requirement. Absent from an ATS that predates it. */
   fit?: FitQuestion[];
@@ -92,6 +109,7 @@ export type MarketEventKind = "view" | "keep" | "interested" | "pass" | "send" |
 export type PassReason = "pay" | "place" | "trade" | "language" | "housing" | "other";
 export type ReportReason = "fee" | "fraud" | "unavailable" | "wrong_info" | "below_minimum" | "discrimination" | "other";
 
-export type FitQuestion = { id: string; text: string; addable: "certificate" | "language" | null };
+/** ORDER 688: textEn and textRo, when RecOS sends them, are the same question in English and Romanian. */
+export type FitQuestion = { id: string; text: string; textEn?: string | null; textRo?: string | null; addable: "certificate" | "language" | null };
 export type FitVerdict = { state: "fits" | "add" | "jobs_that_fit" | "unanswered"; met: number; total: number; toAdd: string[] };
 export type FitAnswer = { verdict: FitVerdict; jobsThatFit: MarketSiteCard[] };

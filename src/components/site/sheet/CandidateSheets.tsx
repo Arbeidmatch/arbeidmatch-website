@@ -330,6 +330,8 @@ export function MessageSheet({ open, close, preset }: SheetProps) {
   const reply = replySentence(numbers, "en");
   const replyDays = workingDays(num(numbers, "reply_promise_contact"), "en");
   const initial = MESSAGE_SUBJECTS.find((s) => s === preset.about) ?? "";
+  // ORDER 688: a market job's Norwegian course box opens this form with the job's ID; it travels with the request.
+  const job = /^M-\d{1,12}$/.test(preset.job ?? "") ? (preset.job as string) : "";
   const [about, setAbout] = useState<string>(initial);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -361,8 +363,8 @@ export function MessageSheet({ open, close, preset }: SheetProps) {
         kind: "question",
         service: "platform",
         email: email.trim(),
-        title: `Candidate: ${about}`.slice(0, 200),
-        detail: `${who}${detail.trim()}\n\nSent from arbeidmatch.no${page} (en).`.slice(0, 4000),
+        title: `Candidate: ${about}${job ? ` (job ${job})` : ""}`.slice(0, 200),
+        detail: `${who}${detail.trim()}\n\n${job ? `Job: ${job}\n` : ""}Sent from arbeidmatch.no${page} (en).`.slice(0, 4000),
         company_website: trap,
         form_rendered_at: renderedAt.current,
       }),

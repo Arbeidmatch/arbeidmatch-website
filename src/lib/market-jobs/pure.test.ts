@@ -107,10 +107,11 @@ describe("a market card in the list", () => {
     expect(v.href).toBe("/jobs/m/M-12");
   });
 
-  it("shows the first three perks and the badges that apply", () => {
+  it("shows the first two whole perks, how many more, and the badges in one order (ORDER 688)", () => {
     const v = marketCardView(card({ englishWorks: true, experienceInsteadOfCertificate: true, newToday: true, positions: 3 }));
-    expect(v.perks).toEqual(["Company car", "Tools and equipment", "Permanent job"]);
-    expect(v.badges.map((b) => b.label)).toEqual(["English works", "Experience vs trade certificate", "New today", "3 positions"]);
+    expect(v.perks).toEqual(["Company car", "Tools and equipment"]);
+    expect(v.morePerks).toBe("and 2 more");
+    expect(v.badges.map((b) => b.label)).toEqual(["English works", "Experience vs trade certificate", "3 positions", "New today"]);
     expect(marketCardView(card()).badges.map((b) => b.label)).toEqual(["1 position"]);
   });
 

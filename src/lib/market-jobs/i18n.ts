@@ -139,6 +139,8 @@ const PART: Record<string, { no: string; ro: string }> = {
   "As soon as possible": { no: "Snarest mulig", ro: "Cât mai curând" },
   "By agreement": { no: "Etter avtale", ro: "Prin înțelegere" },
   "can be extended": { no: "kan forlenges", ro: "se poate prelungi" },
+  // ORDER 688: the zone as an older ATS wrote it, without "the".
+  "Oslo area": { no: "Oslo-området", ro: "zona Oslo" },
   "Full time": { no: "Heltid", ro: "Normă întreagă" },
   "Part time": { no: "Deltid", ro: "Normă parțială" },
   // ORDER 660: the advert's own kind of employment and extent ("Permanent, full time").
@@ -175,7 +177,30 @@ function part(p: string, lang: "no" | "ro"): string | null {
   return null;
 }
 
-const ROLLING_APPLY = "As soon as possible, applications are reviewed as they come";
+export const ROLLING_APPLY = "As soon as possible, applications are reviewed as they come";
+
+/** ORDER 688: a yyyy-mm-dd date written the way the language writes it ("5 January 2027", "5. januar 2027", "5 ianuarie 2027"). */
+export function dateText(iso: string | null | undefined, lang: MarketLang): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((iso ?? "").trim());
+  if (!m) return null;
+  const month = Number(m[2]) - 1;
+  const day = Number(m[3]);
+  if (month < 0 || month > 11 || day < 1 || day > 31) return null;
+  return lang === "no" ? `${day}. ${MONTHS.no[month]} ${m[1]}` : `${day} ${MONTHS[lang][month]} ${m[1]}`;
+}
+
+/**
+ * ORDER 688: the deadline in the page's language, as the value of the Apply by
+ * row: the date from applyByDate when RecOS sends it, else the English text
+ * translated. Rolling reads as its own sentence.
+ */
+export function applyByValue(card: { applyBy: string | null; applyByDate?: string | null }, lang: MarketLang): { text: string; rolling: boolean } | null {
+  const raw = card.applyBy?.trim() || "";
+  if (raw === ROLLING_APPLY) return { text: fixedPhrase(raw, lang), rolling: true };
+  const fromDate = dateText(card.applyByDate, lang);
+  if (fromDate) return { text: fromDate, rolling: false };
+  return raw ? { text: fixedPhrase(raw, lang), rolling: false } : null;
+}
 
 /**
  * A fact line RecOS writes in English (rule 3's "Discussed at the interview",
@@ -206,6 +231,19 @@ const NORWEGIAN_QUESTION = "Do you speak Norwegian or another Scandinavian langu
 export function fitQuestionText(text: string, lang: MarketLang): string {
   if (lang === "en" || text !== NORWEGIAN_QUESTION) return text;
   return lang === "no" ? "Snakker du norsk eller et annet skandinavisk språk?" : "Vorbești norvegiana sau altă limbă scandinavă?";
+}
+
+/**
+ * ORDER 688: a Check if I fit question in the page's language. RecOS asks in the
+ * advert's own words; when it also sends the English and Romanian question,
+ * those are shown on an English or Romanian page. A job that asks for
+ * Norwegian keeps the employer's Norwegian, as its advert does.
+ */
+export function fitQuestionShown(q: { text: string; textEn?: string | null; textRo?: string | null }, lang: MarketLang, norwegianRequired = false): string {
+  if (q.text === NORWEGIAN_QUESTION || norwegianRequired || lang === "no") return fitQuestionText(q.text, lang);
+  const en = q.textEn?.trim() || null;
+  const ro = q.textRo?.trim() || null;
+  return (lang === "ro" ? (ro ?? en) : en) ?? q.text;
 }
 
 type Texts = {
@@ -240,7 +278,8 @@ type Texts = {
   whereTitle: string;
   openMap: string;
   mapOf: (place: string) => string;
-  whereText: (place: string) => string;
+  /** ORDER 688: the place itself stands in the page header; this line only says what the map can and cannot show. */
+  whereText: string;
   aboutJob: string;
   theWork: string;
   housing: string;
@@ -255,10 +294,19 @@ type Texts = {
   // Card
   localEmployer: string;
   jobId: (id: string) => string;
-  applyByShort: (date: string) => string;
+  /** ORDER 688: the card's apply-by line as a sentence. */
+  applyByLine: (date: string) => string;
+  applyRollingLine: string;
+  /** ORDER 688: under the first two benefits on a card, how many more the advert names. */
+  morePerks: (n: number) => string;
   englishWorks: string;
   /** ORDER 617: the advert says Norwegian is required; shown where "English works" is. */
   norwegianRequired: string;
+  /** ORDER 688: the one line under "Norwegian required" on a card. */
+  courseHint: string;
+  /** ORDER 688: the box under the pay card on a job that asks for Norwegian, and its button. */
+  courseText: string;
+  courseButton: string;
   experienceVsCertificate: string;
   newToday: string;
   positions: (n: number) => string;
@@ -295,7 +343,8 @@ type Texts = {
   // The advert's own words: English by default, the original Norwegian on request (ORDER 600)
   ownWords: string;
   translationNote: string;
-  translationComing: string;
+  /** ORDER 688: the same note for an advert the employer did not write in Norwegian. */
+  translationNoteOther: string;
   back: string;
   // Register and Check if I fit
   registerFree: string;
@@ -355,8 +404,9 @@ const EN: Texts = {
   source: "Source:",
   employerAsks: "What the employer asks for",
   goldTitle: "Skilled and certified abroad? ArbeidMatch can recommend you.",
-  bigAdvantageLabel: "Big advantage:",
-  bigAdvantage: "a reference from your last supervisor, or a recommendation from ArbeidMatch, puts you ahead of other applicants.",
+  // ORDER 688: what we do for the person, comparing nobody.
+  bigAdvantageLabel: "How we help:",
+  bigAdvantage: "with a reference from your last supervisor and a complete profile, ArbeidMatch can present you to the employer with your experience and certificates already verified.",
   guaranteeLabel: "After you press Recommend me:",
   guarantee: "we check your fit with this role, your profile and your certificates as soon as possible. Once your profile is verified, we move forward. This way employers receive verified candidates who fit the role.",
   step1: "Register once with your trade, certificates and last supervisor",
@@ -367,7 +417,7 @@ const EN: Texts = {
   whereTitle: "Where the job is",
   openMap: "Open the map",
   mapOf: (place) => `Map of ${place}`,
-  whereText: (place) => `${place}. When the advert gives only the town, the exact workplace is discussed at the interview.`,
+  whereText: "When the advert gives only the town, the exact workplace is discussed at the interview.",
   aboutJob: "About the job",
   theWork: "The work",
   housing: "Housing",
@@ -381,9 +431,14 @@ const EN: Texts = {
   actions: "Actions",
   localEmployer: "local employer",
   jobId: (id) => `Job ID ${id}`,
-  applyByShort: (date) => `apply by ${date}`,
+  applyByLine: (date) => `apply by ${date}`,
+  applyRollingLine: "apply as soon as possible, applications are reviewed as they come",
+  morePerks: (n) => `and ${n} more`,
   englishWorks: "English works",
   norwegianRequired: "Norwegian required",
+  courseHint: "We can recommend a Norwegian course",
+  courseText: "This job asks for Norwegian. Want to learn it? We can recommend Norwegian courses from a trusted school we work with. Ask us and we send you the details.",
+  courseButton: "Ask about Norwegian courses",
   experienceVsCertificate: "Experience vs trade certificate",
   newToday: "New today",
   positions: (n) => `${n} ${n === 1 ? "position" : "positions"}`,
@@ -415,7 +470,7 @@ const EN: Texts = {
   checkSource: "Check source",
   ownWords: "The employer's own words",
   translationNote: "This is a translation of the employer's Norwegian advert. If the translation differs, the original advert prevails.",
-  translationComing: "The English translation is on its way. Until then, the employer's original Norwegian text is shown.",
+  translationNoteOther: "This is a translation of the employer's advert. If the translation differs, the original advert prevails.",
   back: "Back",
   registerFree: "Register free",
   registerLead: "Register free with your e-mail. We send you a link to confirm it and finish your profile; this job is saved with it.",
@@ -481,8 +536,8 @@ const NO: Texts = {
   source: "Kilde:",
   employerAsks: "Dette ber arbeidsgiveren om",
   goldTitle: "Faglært og sertifisert i utlandet? ArbeidMatch kan anbefale deg.",
-  bigAdvantageLabel: "Stor fordel:",
-  bigAdvantage: "en referanse fra din siste arbeidsleder, eller en anbefaling fra ArbeidMatch, gir deg et forsprang på andre søkere.",
+  bigAdvantageLabel: "Slik hjelper vi:",
+  bigAdvantage: "med en referanse fra din siste leder og en komplett profil kan ArbeidMatch presentere deg for arbeidsgiveren, med erfaring og sertifikater allerede kontrollert.",
   guaranteeLabel: "Når du trykker Anbefal meg:",
   guarantee: "sjekker vi så snart som mulig om du passer til denne stillingen, profilen din og sertifikatene dine. Når profilen din er verifisert, går vi videre. Slik får arbeidsgiverne verifiserte kandidater som passer til stillingen.",
   step1: "Registrer deg én gang med fag, fagbrev, sertifikater og siste arbeidsleder",
@@ -493,7 +548,7 @@ const NO: Texts = {
   whereTitle: "Hvor jobben er",
   openMap: "Åpne kartet",
   mapOf: (place) => `Kart over ${place}`,
-  whereText: (place) => `${place}. Når annonsen bare oppgir stedet, avtales det nøyaktige arbeidsstedet på intervjuet.`,
+  whereText: "Når annonsen bare oppgir stedet, avtales det nøyaktige arbeidsstedet på intervjuet.",
   aboutJob: "Om jobben",
   theWork: "Arbeidet",
   housing: "Bolig",
@@ -507,9 +562,14 @@ const NO: Texts = {
   actions: "Handlinger",
   localEmployer: "lokal arbeidsgiver",
   jobId: (id) => `Jobb-ID ${id}`,
-  applyByShort: (date) => `frist ${date}`,
+  applyByLine: (date) => `søk innen ${date}`,
+  applyRollingLine: "søk snarest, søknadene behandles fortløpende",
+  morePerks: (n) => `og ${n} til`,
   englishWorks: "Engelsk holder",
   norwegianRequired: "Krever norsk",
+  courseHint: "Vi kan anbefale norskkurs",
+  courseText: "Denne jobben krever norsk. Vil du lære det? Vi kan anbefale norskkurs fra en skole vi samarbeider med. Spør oss, så sender vi deg detaljene.",
+  courseButton: "Spør om norskkurs",
   experienceVsCertificate: "Erfaring i stedet for fagbrev",
   newToday: "Ny i dag",
   positions: (n) => `${n} ${n === 1 ? "stilling" : "stillinger"}`,
@@ -541,7 +601,7 @@ const NO: Texts = {
   checkSource: "Se kilden",
   ownWords: "Arbeidsgiverens egne ord",
   translationNote: "Dette er en oversettelse av arbeidsgiverens norske annonse. Ved avvik gjelder den originale annonsen.",
-  translationComing: "Oversettelsen kommer snart. Til da vises arbeidsgiverens originale norske tekst.",
+  translationNoteOther: "Dette er en oversettelse av arbeidsgiverens annonse. Ved avvik gjelder den originale annonsen.",
   back: "Tilbake",
   registerFree: "Registrer deg gratis",
   registerLead: "Registrer deg gratis med e-posten din. Vi sender deg en lenke for å bekrefte den og fullføre profilen; denne jobben lagres sammen med den.",
@@ -607,8 +667,8 @@ const RO: Texts = {
   source: "Sursa:",
   employerAsks: "Ce cere angajatorul",
   goldTitle: "Calificat și certificat în străinătate? ArbeidMatch te poate recomanda.",
-  bigAdvantageLabel: "Un mare avantaj:",
-  bigAdvantage: "o referință de la ultimul tău șef direct sau o recomandare de la ArbeidMatch te pune înaintea altor candidați.",
+  bigAdvantageLabel: "Cum te ajutăm:",
+  bigAdvantage: "cu o referință de la ultimul tău șef și un profil complet, ArbeidMatch te poate prezenta angajatorului cu experiența și certificatele deja verificate.",
   guaranteeLabel: "După ce apeși Recomandă-mă:",
   guarantee: "verificăm cât mai curând posibil compatibilitatea cu acest rol, profilul și certificatele tale. După ce profilul este verificat, mergem mai departe. Așa angajatorii primesc candidați verificați, potriviți pentru rol.",
   step1: "Te înregistrezi o dată cu meseria, certificatele și ultimul șef direct",
@@ -619,7 +679,7 @@ const RO: Texts = {
   whereTitle: "Unde este jobul",
   openMap: "Deschide harta",
   mapOf: (place) => `Harta zonei ${place}`,
-  whereText: (place) => `${place}. Când anunțul dă doar localitatea, locul exact de muncă se discută la interviu.`,
+  whereText: "Când anunțul dă doar localitatea, locul exact de muncă se discută la interviu.",
   aboutJob: "Despre job",
   theWork: "Munca",
   housing: "Cazare",
@@ -633,9 +693,14 @@ const RO: Texts = {
   actions: "Acțiuni",
   localEmployer: "angajator local",
   jobId: (id) => `ID job ${id}`,
-  applyByShort: (date) => `aplică până la ${date}`,
+  applyByLine: (date) => `aplică până la ${date}`,
+  applyRollingLine: "aplică cât mai curând, candidaturile se analizează pe măsură ce vin",
+  morePerks: (n) => `și încă ${n}`,
   englishWorks: "Merge și engleza",
   norwegianRequired: "Necesită norvegiană",
+  courseHint: "Îți putem recomanda un curs de norvegiană",
+  courseText: "Acest job cere norvegiană. Vrei să o înveți? Îți putem recomanda cursuri de norvegiană de la o școală de încredere cu care lucrăm. Întreabă-ne și îți trimitem detaliile.",
+  courseButton: "Întreabă despre cursurile de norvegiană",
   experienceVsCertificate: "Experiența în locul certificatului de calificare",
   newToday: "Nou azi",
   positions: (n) => (n === 1 ? "1 post" : `${n} posturi`),
@@ -667,7 +732,7 @@ const RO: Texts = {
   checkSource: "Vezi sursa",
   ownWords: "Cuvintele proprii ale angajatorului",
   translationNote: "Aceasta este o traducere a anunțului în norvegiană al angajatorului. Dacă traducerea diferă, prevalează anunțul original.",
-  translationComing: "Traducerea în română este pe drum. Până atunci se vede textul original în norvegiană al angajatorului.",
+  translationNoteOther: "Aceasta este o traducere a anunțului angajatorului. Dacă traducerea diferă, prevalează anunțul original.",
   back: "Înapoi",
   registerFree: "Înregistrare gratuită",
   registerLead: "Înregistrează-te gratuit cu e-mailul tău. Îți trimitem un link ca să-l confirmi și să-ți completezi profilul; jobul acesta rămâne salvat cu el.",
@@ -750,7 +815,19 @@ export function capitalised(value: string): string {
  * them, the market cards and the fixed labels on our cards follow the switch.
  */
 export type ListTexts = {
-  heading: (open: number) => string;
+  /**
+   * ORDER 688: the headline names the kind of work, never a count "in Norway"
+   * (which read as if those were all the jobs in Norway); the live count stands
+   * in the small line under it.
+   */
+  headline: string;
+  openToday: (open: number) => string;
+  /** The page title and meta description of /jobs. */
+  metaTitle: string;
+  metaDescription: string;
+  /** Our own card's place when the advert names none. */
+  norway: string;
+  dsbCertified: string;
   matching: (count: number) => string;
   searchResults: string;
   lede: string;
@@ -780,7 +857,12 @@ export type ListTexts = {
 
 export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
   en: {
-    heading: (n) => (n > 0 ? `${n} open jobs in Norway` : "Open jobs in Norway"),
+    headline: "Jobs in Norway for skilled trades",
+    openToday: (n) => `${n} open today. New ones are added every day.`,
+    metaTitle: "Jobs in Norway for skilled trades | ArbeidMatch",
+    metaDescription: "Jobs in Norway for EU/EEA tradespeople: carpenters, bricklayers, car mechanics, welders and electricians. New ones are added every day.",
+    norway: "Norway",
+    dsbCertified: "DSB certified",
     matching: (n) => `${n} matching ${n === 1 ? "job" : "jobs"}`,
     searchResults: "Search results",
     lede: "Work for people with a trade. What each job runs on, and for how long, is written in the advert itself. Open to EU and EEA citizens with a passport or national ID card.",
@@ -807,7 +889,12 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     numbers: (v, l, s) => `${v} ${v === 1 ? "view" : "views"}, ${l} ${l === 1 ? "like" : "likes"}, ${s} ${s === 1 ? "share" : "shares"}`,
   },
   no: {
-    heading: (n) => (n > 0 ? `${n} ${n === 1 ? "ledig jobb" : "ledige jobber"} i Norge` : "Ledige jobber i Norge"),
+    headline: "Jobber i Norge for fagfolk",
+    openToday: (n) => `${n} ledige i dag. Nye legges til hver dag.`,
+    metaTitle: "Jobber i Norge for fagfolk | ArbeidMatch",
+    metaDescription: "Jobber i Norge for fagfolk fra EU/EØS: tømrere, murere, bilmekanikere, sveisere og elektrikere. Nye legges til hver dag.",
+    norway: "Norge",
+    dsbCertified: "DSB-godkjent",
     matching: (n) => `${n} treff`,
     searchResults: "Søkeresultater",
     lede: "Arbeid for folk med fag. Hva hver jobb går ut på, og hvor lenge, står i selve annonsen. Åpen for EU- og EØS-borgere med pass eller nasjonalt ID-kort.",
@@ -834,7 +921,12 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     numbers: (v, l, s) => `${v} ${v === 1 ? "visning" : "visninger"}, ${l} liker, ${s} ${s === 1 ? "deling" : "delinger"}`,
   },
   ro: {
-    heading: (n) => (n > 0 ? `${n} ${n === 1 ? "job disponibil" : "joburi disponibile"} în Norvegia` : "Joburi disponibile în Norvegia"),
+    headline: "Joburi în Norvegia pentru meseriași",
+    openToday: (n) => `${n} deschise azi. Se adaugă altele în fiecare zi.`,
+    metaTitle: "Joburi în Norvegia pentru meseriași | ArbeidMatch",
+    metaDescription: "Joburi în Norvegia pentru meseriași din UE/SEE: dulgheri, zidari, mecanici auto, sudori și electricieni. Se adaugă altele în fiecare zi.",
+    norway: "Norvegia",
+    dsbCertified: "Autorizat DSB",
     matching: (n) => `${n} ${n === 1 ? "rezultat" : "rezultate"}`,
     searchResults: "Rezultatele căutării",
     lede: "Muncă pentru oameni cu o meserie. Ce presupune fiecare job și cât durează scrie în anunț. Deschise cetățenilor UE și SEE cu pașaport sau carte de identitate.",
@@ -861,3 +953,41 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     numbers: (v, l, s) => `${v} ${v === 1 ? "vizualizare" : "vizualizări"}, ${l} aprecieri, ${s} ${s === 1 ? "distribuire" : "distribuiri"}`,
   },
 };
+
+/**
+ * ORDER 688: the trade and industry names of the filter pills on /jobs (our own
+ * names, lib/trades.ts and the board's industries), in the list's language. A
+ * town is a name and stays as it is; a word missing here stays in English.
+ */
+const FACET_WORDS: Record<string, { no: string; ro: string }> = {
+  "Car mechanic": { no: "Bilmekaniker", ro: "Mecanic auto" },
+  Electrician: { no: "Elektriker", ro: "Electrician" },
+  Bricklayer: { no: "Murer", ro: "Zidar" },
+  "Concrete worker": { no: "Betongarbeider", ro: "Betonist" },
+  Carpenter: { no: "Tømrer", ro: "Dulgher" },
+  Painter: { no: "Maler", ro: "Zugrav" },
+  Welder: { no: "Sveiser", ro: "Sudor" },
+  Plumber: { no: "Rørlegger", ro: "Instalator" },
+  Scaffolder: { no: "Stillasbygger", ro: "Schelar" },
+  Tiler: { no: "Flislegger", ro: "Faianțar" },
+  Roofer: { no: "Taktekker", ro: "Montator acoperișuri" },
+  Plasterer: { no: "Gipsmontør", ro: "Montator rigips" },
+  "Factory worker": { no: "Fabrikkarbeider", ro: "Muncitor în fabrică" },
+  "Machine operator": { no: "Maskinoperatør", ro: "Operator utilaje" },
+  "Warehouse worker": { no: "Lagermedarbeider", ro: "Lucrător în depozit" },
+  Driver: { no: "Sjåfør", ro: "Șofer" },
+  "General labourer": { no: "Hjelpearbeider", ro: "Muncitor necalificat" },
+  "Building and civil works": { no: "Bygg og anlegg", ro: "Construcții civile" },
+  "Car workshops": { no: "Bilverksted", ro: "Service auto" },
+  "Industry and manufacturing": { no: "Industri og produksjon", ro: "Industrie și producție" },
+  "Electrical installation": { no: "Elektro", ro: "Instalații electrice" },
+};
+
+/** "Carpenter, Bergen" on a Norwegian list reads "Tømrer, Bergen". */
+export function facetPillLabel(label: string, lang: MarketLang): string {
+  if (lang === "en") return label;
+  return label
+    .split(", ")
+    .map((part) => FACET_WORDS[part]?.[lang] ?? part)
+    .join(", ");
+}

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { AdvertText } from "@/components/jobs/AdvertText";
 import { MarketJobCard } from "@/components/jobs/MarketJobCard";
+import { AboutTheJob, NorwegianCourseBox } from "@/components/jobs/MarketJobParts";
 import { MarketLanguageSwitch } from "@/components/jobs/MarketLanguageSwitch";
 import {
   ApplyDirectButton,
@@ -18,6 +19,7 @@ import { fetchMarketJob, previewTokenFromCookies } from "@/lib/market-jobs/fetch
 import {
   MARKET_LANG_TAG,
   MARKET_TEXTS,
+  fitQuestionShown,
   fixedPhrase,
   floorLawText,
   floorSourceText,
@@ -26,7 +28,7 @@ import {
   tradeName,
   type MarketLang,
 } from "@/lib/market-jobs/i18n";
-import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, marketJobPath, marketPageIndexable, openMapUrl } from "@/lib/market-jobs/pure";
+import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, marketJobPath, marketPageIndexable, openMapUrl, pageEyebrow } from "@/lib/market-jobs/pure";
 import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
 
 /**
@@ -72,24 +74,6 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   };
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="mj-row">
-      <dt>{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
-
-function TextWithUsual({ value, lang }: { value: { text: string; usual: string | null }; lang: MarketLang }) {
-  return (
-    <>
-      {fixedPhrase(value.text, lang)}
-      {value.usual ? <span className="mj-usual"> {fixedPhrase(value.usual, lang)}</span> : null}
-    </>
-  );
-}
-
 /** Board 3: where the job is. Only the municipality is known, so the workplace itself is left to the interview. */
 function WhereTheJobIs({ job, placeLine, lang }: { job: MarketSiteDetail; placeLine: string; lang: MarketLang }) {
   if (!job.map) return null;
@@ -112,9 +96,8 @@ function WhereTheJobIs({ job, placeLine, lang }: { job: MarketSiteDetail; placeL
           <Icon name="pin" />
         </span>
       </div>
-      <p className="mj-where-t">
-        {t.whereText(job.place ?? placeLine)}
-      </p>
+      {/* ORDER 688: the place itself is in the header; this line does not print it again. */}
+      <p className="mj-where-t">{t.whereText}</p>
       <p className="mj-map-src">© Kartverket</p>
     </div>
   );
@@ -128,7 +111,7 @@ function SimilarJobs({ job, lang }: { job: MarketSiteDetail; lang: MarketLang })
       <h2 id="mj-sim-h" className="mj-h2">
         {MARKET_TEXTS[lang].moreJobs(tradeName(job.trade, lang).toLowerCase())}
       </h2>
-      <div className="jgrid">
+      <div className="jgrid mjgrid">
         {similar.map((card) => (
           <MarketJobCard key={card.id} card={card} privateTest={job.privateTest} lang={lang} />
         ))}
@@ -145,6 +128,8 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
   if (!found) notFound();
   const { job } = found;
   const v = marketCardView(job, false, lang);
+  // ORDER 688: Check if I fit asks in the page's language when RecOS sends it; a job that asks for Norwegian keeps its Norwegian.
+  const fit = job.fit?.map((q) => ({ ...q, text: fitQuestionShown(q, lang, job.norwegianRequired === true) }));
   // ORDER 619: the employer's application page, else the advert; an ATS from before it sends only the advert.
   const applyUrl = job.applyUrl !== undefined ? job.applyUrl : job.checkSourceUrl;
   // ORDER 660: the legal minimum only in the small sentence, and only when RecOS confirmed the trade from the advert.
@@ -160,7 +145,8 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
       <MarketLanguageSwitch path={marketJobPath(job.id)} current={lang} />
     </div>
   );
-  const tradeLine = tradeName(job.trade, lang);
+  // ORDER 688: the trade over the title only when the title does not already say it.
+  const tradeLine = pageEyebrow(job, lang);
 
   if (job.state === "closed") {
     return (
@@ -171,7 +157,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
             {top}
             {job.privateTest ? <p className="mj-test">{t.privateTest}</p> : null}
             {/* ORDER 652: our id and the trade only; nothing of the advert stays once it closed at the source. */}
-            <span className="eb">{tradeLine}</span>
+            {tradeLine ? <span className="eb">{tradeLine}</span> : null}
             <h1>{v.title}</h1>
             <p className="mj-place">{t.jobId(job.id)}</p>
             <p className="mj-closed" role="status">
@@ -199,7 +185,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
         <div className="w">
           {top}
           {job.privateTest ? <p className="mj-test">{t.privateTest}</p> : null}
-          <span className="eb">{tradeLine}</span>
+          {tradeLine ? <span className="eb">{tradeLine}</span> : null}
           <h1>{v.title}</h1>
           {/* ORDER 660: the position as the employer named it, under our trade word. */}
           {v.advertTitle ? <p className="mj-advtitle">{v.advertTitle}</p> : null}
@@ -237,11 +223,14 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
                 <p className="mj-floor">{t.paySetter}</p>
               ) : null}
               <div className="mj-btns">
-                <RecommendButton id={job.id} fit={job.fit} lang={lang} />
-                {job.legalMinimum ? <CheckMyPayButton id={job.id} title={v.title} place={job.zone ? fixedPhrase(job.zone, lang) : job.place} minimum={job.legalMinimum} fit={job.fit} lang={lang} /> : null}
+                <RecommendButton id={job.id} fit={fit} lang={lang} />
+                {job.legalMinimum ? <CheckMyPayButton id={job.id} title={v.title} place={job.zone ? fixedPhrase(job.zone, lang) : job.place} minimum={job.legalMinimum} fit={fit} lang={lang} /> : null}
                 {applyUrl ? <ApplyDirectButton id={job.id} url={applyUrl} lang={lang} /> : null}
               </div>
             </div>
+
+            {/* ORDER 688: a job that asks for Norwegian offers a course recommendation, on request. */}
+            <NorwegianCourseBox job={job} lang={lang} />
 
             {/* ORDER 659: the employer's own words, in the language chosen at the top of the page. */}
             <AdvertText job={job} lang={lang} />
@@ -269,30 +258,14 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
                 </li>
               </ol>
               <div className="mj-btns">
-                <RecommendButton id={job.id} fit={job.fit} className="btn ghost" label={t.checkIfIFit} lang={lang} />
-                <RecommendButton id={job.id} fit={job.fit} className="btn navy" lang={lang} />
+                <RecommendButton id={job.id} fit={fit} className="btn ghost" label={t.checkIfIFit} lang={lang} />
+                <RecommendButton id={job.id} fit={fit} className="btn navy" lang={lang} />
               </div>
             </div>
 
             <WhereTheJobIs job={job} placeLine={v.placeLine} lang={lang} />
 
-            <div className="card">
-              <h2 className="mj-h2">{t.aboutJob}</h2>
-              <dl className="mj-about">
-                <Row label={t.housing}>
-                  <TextWithUsual value={job.housing} lang={lang} />
-                </Row>
-                <Row label={t.travelToWork}>{fixedPhrase(job.travelToWork, lang)}</Row>
-                <Row label={t.travelToNorway}>
-                  <TextWithUsual value={job.travelToNorway} lang={lang} />
-                </Row>
-                <Row label={t.start}>{fixedPhrase(job.start, lang)}</Row>
-                {job.employment ? <Row label={t.employment}>{fixedPhrase(job.employment, lang)}</Row> : null}
-                <Row label={t.hours}>{fixedPhrase(job.hours, lang)}</Row>
-                {v.applyBy ? <Row label={t.applyBy}>{v.applyBy}</Row> : null}
-              </dl>
-              <p className="mj-jobid">{t.jobIdFrom(job.id)}</p>
-            </div>
+            <AboutTheJob job={job} lang={lang} />
 
             <SimilarJobs job={job} lang={lang} />
 
@@ -313,7 +286,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
           {v.pay}
           <small>{v.placeLine}</small>
         </span>
-        <RecommendButton id={job.id} fit={job.fit} lang={lang} />
+        <RecommendButton id={job.id} fit={fit} lang={lang} />
       </div>
     </main>
   );

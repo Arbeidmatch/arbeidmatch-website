@@ -18,15 +18,21 @@ const render = (j: object, lang: MarketLang) => renderToStaticMarkup(createEleme
 
 describe("the advert's words follow the page's one language (ORDER 659)", () => {
   it("are the stored English on an English page, the stored Romanian on a Romanian page, the original on a Norwegian page", () => {
-    expect(advertFor(job, "en")).toEqual({ words: english, shown: "translation" });
-    expect(advertFor(job, "ro")).toEqual({ words: romanian, shown: "translation" });
-    expect(advertFor(job, "no")).toEqual({ words: original, shown: "original" });
+    expect(advertFor(job, "en")).toEqual({ words: english, shown: "translation", wordsLang: "en", note: "translation" });
+    expect(advertFor(job, "ro")).toEqual({ words: romanian, shown: "translation", wordsLang: "ro", note: "translation" });
+    expect(advertFor(job, "no")).toEqual({ words: original, shown: "original", wordsLang: "no", note: "ownWords" });
   });
 
-  it("show the original with the coming line, never a mix, while the translation is not stored", () => {
-    expect(advertFor({ ...original, english: null, romanian }, "en")).toEqual({ words: original, shown: "coming" });
-    expect(advertFor({ ...original, english }, "ro")).toEqual({ words: original, shown: "coming" });
-    expect(advertFor({ ...original }, "en").shown).toBe("coming");
+  it("ORDER 688: Romanian falls back to the English, then to the employer's words; never a coming state", () => {
+    expect(advertFor({ ...original, english }, "ro")).toEqual({ words: english, shown: "translation", wordsLang: "en", note: "translation" });
+    expect(advertFor({ ...original, english: null, romanian }, "en")).toEqual({ words: original, shown: "original", wordsLang: "no", note: "ownWords" });
+    expect(advertFor({ ...original }, "ro").wordsLang).toBe("no");
+  });
+
+  it("ORDER 688: a job that asks for Norwegian shows its Norwegian with English and Romanian chosen", () => {
+    for (const lang of ["en", "ro", "no"] as const) {
+      expect(advertFor({ ...job, norwegianRequired: true }, lang)).toMatchObject({ words: original, wordsLang: "no" });
+    }
   });
 });
 
@@ -65,13 +71,49 @@ describe("the advert block", () => {
     expect(html).toContain('lang="nb"');
   });
 
-  it("shows the original and the coming line, in the page's language, when no translation is stored", () => {
+  it("ORDER 688: with no translation stored, the employer's words show under the neutral own-words line, nothing about a translation", () => {
     for (const lang of ["en", "ro"] as const) {
       const html = render({ ...job, english: null, romanian: null }, lang);
       expect(html).toContain("Fagbrev som sveiser");
-      expect(html).toContain(escape(MARKET_TEXTS[lang].translationComing));
+      expect(html).toContain(escape(MARKET_TEXTS[lang].ownWords));
       expect(html).not.toContain(escape(MARKET_TEXTS[lang].translationNote));
+      expect(html).toContain('lang="nb"');
     }
+  });
+
+  it("ORDER 688: a job that asks for Norwegian prints its Norwegian text with English and Romanian chosen, our headings in the page's language", () => {
+    const en = render({ ...job, norwegianRequired: true, english: null, romanian: null }, "en");
+    expect(en).toContain("Vi tilbyr fri bolig");
+    expect(en).toContain("What the employer offers");
+    expect(en).not.toContain("The employer offers free housing");
+    const ro = render({ ...job, norwegianRequired: true, english: null, romanian: null }, "ro");
+    expect(ro).toContain("Fagbrev som sveiser");
+    expect(ro).toContain("Ce cere angajatorul");
+  });
+
+  it("ORDER 688: an advert the employer wrote in English shows no line about language on any page", () => {
+    const written = { id: "M-42", ...english, english, romanian: null, advertLanguage: "en" as const, checkSourceUrl: null };
+    for (const lang of ["en", "no", "ro"] as const) {
+      const html = render(written, lang);
+      expect(html).toContain("The employer offers free housing");
+      expect(html).toContain('lang="en"');
+      expect(html).not.toContain('class="mj-adnote"');
+    }
+    // A Romanian translation of an English advert carries the note without "Norwegian" in it.
+    const ro = render({ ...written, romanian }, "ro");
+    expect(ro).toContain(escape(MARKET_TEXTS.ro.translationNoteOther));
+    expect(ro).not.toContain(escape(MARKET_TEXTS.ro.translationNote));
+  });
+
+  it("ORDER 688: no dictionary entry or rendered advert says a translation is on its way", () => {
+    const coming = /on its way|coming soon|kommer snart|pe drum|translation is not ready|not translated yet/i;
+    for (const lang of ["en", "no", "ro"] as const) {
+      for (const [key, value] of Object.entries(MARKET_TEXTS[lang])) {
+        if (typeof value === "string") expect(value, `${lang}.${key}`).not.toMatch(coming);
+      }
+      for (const j of [job, { ...job, english: null, romanian: null }, { ...job, norwegianRequired: true }]) expect(render(j, lang)).not.toMatch(coming);
+    }
+    expect(Object.keys(MARKET_TEXTS.en)).not.toContain("translationComing");
   });
 
   it("says the disclaimer in his words in every language", () => {
@@ -83,7 +125,7 @@ describe("the advert block", () => {
   it("no heading or line on a market job says you get, we offer or we", () => {
     for (const lang of ["en", "no", "ro"] as const) {
       const t = MARKET_TEXTS[lang];
-      for (const s of [t.employerOffers, t.employerAsks, t.theWork, t.ownWords, t.translationNote, t.translationComing]) {
+      for (const s of [t.employerOffers, t.employerAsks, t.theWork, t.ownWords, t.translationNote, t.translationNoteOther]) {
         expect(s).not.toMatch(/you get|dette får du|ce primești|\bwe\b|\bvi\b|\bnoi\b/i);
       }
     }

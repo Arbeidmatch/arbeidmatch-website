@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CreateProfile } from "@/components/candidate-login/CandidateLoginScreen";
 import { Icon } from "@/components/site/Icon";
 import { MARKET_TEXTS, fitQuestionText, floorSourceText, marketLangHref, type MarketLang } from "@/lib/market-jobs/i18n";
-import { marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayWeek } from "@/lib/market-jobs/pure";
+import { marketCardView, marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayWeek } from "@/lib/market-jobs/pure";
 import type { FitAnswer, FitQuestion, StartingPay } from "@/lib/market-jobs/types";
 
 /** The address a shared job carries: the public site, the same on the server and in the browser. */
@@ -298,8 +298,9 @@ function FitDialog({ id, questions, open, onClose, lang }: { id: string; questio
         <ul className="mj-fit-jobs">
           {state.jobsThatFit.map((j) => (
             <li key={j.id}>
+              {/* ORDER 688: the job named in the page's language, as its card names it. */}
               <a href={marketLangHref(marketJobPath(j.id), lang)}>
-                {j.title}
+                {marketCardView(j, false, lang).title}
                 {j.place ? `, ${j.place}` : ""}
               </a>
             </li>
