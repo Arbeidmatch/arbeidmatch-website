@@ -23,6 +23,9 @@ import {
 } from "@/lib/market-jobs/filters";
 import { FILTER_TEXTS, formatNok, type FilterTexts } from "@/lib/market-jobs/filter-texts";
 import type { MarketLang } from "@/lib/market-jobs/i18n";
+import { indexItems, loadJobIndex, selectList, type IndexItem, type JobIndex } from "@/lib/market-jobs/job-index";
+import { MarketJobCard } from "./MarketJobCard";
+import { OwnJobCard } from "./OwnJobCard";
 
 /** Long groups show their biggest options; "Show all" opens the rest in place. */
 const SHOWN_FIRST = 4;
@@ -75,11 +78,35 @@ function GroupBox({ title, chosen, open, onToggle, children }: { title: string; 
   );
 }
 
-function Opt({ label, count, checked, onChange, sub = false }: { label: string; count: number; checked: boolean; onChange: () => void; sub?: boolean }) {
+/**
+ * ORDER 711: a trade or town that has a page of its own carries a real link to
+ * it, so a crawler follows it to the server-built page; a person's press on it
+ * ticks the box and filters in place instead. Drawn in the text's own colour,
+ * so the option looks exactly as before.
+ */
+const FACET_LINK_STYLE = { color: "inherit", textDecoration: "none" } as const;
+
+function Opt({ label, count, checked, onChange, sub = false, href }: { label: string; count: number; checked: boolean; onChange: () => void; sub?: boolean; href?: string }) {
   return (
     <label className={sub ? "jf-opt jf-sub" : "jf-opt"}>
       <input type="checkbox" checked={checked} onChange={onChange} />
-      <span>{label}</span>
+      <span>
+        {href ? (
+          <a
+            href={href}
+            tabIndex={-1}
+            style={FACET_LINK_STYLE}
+            onClick={(e) => {
+              e.preventDefault();
+              onChange();
+            }}
+          >
+            {label}
+          </a>
+        ) : (
+          label
+        )}
+      </span>
       <em>{count}</em>
     </label>
   );
@@ -99,6 +126,7 @@ function Rail({
   isOpen,
   onToggle,
   payCommitMode,
+  facetHrefs,
 }: {
   s: FilterState;
   facts: readonly JobFacts[];
@@ -109,6 +137,7 @@ function Rail({
   onToggle: (g: GroupKey) => void;
   /** On a computer the pay range applies when the field is left or Enter is pressed; in the sheet as it is typed. */
   payCommitMode: "blur" | "input";
+  facetHrefs?: Record<string, string>;
 }) {
   const [allTrades, setAllTrades] = useState(false);
   const [allPlaces, setAllPlaces] = useState(false);
@@ -149,7 +178,7 @@ function Rail({
       {options.trades.length > 0 ? (
         <GroupBox title={t.trade} chosen={groupChosen(s, "trade")} open={isOpen("trade")} onToggle={() => onToggle("trade")}>
           {trades.map((o) => (
-            <Opt key={o.value} label={o.label} count={count("trade", o.value)} checked={s.trade.includes(o.value)} onChange={() => set({ trade: toggle(s.trade, o.value) })} />
+            <Opt key={o.value} href={facetHrefs?.[`trade:${o.value}`]} label={o.label} count={count("trade", o.value)} checked={s.trade.includes(o.value)} onChange={() => set({ trade: toggle(s.trade, o.value) })} />
           ))}
           {!allTrades && trades.length < options.trades.length ? (
             <button type="button" className="jf-link jf-more" onClick={() => setAllTrades(true)}>
@@ -168,7 +197,7 @@ function Rail({
                 <Opt label={p.countyLabel ?? p.county} count={count("place", `county:${p.county}`)} checked={s.county.includes(p.county)} onChange={() => set({ county: toggle(s.county, p.county!) })} />
               ) : null}
               {p.towns.map((tw) => (
-                <Opt key={tw.value} sub={p.county != null} label={tw.label} count={count("place", tw.value)} checked={s.town.includes(tw.value)} onChange={() => set({ town: toggle(s.town, tw.value) })} />
+                <Opt key={tw.value} href={facetHrefs?.[`town:${tw.value}`]} sub={p.county != null} label={tw.label} count={count("place", tw.value)} checked={s.town.includes(tw.value)} onChange={() => set({ town: toggle(s.town, tw.value) })} />
               ))}
             </div>
           ))}
@@ -304,6 +333,16 @@ function chipsOf(s: FilterState, options: FilterOptions, t: FilterTexts, lang: M
   return out;
 }
 
+/** ORDER 711: what the browser needs to filter in place once the index has arrived. */
+export type LiveList = {
+  /** /jobs/index.json, with ?preview=1 for a member of staff's preview. */
+  url: string;
+  ats: string;
+  staffPictures: boolean;
+  privateTest: boolean;
+  gridClass: string;
+};
+
 export function JobFilters({
   lang,
   path,
@@ -315,6 +354,8 @@ export function JobFilters({
   page,
   pages,
   emailHref,
+  facetHrefs,
+  live,
   children,
 }: {
   lang: MarketLang;
@@ -330,6 +371,9 @@ export function JobFilters({
   page: number;
   pages: number;
   emailHref: string;
+  facetHrefs?: Record<string, string>;
+  /** ORDER 711: load the index and filter in place; without it (or when it fails to load) every choice is a new page. */
+  live?: LiveList;
   children: ReactNode;
 }) {
   const t = FILTER_TEXTS[lang];
@@ -342,7 +386,26 @@ export function JobFilters({
   const sheetRef = useRef<HTMLDivElement>(null);
   const extra = useMemo(() => ({ lang: langParam }), [langParam]);
 
-  // The choice shows at once; the list follows when the server has rendered the new address.
+  // ORDER 711: the whole list, loaded once. Until it arrives, and for good if it
+  // never does, the page works as before: the server's list, a choice a new page.
+  const [index, setIndex] = useState<JobIndex | null>(null);
+  const liveUrl = live?.url;
+  useEffect(() => {
+    if (!liveUrl) return;
+    let gone = false;
+    void loadJobIndex(liveUrl).then((idx) => {
+      if (!gone && idx) setIndex(idx);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [liveUrl]);
+  const items = useMemo<IndexItem[] | null>(() => (index ? indexItems(index.own, index.market, lang) : null), [index, lang]);
+  // A word or place search was answered by the server, which also read the
+  // advert's whole text: the browser keeps exactly the jobs it left.
+  const searchedIds = useMemo(() => (state.q || state.where ? new Set(facts.map((f) => f.id)) : null), [state.q, state.where, facts]);
+
+  // The choice shows at once; without the index the list follows when the server has rendered the new address.
   const [view, setView] = useState<FilterState>(state);
   const stateKey = filtersHref(path, state);
   const [seenKey, setSeenKey] = useState(stateKey);
@@ -350,14 +413,27 @@ export function JobFilters({
     setSeenKey(stateKey);
     setView(state);
   }
+
+  const sel = useMemo(() => {
+    if (!items) return null;
+    // "Clear all" also clears the search; then every job is in.
+    const keep = searchedIds && (view.q || view.where) ? (i: IndexItem) => searchedIds.has(i.facts.id) : () => true;
+    return selectList(items, view, keep);
+  }, [items, view, searchedIds]);
+
   const go = (next: FilterState) => {
     setView(next);
+    if (sel) {
+      // ORDER 711: worked out here, so only the address changes: shareable, no request, no new page.
+      window.history.replaceState(null, "", filtersHref(path, next, extra));
+      return;
+    }
     startTransition(() => router.push(filtersHref(path, next, extra), { scroll: false }));
   };
 
   const openSheet = () => {
-    setDraft(state);
-    const firstChosen = (Object.keys(DESK_OPEN) as GroupKey[]).find((g) => groupChosen(state, g) > 0);
+    setDraft(view);
+    const firstChosen = (Object.keys(DESK_OPEN) as GroupKey[]).find((g) => groupChosen(view, g) > 0);
     setSheetGroup(firstChosen ?? "trade");
     setSheet(true);
   };
@@ -377,9 +453,16 @@ export function JobFilters({
     };
   }, [sheet]);
 
+  const nowFacts = sel ? sel.facts : facts;
+  const nowOptions = sel ? sel.options : options;
+  const nowShown = sel ? sel.shown : pending ? facts.filter((f) => matches(f, view)).length : shown;
+  const nowPage = sel ? sel.page : page;
+  const nowPages = sel ? sel.pages : pages;
+  const pageState = sel ? view : state;
+
   const chosen = chosenCount(view);
-  const chips = chipsOf(view, options, t, lang);
-  const draftShown = useMemo(() => facts.filter((f) => matches(f, draft)).length, [facts, draft]);
+  const chips = chipsOf(view, nowOptions, t, lang);
+  const draftShown = useMemo(() => nowFacts.filter((f) => matches(f, draft)).length, [nowFacts, draft]);
 
   const sortSelect = (cls: string) => (
     <select className={cls} value={view.sort} aria-label={t.sort} onChange={(e) => go(withChange(view, { sort: e.target.value as SortKey }))}>
@@ -391,18 +474,55 @@ export function JobFilters({
     </select>
   );
 
+  /** A page of the list: a link to its address, which in place only turns the page. */
+  const pageLink = (key: string, p: number, className: string, label: ReactNode, current = false) => (
+    <Link
+      key={key}
+      className={className}
+      aria-current={current ? "page" : undefined}
+      href={filtersHref(path, { ...pageState, page: p }, extra)}
+      scroll={false}
+      onClick={
+        sel
+          ? (e) => {
+              e.preventDefault();
+              go(withChange(view, { page: p }));
+            }
+          : undefined
+      }
+    >
+      {label}
+    </Link>
+  );
+
+  const body =
+    sel && live ? (
+      <div className={live.gridClass}>
+        {sel.entries.map((entry) =>
+          entry.kind === "own" ? (
+            <OwnJobCard key={entry.job.id} job={entry.job} lang={lang} staffPicture={live.staffPictures} ats={live.ats || index?.ats || ""} />
+          ) : (
+            <MarketJobCard key={entry.card.id} card={entry.card} privateTest={live.privateTest || index?.privateTest === true} lang={lang} />
+          ),
+        )}
+      </div>
+    ) : (
+      children
+    );
+
   return (
     <div className="jf-body" aria-busy={pending}>
       <aside className="jf-rail" aria-label={t.filters}>
         <Rail
           s={view}
-          facts={facts}
-          options={options}
+          facts={nowFacts}
+          options={nowOptions}
           t={t}
           onChange={go}
           isOpen={(g) => deskOpen[g]}
           onToggle={(g) => setDeskOpen((o) => ({ ...o, [g]: !o[g] }))}
           payCommitMode="blur"
+          facetHrefs={facetHrefs}
         />
       </aside>
 
@@ -418,7 +538,7 @@ export function JobFilters({
         </div>
 
         <div className="jf-bar">
-          <b>{t.jobs(pending ? facts.filter((f) => matches(f, view)).length : shown)}</b>
+          <b>{t.jobs(nowShown)}</b>
           <span className="jf-grow" />
           <label className="jf-sortlabel">
             <span>{t.sort}</span>
@@ -439,25 +559,13 @@ export function JobFilters({
           </div>
         ) : null}
 
-        {shown === 0 ? <div className="jf-empty">{t.noMatch}</div> : children}
+        {nowShown === 0 ? <div className="jf-empty">{t.noMatch}</div> : body}
 
-        {shown > 0 ? (
+        {nowShown > 0 ? (
           <nav className="jf-pager" aria-label={t.pages}>
-            {page > 1 ? (
-              <Link className="jf-pg" href={filtersHref(path, { ...state, page: page - 1 }, extra)} scroll={false}>
-                {t.previous}
-              </Link>
-            ) : null}
-            {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-              <Link key={p} className={p === page ? "jf-pg on" : "jf-pg"} aria-current={p === page ? "page" : undefined} href={filtersHref(path, { ...state, page: p }, extra)} scroll={false}>
-                {p}
-              </Link>
-            ))}
-            {page < pages ? (
-              <Link className="jf-pg" href={filtersHref(path, { ...state, page: page + 1 }, extra)} scroll={false}>
-                {t.next}
-              </Link>
-            ) : null}
+            {nowPage > 1 ? pageLink("prev", nowPage - 1, "jf-pg", t.previous) : null}
+            {Array.from({ length: nowPages }, (_, i) => i + 1).map((p) => pageLink(String(p), p, p === nowPage ? "jf-pg on" : "jf-pg", p, p === nowPage))}
+            {nowPage < nowPages ? pageLink("next", nowPage + 1, "jf-pg", t.next) : null}
             <label className="jf-per">
               <span>{t.show}</span>
               <select className="jf-sel" value={view.per} onChange={(e) => go(withChange(view, { per: Number(e.target.value) }))}>
@@ -479,13 +587,14 @@ export function JobFilters({
             <div className="jf-sheet-body">
               <Rail
                 s={draft}
-                facts={facts}
-                options={options}
+                facts={nowFacts}
+                options={nowOptions}
                 t={t}
                 onChange={setDraft}
                 isOpen={(g) => sheetGroup === g}
                 onToggle={(g) => setSheetGroup((cur) => (cur === g ? null : g))}
                 payCommitMode="input"
+                facetHrefs={facetHrefs}
               />
             </div>
             <div className="jf-foot">

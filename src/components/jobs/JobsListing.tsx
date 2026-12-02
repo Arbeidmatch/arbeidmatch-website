@@ -1,18 +1,15 @@
 import Link from "next/link";
 
-import { Icon } from "@/components/site/Icon";
 import { JobPostingJsonLd } from "@/components/seo/JobPostingJsonLd";
-import { atsBaseUrl, jobCardImage, jobUrl, rateLine, type PublicJob } from "@/lib/jobs-fetch";
+import { atsBaseUrl, type PublicJob } from "@/lib/jobs-fetch";
 import { signupPlacement } from "@/lib/jobs-signup-placement";
 import { LIST_TEXTS, MARKET_LANG_TAG, MARKET_TEXTS, facetPillLabel, type ListTexts, type MarketLang } from "@/lib/market-jobs/i18n";
 import { FILTER_TEXTS } from "@/lib/market-jobs/filter-texts";
 import { filtersQuery, withChange, type FilterState } from "@/lib/market-jobs/filters";
-import { newsletterHref, type JobList } from "@/lib/market-jobs/job-list";
-import { staffPictureUrl } from "@/lib/market-jobs/pure";
+import { newsletterHref, ownRow, type JobList } from "@/lib/market-jobs/job-list";
 import { JobFilters } from "./JobFilters";
-import { JobShareButton } from "./JobEngagement";
-import { JobNumbers } from "./JobNumbers";
 import { MarketJobCard } from "./MarketJobCard";
+import { OwnJobCard } from "./OwnJobCard";
 import { MarketLanguageSwitch } from "./MarketLanguageSwitch";
 
 /**
@@ -44,79 +41,9 @@ function SignupBand({ t }: { t: ListTexts }) {
   );
 }
 
-/**
- * One job card of the approved mockup: the advert's own photo filling the
- * frame, the trade, the title, where and who employs, the pay, and the whole
- * card one link to the advert. A signed-in member of staff also gets "Change
- * picture (staff)" on the photo (rule 16), straight to the job's picture editor
- * in RecOS; it sits beside the card's link, never inside it.
- */
+/** One of our own jobs as a card (ORDER 711: drawn by OwnJobCard from its index row, as the browser draws it). */
 export function JobCard({ job, lang = "en", staffPicture = false }: { job: PublicJob; lang?: MarketLang; staffPicture?: boolean }) {
-  const t = LIST_TEXTS[lang];
-  // Our adverts are written in English: on a Norwegian or Romanian list their own words say so to a screen reader.
-  const own = lang === "en" ? undefined : "en";
-  const href = jobUrl(job);
-  // ORDER 688: the fallback place in the list's language.
-  const where = (job.location ?? "").trim() || (job.country ?? "").trim() || t.norway;
-  const rate = rateLine(job);
-  // HIS WORDS, 4 October 2026: the card never names the client, so it says what the reader can know.
-  const employs = job.engagement === "staffing" ? t.employedByUs : job.engagement === "recruitment" ? t.networkPartner : null;
-  const dsb = job.public_requires_dsb || job.industry === "electrical";
-  // ORDER 602: English first, with the Norwegian trade name beside it, as on the market cards.
-  const title = (job.title_en ?? "").trim() || job.title;
-  const tradeNo = (job.trade_no ?? "").trim();
-  const body = (
-    <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="jc-ph" src={jobCardImage(job)} alt="" loading="lazy" />
-      <span className="jc-b">
-        <span className="eb" lang={job.category ? own : undefined}>{job.category || t.openPosition}</span>
-        <h3 lang={own}>{title}</h3>
-        {tradeNo && tradeNo !== title ? (
-          <span className="jc-no">
-            {MARKET_TEXTS[lang].norwegianLabel} <span lang="nb">{tradeNo}</span>
-          </span>
-        ) : null}
-        <p>{[where, employs].filter(Boolean).join(" · ")}</p>
-        <span className="jc-m">
-          {MARKET_TEXTS[lang].euEea}
-          {dsb ? ` · ${t.dsbCertified}` : ""}
-        </span>
-        <JobNumbers views={job.public_views} likes={job.public_likes} shares={job.public_shares} lang={lang} />
-        {job.public_requires_norwegian === true ? (
-          <span className="mj-badges">
-            <span className="mj-badge navy">{MARKET_TEXTS[lang].norwegianRequired}</span>
-            {/* ORDER 688: the one line under the badge, as on the market cards. */}
-            <span className="mjc-hint">{MARKET_TEXTS[lang].courseHint}</span>
-          </span>
-        ) : null}
-        <span className="jc-f">
-          <span>{rate ?? t.payInAdvert}</span>
-          <Icon name="arrow" />
-        </span>
-      </span>
-    </>
-  );
-  const card = href ? (
-    <a className="jc" href={href}>
-      {body}
-    </a>
-  ) : (
-    <div className="jc">{body}</div>
-  );
-  // The Share button sits beside the card's link, never inside it (a button inside a link is two targets in one).
-  return (
-    <div className="jc-staff">
-      {card}
-      {href ? <JobShareButton id={job.id} title={title} path={href} lang={lang} /> : null}
-      {staffPicture ? (
-        <a className="mj-test jc-pic" href={staffPictureUrl(atsBaseUrl(), job.id)} title={MARKET_TEXTS[lang].staffOnly}>
-          <Icon name="edit" />
-          {MARKET_TEXTS[lang].changePicture}
-        </a>
-      ) : null}
-    </div>
-  );
+  return <OwnJobCard job={ownRow(job)} lang={lang} staffPicture={staffPicture} ats={atsBaseUrl()} />;
 }
 
 type Pill = { href: string; label: string; count: number };
@@ -127,7 +54,8 @@ type Pill = { href: string; label: string; count: number };
  * two search fields under the headline, the filter column on the left (a sheet
  * from the bottom on a phone), the count, the chosen filters as chips, the
  * sort, and the list a page at a time. Every choice is in the address, and the
- * list is rendered on the server for it. The markup travels with the list: a
+ * list is rendered on the server for it. ORDER 711: with `indexUrl` the browser
+ * then filters in place and only rewrites the address. The markup travels with the list: a
  * page listing four carpenter adverts carries those four as JobPosting.
  */
 export function JobsListing({
@@ -146,6 +74,8 @@ export function JobsListing({
   path,
   langParam = null,
   withMarket = false,
+  indexUrl,
+  facetHrefs,
 }: {
   ok: boolean;
   heading: string;
@@ -173,6 +103,10 @@ export function JobsListing({
   langParam?: string | null;
   /** Market jobs are on the list (the grid lines up their rows). */
   withMarket?: boolean;
+  /** ORDER 711: where the browser loads the whole list once to filter it in place; without it every choice is a new page. */
+  indexUrl?: string;
+  /** ORDER 711: the trade and town pages, keyed "trade:<slug>" and "town:<slug>": the option is a real link to its page for crawlers. */
+  facetHrefs?: Record<string, string>;
 }) {
   const t = LIST_TEXTS[lang];
   const ft = FILTER_TEXTS[lang];
@@ -239,6 +173,12 @@ export function JobsListing({
               page={list.page}
               pages={list.pages}
               emailHref={newsletterHref(state)}
+              facetHrefs={facetHrefs}
+              live={
+                indexUrl
+                  ? { url: indexUrl, ats: atsBaseUrl(), staffPictures, privateTest: marketPrivateTest, gridClass: withMarket ? "jgrid mjgrid" : "jgrid" }
+                  : undefined
+              }
             >
               {/* ORDER 688: with market cards in it, the grid lines up the cards of a row (site.css, .mjgrid). */}
               <div className={withMarket ? "jgrid mjgrid" : "jgrid"}>

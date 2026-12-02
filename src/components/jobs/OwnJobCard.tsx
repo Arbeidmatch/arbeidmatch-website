@@ -1,0 +1,84 @@
+import { Icon } from "@/components/site/Icon";
+import type { OwnRow } from "@/lib/market-jobs/job-index";
+import { LIST_TEXTS, MARKET_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
+import { staffPictureUrl } from "@/lib/market-jobs/pure";
+import { JobShareButton } from "./JobEngagement";
+import { JobNumbers } from "./JobNumbers";
+
+/**
+ * One job card of the approved mockup: the advert's own photo filling the
+ * frame, the trade, the title, where and who employs, the pay, and the whole
+ * card one link to the advert. A signed-in member of staff also gets "Change
+ * picture (staff)" on the photo (rule 16), straight to the job's picture editor
+ * in RecOS; it sits beside the card's link, never inside it.
+ *
+ * ORDER 711: drawn from an index row, so the server's first screen and the
+ * browser's filtered list draw the same card from the same facts.
+ */
+export function OwnJobCard({ job, lang = "en", staffPicture = false, ats = "" }: { job: OwnRow; lang?: MarketLang; staffPicture?: boolean; ats?: string }) {
+  const t = LIST_TEXTS[lang];
+  // Our adverts are written in English: on a Norwegian or Romanian list their own words say so to a screen reader.
+  const own = lang === "en" ? undefined : "en";
+  const href = job.href;
+  // ORDER 688: the fallback place in the list's language.
+  const where = (job.location ?? "").trim() || (job.country ?? "").trim() || t.norway;
+  const rate = job.rate;
+  // HIS WORDS, 4 October 2026: the card never names the client, so it says what the reader can know.
+  const employs = job.engagement === "staffing" ? t.employedByUs : job.engagement === "recruitment" ? t.networkPartner : null;
+  const dsb = job.public_requires_dsb || job.industry === "electrical";
+  // ORDER 602: English first, with the Norwegian trade name beside it, as on the market cards.
+  const title = (job.title_en ?? "").trim() || job.title;
+  const tradeNo = (job.trade_no ?? "").trim();
+  const body = (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="jc-ph" src={job.image} alt="" loading="lazy" />
+      <span className="jc-b">
+        <span className="eb" lang={job.category ? own : undefined}>{job.category || t.openPosition}</span>
+        <h3 lang={own}>{title}</h3>
+        {tradeNo && tradeNo !== title ? (
+          <span className="jc-no">
+            {MARKET_TEXTS[lang].norwegianLabel} <span lang="nb">{tradeNo}</span>
+          </span>
+        ) : null}
+        <p>{[where, employs].filter(Boolean).join(" · ")}</p>
+        <span className="jc-m">
+          {MARKET_TEXTS[lang].euEea}
+          {dsb ? ` · ${t.dsbCertified}` : ""}
+        </span>
+        <JobNumbers views={job.public_views} likes={job.public_likes} shares={job.public_shares} lang={lang} />
+        {job.public_requires_norwegian === true ? (
+          <span className="mj-badges">
+            <span className="mj-badge navy">{MARKET_TEXTS[lang].norwegianRequired}</span>
+            {/* ORDER 688: the one line under the badge, as on the market cards. */}
+            <span className="mjc-hint">{MARKET_TEXTS[lang].courseHint}</span>
+          </span>
+        ) : null}
+        <span className="jc-f">
+          <span>{rate ?? t.payInAdvert}</span>
+          <Icon name="arrow" />
+        </span>
+      </span>
+    </>
+  );
+  const card = href ? (
+    <a className="jc" href={href}>
+      {body}
+    </a>
+  ) : (
+    <div className="jc">{body}</div>
+  );
+  // The Share button sits beside the card's link, never inside it (a button inside a link is two targets in one).
+  return (
+    <div className="jc-staff">
+      {card}
+      {href ? <JobShareButton id={job.id} title={title} path={href} lang={lang} /> : null}
+      {staffPicture ? (
+        <a className="mj-test jc-pic" href={staffPictureUrl(ats, job.id)} title={MARKET_TEXTS[lang].staffOnly}>
+          <Icon name="edit" />
+          {MARKET_TEXTS[lang].changePicture}
+        </a>
+      ) : null}
+    </div>
+  );
+}

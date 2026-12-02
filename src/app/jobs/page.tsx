@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { DEFAULT_OG_IMAGE } from "@/lib/nbPageMetadata";
 import { JobsListing } from "@/components/jobs/JobsListing";
-import { facetLabel, facetPath, getBoard, jobsForFacet, listFacets } from "@/lib/jobs-facets";
+import { facetHrefsOf, facetLabel, facetPath, getBoard, jobsForFacet, listFacets } from "@/lib/jobs-facets";
 import { fetchMarketJobs, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
 import { filtersHref, parseFilters } from "@/lib/market-jobs/filters";
 import { buildJobList } from "@/lib/market-jobs/job-list";
@@ -26,6 +26,14 @@ import { LIST_TEXTS, parseMarketLang, type MarketLang } from "@/lib/market-jobs/
 
 /**
  * Rendered per request, with the upstream call cached for five minutes.
+ *
+ * ORDER 711 asked for this page to be served from a five-minute cache and it
+ * stays per request, for two reasons the framework decides: the first screen
+ * is the list for the address's filters (a shared link must open on the same
+ * list), and reading the query makes a page dynamic; and a member of staff's
+ * preview cookie decides whether market jobs are on it. What made a filter
+ * press slow is gone instead: the page loads /jobs/index.json once (cached at
+ * the CDN) and every later press is worked out in the browser.
  *
  * NOT ISR, and the reason is measured. The Vercel build cannot reach
  * ats.arbeidmatch.no: every board read during a build fails, so a statically
@@ -75,7 +83,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // ORDER 514: the market jobs, read per request with this visitor's own preview
   // cookie and never cached. Without a staff preview the ATS returns none, so a
   // visitor sees exactly our own list while the Go public switch is off.
-  const market = await fetchMarketJobs(await previewTokenFromCookies());
+  const token = await previewTokenFromCookies();
+  const market = await fetchMarketJobs(token);
   // EN | NO | RO (rule 7) only where market jobs are on the list: a staff preview
   // today, everyone after Go public. Until then a visitor's /jobs is exactly the
   // English page it was, whatever ?lang= says.
@@ -117,6 +126,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       path="/jobs"
       langParam={langParam}
       withMarket={withMarket}
+      indexUrl={token ? "/jobs/index.json?preview=1" : "/jobs/index.json"}
+      facetHrefs={facetHrefsOf(facets)}
     />
   );
 }

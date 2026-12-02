@@ -2,24 +2,17 @@
  * ORDER 689: the job list for one address, put together on the server: our own
  * jobs and the market jobs, searched, filtered, sorted and cut into a page,
  * with the options of the filter column and the facts it counts with.
+ *
+ * ORDER 711: the work itself is selectList (job-index.ts), the same function the
+ * browser runs on /jobs/index.json, so the first screen and every later press
+ * give the same list. This side turns our own jobs into the index's rows, which
+ * needs the server (the job's address and picture come from jobs-fetch).
  */
-import type { PublicJob } from "@/lib/jobs-fetch";
+import { jobCardImage, jobUrl, rateLine, type PublicJob } from "@/lib/jobs-fetch";
 import { TRADES, tradeFromTitle } from "@/lib/trades";
-import {
-  filterOptions,
-  marketFacts,
-  matches,
-  ownFacts,
-  paginate,
-  searchMatches,
-  slugify,
-  sortFacts,
-  type FilterOptions,
-  type FilterState,
-  type JobFacts,
-  type Searchable,
-} from "./filters";
-import { capitalised, facetPillLabel, tradeName, type MarketLang } from "./i18n";
+import { slugify, type FilterOptions, type FilterState, type JobFacts } from "./filters";
+import { indexItems, selectList, type OwnRow } from "./job-index";
+import type { MarketLang } from "./i18n";
 import type { MarketSiteCard } from "./types";
 
 export type ListEntry = { kind: "own"; job: PublicJob } | { kind: "market"; card: MarketSiteCard };
@@ -35,40 +28,51 @@ export type JobList = {
   pages: number;
 };
 
-type Item = Searchable & { entry: ListEntry; tradeLabel: string | null; townLabel: string | null; countyLabel: string | null };
+/** One of our own jobs as an index row: the public facts its card and filters use, nothing else. */
+export function ownRow(job: PublicJob): OwnRow {
+  return {
+    id: job.id,
+    title: job.title,
+    title_en: job.title_en ?? null,
+    trade_no: job.trade_no ?? null,
+    category: job.category,
+    location: job.location,
+    country: job.country,
+    tradeName: tradeFromTitle(job.title),
+    hourly_rate_offer: job.hourly_rate_offer,
+    accommodation_provided: job.accommodation_provided,
+    public_requires_norwegian: job.public_requires_norwegian ?? null,
+    public_requires_dsb: job.public_requires_dsb ?? null,
+    industry: job.industry ?? null,
+    engagement: job.engagement ?? null,
+    published_at: job.published_at,
+    created_at: job.created_at,
+    public_views: job.public_views,
+    public_likes: job.public_likes,
+    public_shares: job.public_shares ?? null,
+    href: jobUrl(job),
+    image: jobCardImage(job),
+    rate: rateLine(job),
+  };
+}
+
+/** A market card as the index carries it: without the advert's words, which only the server's search reads. */
+export function marketRow(card: MarketSiteCard): MarketSiteCard {
+  const { words: _words, ...rest } = card;
+  void _words;
+  return rest;
+}
 
 export function buildJobList(own: readonly PublicJob[], market: readonly MarketSiteCard[], s: FilterState, lang: MarketLang): JobList {
-  const items: Item[] = [];
-  const countyOfTown = new Map<string, string>();
-  for (const card of market) {
-    const m = marketFacts(card);
-    if (m.facts.town && m.facts.county) countyOfTown.set(m.facts.town, m.facts.county);
-    items.push({ ...m, entry: { kind: "market", card }, tradeLabel: capitalised(tradeName(card.trade, lang)), townLabel: card.place, countyLabel: card.county ?? null });
-  }
-  for (const job of own) {
-    const trade = tradeFromTitle(job.title);
-    const o = ownFacts({ ...job, tradeName: trade }, countyOfTown);
-    const countyLabel = o.facts.county ? items.find((i) => i.facts.county === o.facts.county)?.countyLabel ?? null : null;
-    items.push({ ...o, entry: { kind: "own", job }, tradeLabel: trade ? facetPillLabel(trade, lang) : null, townLabel: (job.location ?? "").trim() || null, countyLabel });
-  }
-
-  const options = filterOptions(
-    items.map((i) => ({ ...i.facts, tradeLabel: i.tradeLabel, townLabel: i.townLabel, countyLabel: i.countyLabel })),
-    s,
-  );
-  const searched = items.filter((i) => searchMatches(i.text, i.place, s.q, s.where));
-  const shownItems = sortFacts(
-    searched.filter((i) => matches(i.facts, s)),
-    s.sort,
-  );
-  const cut = paginate(shownItems, s.per, s.page);
+  const byId = new Map(own.map((j) => [j.id, j]));
+  const sel = selectList(indexItems(own.map(ownRow), market, lang), s);
   return {
-    entries: cut.items.map((i) => i.entry),
-    facts: searched.map((i) => i.facts),
-    options,
-    shown: shownItems.length,
-    page: cut.page,
-    pages: cut.pages,
+    entries: sel.entries.map((e): ListEntry => (e.kind === "own" ? { kind: "own", job: byId.get(e.job.id)! } : e)),
+    facts: sel.facts,
+    options: sel.options,
+    shown: sel.shown,
+    page: sel.page,
+    pages: sel.pages,
   };
 }
 

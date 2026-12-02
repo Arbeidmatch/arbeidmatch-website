@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { DEFAULT_OG_IMAGE } from "@/lib/nbPageMetadata";
 import { notFound, redirect } from "next/navigation";
 import { JobsListing } from "@/components/jobs/JobsListing";
-import { canonicalFacetPath, facetCopy, facetLabel, facetPath, getBoard, jobsForFacet, listFacets, resolveFacet } from "@/lib/jobs-facets";
+import { canonicalFacetPath, facetCopy, facetHrefsOf, facetLabel, facetPath, getBoard, jobsForFacet, listFacets, resolveFacet } from "@/lib/jobs-facets";
 import { fetchMarketJobs, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
 import { filtersHref, parseFilters, slugify } from "@/lib/market-jobs/filters";
 import { buildJobList } from "@/lib/market-jobs/job-list";
@@ -113,7 +113,8 @@ export default async function FacetJobsPage({
   // already chosen. A trade or town page is the whole list with that choice, so
   // any change moves on to /jobs with the choices in the address; an industry
   // page is a list of its own (only our jobs carry an industry) and filters in place.
-  const market = facet.kind === "industry" ? { jobs: [], privateTest: false, staff: false } : await fetchMarketJobs(await previewTokenFromCookies());
+  const token = facet.kind === "industry" ? null : await previewTokenFromCookies();
+  const market = facet.kind === "industry" ? { jobs: [], privateTest: false, staff: false } : await fetchMarketJobs(token);
   const withMarket = market.jobs.length > 0;
   const lang: MarketLang = withMarket ? parseMarketLang(query.lang) : "en";
   const parsed = parseFilters(query);
@@ -161,6 +162,10 @@ export default async function FacetJobsPage({
       path={path}
       langParam={lang === "en" ? null : lang}
       withMarket={withMarket}
+      // ORDER 711: a trade or town page filters in place like /jobs (it is the whole list with that choice);
+      // an industry page is a list of its own and keeps its choices as page loads.
+      indexUrl={facet.kind === "industry" ? undefined : token ? "/jobs/index.json?preview=1" : "/jobs/index.json"}
+      facetHrefs={facetHrefsOf(all)}
     />
   );
 }

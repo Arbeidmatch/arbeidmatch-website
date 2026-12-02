@@ -273,6 +273,17 @@ export function facetPath(facet: Facet): string {
   return `/jobs/${facet.slug}`;
 }
 
+/**
+ * ORDER 711: the trade and town pages by the filter value that chooses them
+ * ("trade:<slug>", "town:<slug>"), so an option in the filter column is a
+ * real link to its page for crawlers.
+ */
+export function facetHrefsOf(facets: readonly Facet[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of facets) if (f.kind === "trade" || f.kind === "town") out[f.kind + ":" + f.slug] = facetPath(f);
+  return out;
+}
+
 /** The label a facet is listed under, wherever one list points at another. */
 export function facetLabel(facet: Facet): string {
   if (facet.kind === "town") return facet.town;
