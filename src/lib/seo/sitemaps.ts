@@ -199,7 +199,10 @@ export function urlsetXml(entries: SitemapEntry[]): string {
 
 /** The <sitemapindex> naming the four files, each dated by its newest entry. */
 export function sitemapIndexXml(parts: { kind: SitemapKind; entries: SitemapEntry[] }[]): string {
+  const now = new Date().toISOString();
   const rows = parts.map(({ kind, entries }) => {
+    // The jobs file changes when a job closes too, which no posting date shows: it is dated by the request.
+    if (kind === "jobs") return `<sitemap><loc>${SITE}/sitemaps/jobs.xml</loc><lastmod>${now}</lastmod></sitemap>`;
     const newest = entries
       .map((e) => iso(e.lastModified))
       .filter((v): v is string => Boolean(v))

@@ -131,10 +131,12 @@ describe("sitemaps", () => {
     expect(new Set(urls).size).toBe(urls.length);
   });
 
-  it("the index names the four files with the newest lastmod of each", () => {
-    const xml = sitemapIndexXml(SITEMAP_KINDS.map((kind) => ({ kind, entries: kind === "jobs" ? jobEntries([job()], []) : [] })));
+  it("the index names the four files, the lists by their newest entry and the jobs file by the request", () => {
+    const xml = sitemapIndexXml(SITEMAP_KINDS.map((kind) => ({ kind, entries: kind === "pages" ? pageEntries() : kind === "jobs" ? jobEntries([job()], []) : [] })));
     for (const kind of SITEMAP_KINDS) expect(xml).toContain(`<loc>https://www.arbeidmatch.no/sitemaps/${kind}.xml</loc>`);
-    expect(xml).toContain("<lastmod>2026-10-03T18:59:09.577Z</lastmod>");
+    expect(xml).toContain("pages.xml</loc><lastmod>2026-11-23T00:00:00.000Z</lastmod>");
+    // A job that closes changes the jobs file without any posting date moving.
+    expect(xml).toMatch(new RegExp("jobs.xml</loc><lastmod>" + new Date().toISOString().slice(0, 10)));
   });
 
   it("escapes what XML cannot hold", () => {

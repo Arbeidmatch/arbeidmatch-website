@@ -80,7 +80,12 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {
     title: { absolute: fitTitle(`${title}${job.place ? `, ${job.place}` : ""} | ArbeidMatch`) },
     // ORDER 713: a description of its own, from the card's facts in the page's language.
-    description: fitDescription([[title, view.placeLine].filter(Boolean).join(", "), ...view.badges.map((b) => b.label)].join(". ") + "."),
+    description: fitDescription(
+      [[title, view.placeLine].filter(Boolean).join(", "), ...view.badges.map((b) => b.label)]
+        .map((s) => s.trim().replace(/[.\s]+$/, ""))
+        .filter(Boolean)
+        .join(". ") + ".",
+    ),
     robots: marketPageIndexable(job, staff, token) ? { index: true, follow: true } : NOINDEX,
     // The address without ?lang, so the three languages are one page to a search engine.
     alternates: marketPageIndexable(job, staff, token) ? { canonical: marketJobPath(job.id) } : undefined,

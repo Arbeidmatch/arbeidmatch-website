@@ -40,7 +40,6 @@ export default function ForCandidates() {
             height={600}
             sizes="(max-width: 760px) 100vw, 480px"
             loading="eager"
-
             fetchPriority="high"
           />
         </div>
