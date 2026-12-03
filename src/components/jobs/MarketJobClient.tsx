@@ -101,7 +101,9 @@ export function PhoneGroups({ className, defaultOpen = null, lang, children }: {
       for (const d of all) d.open = d === first;
     };
     const onToggle = (e: Event) => {
-      const d = e.target as HTMLDetailsElement;
+      const d = e.target;
+      // Only the groups themselves; a dialog or popover inside them is left alone.
+      if (!(d instanceof HTMLDetailsElement) || d.parentElement !== box || !d.classList.contains("mj-grp")) return;
       if (!d.open) {
         // Wider than a phone, a group never closes.
         if (!mq.matches) d.open = true;
@@ -110,6 +112,7 @@ export function PhoneGroups({ className, defaultOpen = null, lang, children }: {
       if (mq.matches) for (const other of groups()) if (other !== d && other.open) other.open = false;
     };
     apply();
+    box.dataset.ready = "";
     box.addEventListener("toggle", onToggle, true);
     mq.addEventListener("change", apply);
     return () => {

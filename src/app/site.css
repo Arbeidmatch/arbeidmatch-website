@@ -773,7 +773,7 @@ html:has(.ams.mjpage),body:has(.ams.mjpage){overflow-x:clip}
 .ams .mj-grp{display:block}
 .ams .mj-grp-s{display:none}
 .ams .mj-grp-b{display:flex;flex-direction:column;gap:12px}
-.ams .mj-foot{margin-top:8px;padding-top:4px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;color:var(--soft);font-size:14px}
+.ams .mj-foot{margin-top:8px;padding-top:4px;border-top:0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;color:var(--soft);font-size:14px}
 /* The four reactions: a navy bar floating at the bottom centre on a computer. */
 .ams .mj-react{position:sticky;bottom:20px;z-index:5;width:max-content;max-width:calc(100% - 24px);margin:0 auto 20px}
 .ams .mj-react-b{display:flex;gap:2px;padding:6px;border-radius:999px;background:var(--navy);color:var(--white);box-shadow:0 14px 34px rgba(13,27,42,.38)}
@@ -826,7 +826,9 @@ html:has(.ams.mjpage),body:has(.ams.mjpage){overflow-x:clip}
   .ams .mj-adbody,.ams .mj-more{gap:0}
   .ams .mj-adbody>.mj-grp[data-key="work"]{order:-1}
   .ams .mj-adbody>.mj-grp:first-child{border-top:1px solid var(--rule)}
-  .ams .mj-adbody{clip-path:inset(1px 0 0 0)}
+  .ams .mj-adbody>.mj-grp[data-key="work"],.ams .mj-adbody:not(:has(>[data-key="work"]))>.mj-grp:first-child{border-top:0}
+  /* Until the groups are set up, the phone shows them as they will settle: The work open, the rest closed. */
+  .ams .mj-adbody:not([data-ready])>.mj-grp:not([data-key="work"])>.mj-grp-b,.ams .mj-more:not([data-ready])>.mj-grp>:not(summary){display:none}
   .ams .mj-more{background:var(--card);border-radius:18px;padding:8px 20px;box-shadow:0 0 0 1px rgba(13,27,42,.06),0 2px 4px rgba(13,27,42,.04),0 14px 30px rgba(13,27,42,.07)}
   .ams .mj-more>.mj-grp>.card{background:none;box-shadow:none;padding:0 0 12px;border-radius:0}
   .ams .mj-more .mj-sim .jgrid{margin-top:4px}
