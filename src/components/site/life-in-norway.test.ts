@@ -106,8 +106,8 @@ describe("the old addresses", () => {
   });
 
   it("are out of the sitemap, and the guides are in it", async () => {
-    const sitemap = (await import("@/app/sitemap")).default;
-    const urls = (await sitemap()).map((e) => e.url.replace("https://www.arbeidmatch.no", ""));
+    const { allSitemapEntries } = await import("@/lib/seo/sitemaps");
+    const urls = (await allSitemapEntries()).map((e) => e.url.replace("https://www.arbeidmatch.no", ""));
     for (const gone of ["/blog", "/premium", "/download", "/partners"]) {
       expect(urls.filter((u) => u === gone || (u.startsWith(`${gone}/`) && gone !== "/blog")), gone).toEqual([]);
     }

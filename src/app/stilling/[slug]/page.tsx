@@ -10,12 +10,15 @@ import {
   jobCardImage,
   jobImage,
   jobReference,
+  jobUrl,
   rateLine,
   type PublicJobDetail,
 } from "@/lib/jobs-fetch";
 import { applyNextStep, contractLabel, hiringModelLabel, type HiringModel } from "@/lib/job-contract";
 import { LANGUAGE_LABELS, splitJobAdvertLanguages } from "@/lib/job-advert-languages";
 import { roleWithoutCity } from "@/lib/job-title";
+import { getBoard, jobPageLinks, listFacets } from "@/lib/jobs-facets";
+import { fitDescription, fitTitle } from "@/lib/seo/meta-length";
 import { MARKET_TEXTS } from "@/lib/market-jobs/i18n";
 import { candidateRegisterHref } from "@/lib/candidateGate";
 import { CANDIDATE_PORTAL_LOGIN_ABSOLUTE_URL } from "@/lib/candidatePortal";
@@ -107,14 +110,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
    * "Flislegger - Trondheim in Trondheim | ArbeidMatch".
    */
   const role = roleWithoutCity(job.title, where);
-  const title = ownTitle || (where ? `${role} in ${where} | ArbeidMatch` : `${role} | ArbeidMatch`);
+  // ORDER 713: whole in a search result (60 characters), the brand dropped first.
+  const title = fitTitle(ownTitle || (where ? `${role} in ${where} | ArbeidMatch` : `${role} | ArbeidMatch`));
   // The fallback said only "Flislegger - Trondheim, Trondheim" (47 characters,
   // 16 October 2026): the role, the place and the rate once, then what applies
   // to every advert on the board.
   const rate = rateLine(job);
-  const description =
+  const description = fitDescription(
     ownDescription ||
-    `${[where ? `${role} in ${where}, Norway` : `${role} in Norway`, rate].filter(Boolean).join(", ")}. Open position for EU/EEA tradespeople with a trade certificate or proven experience. Apply online.`;
+    `${[where ? `${role} in ${where}, Norway` : `${role} in Norway`, rate].filter(Boolean).join(", ")}. Open position for EU/EEA tradespeople with a trade certificate or proven experience. Apply online.`,
+  );
   const url = `${SITE}/stilling/${encodeURIComponent(slug)}`;
 
   return {
@@ -135,6 +140,11 @@ export default async function StillingPage({ params }: Props) {
   // here the same way, and a 404 is the honest answer to all three. A page that
   // renders an error where the job should be reads as us having lost it.
   if (!job) notFound();
+
+  // ORDER 713: the trade and town pages and three other open adverts, from the same board the lists read. Never fatal.
+  const links = await Promise.all([listFacets(), getBoard()])
+    .then(([facets, board]) => jobPageLinks(job, facets, board?.jobs ?? []))
+    .catch(() => ({ trade: null, town: null, related: [] }));
 
   const contract = contractLabel(job.employment_type);
   const model = hiringModel(job);
@@ -357,6 +367,36 @@ export default async function StillingPage({ params }: Props) {
                 Not the right one? <Link href="/jobs">See every open job</Link>.
               </p>
             </div>
+
+            {links.trade || links.town || links.related.length > 0 ? (
+              <nav className="card" aria-label="More jobs">
+                <h2 className="h4">More jobs</h2>
+                {links.trade || links.town ? (
+                  <ul className="chips">
+                    {links.trade ? (
+                      <li>
+                        <Link href={links.trade.href}>{links.trade.label} jobs</Link>
+                      </li>
+                    ) : null}
+                    {links.town ? (
+                      <li>
+                        <Link href={links.town.href}>Jobs in {links.town.label}</Link>
+                      </li>
+                    ) : null}
+                  </ul>
+                ) : null}
+                {links.related.length > 0 ? (
+                  <ul className="req">
+                    {links.related.map((r) => (
+                      <li key={r.id}>
+                        <Icon name="arrow" />
+                        <Link href={jobUrl(r) ?? "/jobs"}>{(r.title_en ?? "").trim() || r.title}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </nav>
+            ) : null}
           </div>
         </div>
       </section>

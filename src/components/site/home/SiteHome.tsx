@@ -32,7 +32,9 @@ export default function SiteHome() {
             width={1200}
             height={900}
             sizes="(max-width: 760px) 100vw, 560px"
-            priority
+            // ORDER 713: the largest paint on a phone; `priority` no longer asks for it first in Next 16.
+            loading="eager"
+            fetchPriority="high"
           />
         </div>
         <div className="w doors">

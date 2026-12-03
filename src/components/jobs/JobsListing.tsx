@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { JobPostingJsonLd } from "@/components/seo/JobPostingJsonLd";
 import { atsBaseUrl, type PublicJob } from "@/lib/jobs-fetch";
 import { signupPlacement } from "@/lib/jobs-signup-placement";
 import { LIST_TEXTS, MARKET_LANG_TAG, MARKET_TEXTS, facetPillLabel, type ListTexts, type MarketLang } from "@/lib/market-jobs/i18n";
@@ -54,8 +53,9 @@ type Pill = { href: string; label: string; count: number };
  * from the bottom on a phone), the count, the chosen filters as chips, the
  * sort, and the list a page at a time. Every choice is in the address, and the
  * list is rendered on the server for it. ORDER 711: with `indexUrl` the browser
- * then filters in place and only rewrites the address. The markup travels with the list: a
- * page listing four carpenter adverts carries those four as JobPosting.
+ * then filters in place and only rewrites the address. ORDER 713: no JobPosting
+ * here; Google reads it only on the advert's own page, and a list carrying it is
+ * against its rules for job markup.
  */
 export function JobsListing({
   ok,
@@ -113,14 +113,11 @@ export function JobsListing({
   const t = LIST_TEXTS[lang];
   const ft = FILTER_TEXTS[lang];
   const entries = list.entries;
-  const ownOnPage = entries.flatMap((e) => (e.kind === "own" ? [e.job] : []));
   const placement = signup ? signupPlacement(list.shown) : null;
   // The search forms keep every other choice; a new search starts on the first page.
   const keep = [...filtersQuery(withChange(state, { q: "", where: "" }), { lang: langParam }).entries()];
   return (
     <main className="ams page" lang={MARKET_LANG_TAG[lang]}>
-      <JobPostingJsonLd jobs={ownOnPage} />
-
       <section className="dark band">
         <div className="w">
           {langSwitchPath ? (

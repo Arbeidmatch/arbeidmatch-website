@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { fitDescription, fitTitle } from "@/lib/seo/meta-length";
 
 import { GuidePage } from "@/components/site/candidates/LifeInNorway";
 import { DEFAULT_OG_IMAGE } from "@/lib/nbPageMetadata";
@@ -21,8 +22,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const path = `/for-candidates/life-in-norway/${slug}`;
   const url = `https://www.arbeidmatch.no${path}`;
   return {
-    title: { absolute: `${article.title} | ArbeidMatch` },
-    description: article.excerpt,
+    // ORDER 713: whole in a search result (60 and 160 characters).
+    title: { absolute: fitTitle(`${article.title} | ArbeidMatch`) },
+    description: fitDescription(article.excerpt),
     alternates: { canonical: path, languages: { en: url, "x-default": url } },
     openGraph: { title: article.title, description: article.excerpt, url: path, locale: "en_US", siteName: "ArbeidMatch", type: "article", images: [DEFAULT_OG_IMAGE] },
   };

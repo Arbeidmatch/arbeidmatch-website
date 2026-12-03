@@ -7,7 +7,8 @@ import ElectriciansNorwayPage from "@/components/candidates/ElectriciansNorwayPa
 const SITE = "https://www.arbeidmatch.no";
 
 export const metadata: Metadata = {
-  title: { absolute: "Work as an Electrician in Norway | EU/EEA Guide | ArbeidMatch" },
+  // ORDER 713: 60 characters at most in a search result.
+  title: { absolute: "Work as an Electrician in Norway | EU/EEA Guide" },
   description:
     "Electrician jobs in Norway for EU/EEA tradespeople: what the work involves, what to have ready before you apply, pay expectations, and open roles.",
   // Only its own English address as hreflang: this page exists only in English. The previous map pointed

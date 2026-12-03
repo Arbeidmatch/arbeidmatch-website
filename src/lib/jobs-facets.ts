@@ -291,3 +291,30 @@ export function facetLabel(facet: Facet): string {
   if (facet.kind === "industry") return facet.label;
   return `${facet.trade}, ${facet.town}`;
 }
+
+/**
+ * ORDER 713: what an advert page links to - its trade page, its town page and
+ * up to three other open adverts (same trade first, then same town, then the
+ * newest) - so every posting leads on and every list page is reachable from
+ * the posting a search brought somebody to. Only pages that exist: a trade or
+ * town facet that is not in `facets` is not linked.
+ */
+export function jobPageLinks(
+  job: PublicJob,
+  facets: readonly Facet[],
+  jobs: readonly PublicJob[],
+): { trade: { href: string; label: string } | null; town: { href: string; label: string } | null; related: PublicJob[] } {
+  const trade = tradeOf(job);
+  const town = townOf(job);
+  const tradeFacet = trade ? facets.find((f) => f.kind === "trade" && f.slug === slugify(trade)) : undefined;
+  const townFacet = town ? facets.find((f) => f.kind === "town" && f.slug === slugify(town)) : undefined;
+  const others = jobs.filter((j) => j.id !== job.id && Boolean(j.public_slug) && j.public_slug !== job.public_slug);
+  const rank = (j: PublicJob) => (trade && tradeOf(j) === trade ? 0 : town && townOf(j) === town ? 1 : 2);
+  const time = (j: PublicJob) => Date.parse(j.published_at ?? j.created_at ?? "") || 0;
+  const related = [...others].sort((a, b) => rank(a) - rank(b) || time(b) - time(a)).slice(0, 3);
+  return {
+    trade: tradeFacet ? { href: facetPath(tradeFacet), label: facetLabel(tradeFacet) } : null,
+    town: townFacet ? { href: facetPath(townFacet), label: facetLabel(townFacet) } : null,
+    related,
+  };
+}

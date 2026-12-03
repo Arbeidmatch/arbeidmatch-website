@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { fitDescription, fitTitle } from "@/lib/seo/meta-length";
 
 import { AdvertText } from "@/components/jobs/AdvertText";
 import { MarketJobCard } from "@/components/jobs/MarketJobCard";
@@ -74,9 +75,12 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { job, staff, token } = found;
   // ORDER 652: a closed job names nothing of the advert, not even its place.
   if (job.state === "closed") return { title: { absolute: `${MARKET_TEXTS[lang].closed} | ArbeidMatch` }, robots: NOINDEX };
-  const title = marketCardView(job, false, lang).title;
+  const view = marketCardView(job, false, lang);
+  const title = view.title;
   return {
-    title: { absolute: `${title}${job.place ? `, ${job.place}` : ""} | ArbeidMatch` },
+    title: { absolute: fitTitle(`${title}${job.place ? `, ${job.place}` : ""} | ArbeidMatch`) },
+    // ORDER 713: a description of its own, from the card's facts in the page's language.
+    description: fitDescription([[title, view.placeLine].filter(Boolean).join(", "), ...view.badges.map((b) => b.label)].join(". ") + "."),
     robots: marketPageIndexable(job, staff, token) ? { index: true, follow: true } : NOINDEX,
     // The address without ?lang, so the three languages are one page to a search engine.
     alternates: marketPageIndexable(job, staff, token) ? { canonical: marketJobPath(job.id) } : undefined,

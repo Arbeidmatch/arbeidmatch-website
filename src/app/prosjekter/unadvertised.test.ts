@@ -23,8 +23,8 @@ describe("the project page is reached by link only", () => {
   });
 
   it("is not in the sitemap", async () => {
-    const { default: sitemap } = await import("../sitemap");
-    const urls = (await sitemap()).map((e) => e.url);
+    const { allSitemapEntries } = await import("@/lib/seo/sitemaps");
+    const urls = (await allSitemapEntries()).map((e) => e.url);
     expect(urls.length).toBeGreaterThan(0);
     expect(urls.some((u) => /\/prosjekter(\/|$)/.test(u))).toBe(false);
   });

@@ -67,7 +67,9 @@ export default function ForBedrifter() {
             width={712}
             height={534}
             sizes="(max-width: 760px) 100vw, 480px"
-            priority
+            loading="eager"
+
+            fetchPriority="high"
           />
         </div>
       </section>

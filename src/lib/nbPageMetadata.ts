@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fitDescription, fitTitle } from "@/lib/seo/meta-length";
 
 import { langForPath } from "@/lib/pageLang";
 
@@ -23,8 +24,11 @@ function canonicalPath(path: string): string {
  * Page SEO bundle: canonical, Open Graph, Twitter.
  * Use `title.absolute` so layout title template does not append "| ArbeidMatch" twice.
  */
-export function nbPageMetadata(path: string, titleAbsolute: string, description: string): Metadata {
+export function nbPageMetadata(path: string, titleAsWritten: string, descriptionAsWritten: string): Metadata {
   const canonical = canonicalPath(path);
+  // ORDER 713: whole in a search result - title at most 60 characters, description at most 160.
+  const titleAbsolute = fitTitle(titleAsWritten);
+  const description = fitDescription(descriptionAsWritten);
   return {
     title: { absolute: titleAbsolute },
     description,

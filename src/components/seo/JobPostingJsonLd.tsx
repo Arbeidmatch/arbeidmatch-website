@@ -1,4 +1,5 @@
-import { jobCardImage, jobUrl, rateLine, type PublicJob } from "@/lib/jobs-fetch";
+import { jobCardImage, jobUrl, type PublicJob } from "@/lib/jobs-fetch";
+import { contractLabel } from "@/lib/job-contract";
 import { orgDigits, text, type SiteNumbers } from "@/lib/numbers";
 
 /**
@@ -39,79 +40,101 @@ const SITE = "https://www.arbeidmatch.no";
  * Fields the row does not carry are left out, not filled in.
  */
 export function JobPostingJsonLd({ jobs }: { jobs: PublicJob[] }) {
-  const items = jobs
-    .map((job) => {
-      const href = jobUrl(job);
-      if (!href) return null;
-
-      const posted = job.published_at ?? job.created_at;
-      const rate = rateLine(job);
-
-      const posting: Record<string, unknown> = {
-        "@context": "https://schema.org",
-        "@type": "JobPosting",
-        "@id": `${SITE}/#job-${job.public_slug}`,
-        title: job.title,
-        // Absolute, always. `jobUrl` became a path on this site on 3 September
-        // 2026, when the advert page moved off the ATS, and a relative url in
-        // structured data is a url an aggregator cannot follow.
-        url: href.startsWith("http") ? href : `${SITE}${href}`,
-        identifier: {
-          "@type": "PropertyValue",
-          name: "ArbeidMatch",
-          value: job.reference ?? job.public_slug,
-        },
-        description: buildDescription(job),
-        image: jobCardImage(job),
-        hiringOrganization: {
-          "@type": "Organization",
-          name: job.employer_label ?? "ArbeidMatch Norge AS",
-          sameAs: SITE,
-        },
-        jobLocation: {
-          "@type": "Place",
-          address: {
-            "@type": "PostalAddress",
-            addressLocality: (job.location ?? "").trim() || "Norway",
-            addressCountry: "NO",
-          },
-        },
-        // The one requirement every posting on this board carries, and the one
-        // an assistant is being asked about: EU or EEA citizenship, no visa
-        // sponsorship. Stated rather than implied.
-        eligibilityToWorkRequirement: "Open to EU and EEA citizens with a passport or national ID card.",
-        qualifications: "Trade certificate, or documented equivalent experience. Never beginners.",
-        industry: industryLabel(job),
-        employmentUnit: { "@type": "Organization", name: "ArbeidMatch Norge AS" },
-      };
-
-      if (posted) posting.datePosted = new Date(posted).toISOString().slice(0, 10);
-      if (rate) {
-        // Only when the posting states one. An invented figure here is a false
-        // statement a jobs aggregator will repeat as ours.
-        posting.baseSalary = {
-          "@type": "MonetaryAmount",
-          currency: "NOK",
-          value: { "@type": "QuantitativeValue", unitText: "HOUR", value: job.hourly_rate_offer ?? undefined },
-        };
-      }
-      const benefit = job.accommodation?.label?.trim();
-      if (benefit) posting.jobBenefits = benefit;
-      else if (job.accommodation_provided) posting.jobBenefits = "Accommodation";
-
-      return posting;
-    })
-    .filter(Boolean);
+  const items = jobs.map(jobPosting).filter(Boolean);
 
   if (items.length === 0) return null;
 
   return (
     <script
       type="application/ld+json"
-      // The payload is built from our own rows above, not from user input.
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(items) }}
+      // Built from our own rows; "<" escaped so no field can close the script tag.
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(items).replace(/</g, "\\u003c") }}
     />
   );
+}
+
+/**
+ * Google's names for the kind of employment, from the advert's own contract
+ * field (ORDER 713). Absent when the advert states none or a kind Google has
+ * no word for: an employmentType is a statement, never a guess. "Permanent"
+ * says nothing about full or part time, so it is left out too.
+ */
+export function employmentTypeOf(value: unknown): string | null {
+  switch (contractLabel(value)) {
+    case "Temporary":
+    case "Vikariat":
+    case "Seasonal":
+      return "TEMPORARY";
+    default:
+      return null;
+  }
+}
+
+/** One posting as JobPosting, or null when it has no page of its own. */
+export function jobPosting(job: PublicJob): Record<string, unknown> | null {
+  const href = jobUrl(job);
+  if (!href) return null;
+
+  const posted = job.published_at ?? job.created_at;
+
+  const posting: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "JobPosting",
+    "@id": `${SITE}/#job-${job.public_slug}`,
+    title: job.title,
+    // Absolute, always. `jobUrl` became a path on this site on 3 September
+    // 2026, when the advert page moved off the ATS, and a relative url in
+    // structured data is a url an aggregator cannot follow.
+    url: href.startsWith("http") ? href : `${SITE}${href}`,
+    identifier: {
+      "@type": "PropertyValue",
+      name: "ArbeidMatch",
+      value: job.reference ?? job.public_slug,
+    },
+    // The advert's own text when the page has it (the advert page); the summary of its fields otherwise.
+    description: ((job as { description_html?: string | null }).description_html ?? "").trim() || buildDescription(job),
+    image: jobCardImage(job),
+    hiringOrganization: {
+      "@type": "Organization",
+      name: job.employer_label ?? "ArbeidMatch Norge AS",
+      sameAs: SITE,
+    },
+    jobLocation: {
+      "@type": "Place",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: (job.location ?? "").trim() || "Norway",
+        addressCountry: "NO",
+      },
+    },
+    // The one requirement every posting on this board carries, and the one
+    // an assistant is being asked about: EU or EEA citizenship, no visa
+    // sponsorship. Stated rather than implied.
+    eligibilityToWorkRequirement: "Open to EU and EEA citizens with a passport or national ID card.",
+    qualifications: "Trade certificate, or documented equivalent experience. Never beginners.",
+    industry: industryLabel(job),
+    employmentUnit: { "@type": "Organization", name: "ArbeidMatch Norge AS" },
+  };
+
+  if (posted) posting.datePosted = new Date(posted).toISOString().slice(0, 10);
+  if (typeof job.hourly_rate_offer === "number" && job.hourly_rate_offer > 0) {
+    // Only when the posting states one. An invented figure here is a false
+    // statement a jobs aggregator will repeat as ours.
+    posting.baseSalary = {
+      "@type": "MonetaryAmount",
+      currency: "NOK",
+      value: { "@type": "QuantitativeValue", unitText: "HOUR", value: job.hourly_rate_offer },
+    };
+  }
+  const employmentType = employmentTypeOf((job as { employment_type?: unknown }).employment_type);
+  if (employmentType) posting.employmentType = employmentType;
+  // Applying needs a profile first (sign in or create one), so not on this page alone.
+  posting.directApply = false;
+  const benefit = job.accommodation?.label?.trim();
+  if (benefit) posting.jobBenefits = benefit;
+  else if (job.accommodation_provided) posting.jobBenefits = "Accommodation";
+
+  return posting;
 }
 
 /**

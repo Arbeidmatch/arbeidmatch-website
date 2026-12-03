@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import SeoLanding from "@/components/site/seo/SeoLanding";
 
 const CANONICAL = "https://www.arbeidmatch.no/bemanningsbyrå-trondheim";
-const TITLE = "Bemanningsbyrå i Trondheim - arbeidskraft fra EU/EØS | ArbeidMatch";
+// ORDER 713: 60 characters at most, so the brand is left to the address.
+const TITLE = "Bemanningsbyrå i Trondheim - arbeidskraft fra EU/EØS";
 const DESCRIPTION =
   "Bemanning i Trondheim til bygg og anlegg, industri og logistikk. Rekruttering fra EU/EØS med dokumentert kandidatkvalitet.";
 

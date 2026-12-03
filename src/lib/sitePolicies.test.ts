@@ -67,7 +67,7 @@ describe("the public policies written on the site (ORDER 424)", () => {
   });
 
   it("the sitemap lists the hub and the policies", () => {
-    const sitemap = source("src/app/sitemap.ts");
+    const sitemap = source("src/lib/seo/sitemaps.ts");
     expect(sitemap).toContain("/legal");
     expect(sitemap).toContain("SITE_POLICIES");
   });
