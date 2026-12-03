@@ -545,7 +545,7 @@ export function JobFilters({
             {sortSelect("jf-sortover")}
           </label>
           {/* ORDER 693: on a tablet the switch stands right of the Filters button. */}
-          <ListViewSwitch view={listView} onChange={setListView} lang={lang} className="jv-vs-tab" />
+          {nowShown > 0 ? <ListViewSwitch view={listView} onChange={setListView} lang={lang} className="jv-vs-tab" /> : null}
         </div>
 
         <div className="jf-bar">

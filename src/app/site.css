@@ -865,6 +865,10 @@
 .ams .jv-list>*+*,.ams .jv-compact>*+*{border-top:1px solid var(--rule)}
 .ams .jv-staff{position:relative}
 .ams .jv-staff>a.jv-pic{left:12px;top:12px}
+/* Compact has no slot to hold it: the staff link stands beside the row, never over the title. */
+.ams .jv-compact .jv-staff{display:flex;align-items:center}
+.ams .jv-compact .jv-staff>a.jv-q{flex:1 1 auto;min-width:0}
+.ams .jv-compact .jv-staff>a.jv-pic{position:static;flex:none;margin:0 12px 0 0}
 .ams a.jv-a{color:inherit;text-decoration:none;cursor:pointer;transition:background .12s,box-shadow .12s}
 .ams .jv-list a.jv-a:hover,.ams .jv-compact a.jv-a:hover{background:#F7F8F9}
 .ams .jv-list a.jv-a:focus-visible,.ams .jv-compact a.jv-a:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}

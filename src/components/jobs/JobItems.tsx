@@ -51,7 +51,7 @@ function Slot({ item }: { item: JobItem }) {
 function Title({ item, lang }: { item: JobItem; lang: MarketLang }) {
   return (
     <span className="jv-tl">
-      <b className="jv-t">{item.trade}</b>
+      <b className="jv-t" lang={item.tradeLang}>{item.trade}</b>
       {item.ownTitle ? <span className="jv-adv">{item.ownTitle}</span> : null}
       {item.privateTest ? <span className="mj-test jv-test">{MARKET_TEXTS[lang].privateTest}</span> : null}
     </span>
@@ -100,7 +100,7 @@ function Card({ item, lang }: { item: JobItem; lang: MarketLang }) {
         <span className="jv-pc" style={{ backgroundImage: `url("${item.photo.url.replace(/"/g, "%22")}")`, backgroundPosition: photoPosition(item.photo) }}>
           {item.privateTest ? <span className="mj-test jv-test">{MARKET_TEXTS[lang].privateTest}</span> : null}
           <span className="jv-pct">
-            <b className="jv-t">{item.trade}</b>
+            <b className="jv-t" lang={item.tradeLang}>{item.trade}</b>
             {item.place ? <span>{item.place}</span> : null}
           </span>
           <ItemCounts item={item} lang={lang} />
@@ -148,7 +148,7 @@ function Card({ item, lang }: { item: JobItem; lang: MarketLang }) {
 function CompactRow({ item, lang }: { item: JobItem; lang: MarketLang }) {
   return (
     <Wrap item={item} className="jv-q">
-      <b className="jv-t">{item.trade}</b>
+      <b className="jv-t" lang={item.tradeLang}>{item.trade}</b>
       <span className="jv-q2">{item.place ?? ""}</span>
       <span className="jv-q3">{item.language ?? ""}</span>
       <span className="jv-q4">{item.applyShort ?? ""}</span>

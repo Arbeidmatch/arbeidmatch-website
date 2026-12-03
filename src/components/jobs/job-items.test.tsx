@@ -121,6 +121,14 @@ describe("ORDER 693: the item carries few things", () => {
     expect(marketItem(NO_LANGUAGE, "ro")).toMatchObject({ applyShort: "Până la 17 dec. 2026" });
   });
 
+  it("a deadline RecOS marks as soon as possible reads so, whatever its free text", () => {
+    expect(marketItem(card({ applyBy: "Løpende", applyByDate: null, applyAsap: true }), "en")).toMatchObject({ applyBy: "Apply as soon as possible", applyShort: "As soon as possible" });
+  });
+
+  it("our own job's English title is marked English on a Norwegian page", () => {
+    expect(renderToStaticMarkup(<JobItems entries={[{ kind: "own", job: own }]} view="compact" lang="no" />)).toContain('<b class="jv-t" lang="en">Electrician</b>');
+  });
+
   it("the employer's own title stands beside the trade only when it says something else", () => {
     expect(marketItem(card({ advertTitle: "Industrial mechanic", trade: { key: "mechanic", en: "mechanic", no: "mekaniker" } }), "en").ownTitle).toBe("Industrial mechanic");
     expect(marketItem(card({ advertTitle: "Tømrer" }), "en").ownTitle).toBeNull();
@@ -227,6 +235,15 @@ describe("ORDER 693: the three views", () => {
     expect(out).toContain("Compact</button>");
   });
 
+  it("an empty list shows no switch, only the empty note", () => {
+    const state = parseFilters({ trade: "welder" });
+    const out = renderToStaticMarkup(
+      <JobsListing ok heading="Jobs" lede="" list={buildJobList([], [card()], state, "en")} state={state} path="/jobs" lang="en" withMarket />,
+    );
+    expect(out).not.toContain("jv-vs");
+    expect(out).toContain("jf-empty");
+  });
+
   it("the switch's words in Norwegian and Romanian", () => {
     const state = parseFilters({});
     for (const [lang, words] of [["no", ["Liste", "Kort", "Kompakt", "Hos lokale arbeidsgivere i Norge"]], ["ro", ["Listă", "Carduri", "Compact", "La angajatori locali din Norvegia"]]] as const) {
@@ -274,6 +291,7 @@ describe("ORDER 693: photo-ready", () => {
   it("a photo field that is not a photo is none; the focus point stays inside the picture", () => {
     expect(photoOf(null)).toBeNull();
     expect(photoOf({ url: "javascript:alert(1)", focusX: 1, focusY: 1 })).toBeNull();
+    expect(photoOf({ url: "//evil.example/x.jpg", focusX: 1, focusY: 1 })).toBeNull();
     expect(photoOf({ url: "https://x.example/a.jpg", focusX: 140, focusY: -5 })).toEqual({ url: "https://x.example/a.jpg", focusX: 100, focusY: 0 });
   });
 });

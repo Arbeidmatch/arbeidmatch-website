@@ -27,6 +27,8 @@ export type JobItem = {
   href: string | null;
   /** The trade, the item's title. */
   trade: string;
+  /** The title's own language when it is not the page's (our adverts are written in English). */
+  tradeLang?: string;
   /** The employer's own title, beside the trade, only when it says something else. */
   ownTitle: string | null;
   place: string | null;
@@ -74,7 +76,7 @@ export function photoOf(p: unknown): JobPhoto | null {
   if (!p || typeof p !== "object") return null;
   const o = p as Record<string, unknown>;
   const url = typeof o.url === "string" ? o.url.trim() : "";
-  if (!url || !(url.startsWith("/") || url.startsWith("https://"))) return null;
+  if (!url || !((url.startsWith("/") && !url.startsWith("//")) || url.startsWith("https://"))) return null;
   return { url, focusX: clampPct(o.focusX, 50), focusY: clampPct(o.focusY, 50) };
 }
 
@@ -83,8 +85,9 @@ export function photoPosition(p: JobPhoto): string {
   return `${p.focusX}% ${p.focusY}%`;
 }
 
-function applyLines(card: Pick<MarketSiteCard, "applyBy" | "applyByDate">, lang: MarketLang): { long: string | null; short: string | null } {
+function applyLines(card: Pick<MarketSiteCard, "applyBy" | "applyByDate" | "applyAsap">, lang: MarketLang): { long: string | null; short: string | null } {
   const t = VIEW_TEXTS[lang];
+  if (card.applyAsap === true) return { long: t.applyAsap, short: t.asapShort };
   const v = applyByValue(card, lang);
   if (!v) return { long: null, short: null };
   if (v.rolling) return { long: t.applyAsap, short: t.asapShort };
@@ -131,6 +134,7 @@ export function ownItem(job: OwnRow, lang: MarketLang): JobItem {
     key: job.id,
     href: job.href,
     trade,
+    tradeLang: lang === "en" ? undefined : "en",
     ownTitle: null,
     place,
     language: job.public_requires_norwegian === true ? t.norwegianRequired : null,

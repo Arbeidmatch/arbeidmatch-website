@@ -6,7 +6,7 @@ import { signupPlacement } from "@/lib/jobs-signup-placement";
 import { LIST_TEXTS, MARKET_LANG_TAG, MARKET_TEXTS, facetPillLabel, type ListTexts, type MarketLang } from "@/lib/market-jobs/i18n";
 import { FILTER_TEXTS } from "@/lib/market-jobs/filter-texts";
 import { filtersQuery, withChange, type FilterState } from "@/lib/market-jobs/filters";
-import { newsletterHref, ownRow, type JobList } from "@/lib/market-jobs/job-list";
+import { marketRow, newsletterHref, ownRow, type JobList } from "@/lib/market-jobs/job-list";
 import { JobFilters } from "./JobFilters";
 import { OwnJobCard } from "./OwnJobCard";
 import { MarketLanguageSwitch } from "./MarketLanguageSwitch";
@@ -179,7 +179,7 @@ export function JobsListing({
               live={indexUrl ? { url: indexUrl } : undefined}
               items={{
                 // ORDER 693: our own jobs as index rows, so the server and the browser draw the same items.
-                entries: entries.map((e) => (e.kind === "own" ? { kind: "own" as const, job: ownRow(e.job) } : e)),
+                entries: entries.map((e) => (e.kind === "own" ? { kind: "own" as const, job: ownRow(e.job) } : { kind: "market" as const, card: marketRow(e.card) })),
                 ats: atsBaseUrl(),
                 staffPictures,
                 privateTest: marketPrivateTest,
