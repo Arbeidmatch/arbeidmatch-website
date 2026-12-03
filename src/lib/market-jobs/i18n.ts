@@ -236,11 +236,11 @@ export function fitQuestionText(text: string, lang: MarketLang): string {
 /**
  * ORDER 688: a Check if I fit question in the page's language. RecOS asks in the
  * advert's own words; when it also sends the English and Romanian question,
- * those are shown on an English or Romanian page. A job that asks for
- * Norwegian keeps the employer's Norwegian, as its advert does.
+ * those are shown on an English or Romanian page. ORDER 696: a job that asks
+ * for Norwegian too, as its advert does.
  */
-export function fitQuestionShown(q: { text: string; textEn?: string | null; textRo?: string | null }, lang: MarketLang, norwegianRequired = false): string {
-  if (q.text === NORWEGIAN_QUESTION || norwegianRequired || lang === "no") return fitQuestionText(q.text, lang);
+export function fitQuestionShown(q: { text: string; textEn?: string | null; textRo?: string | null }, lang: MarketLang): string {
+  if (q.text === NORWEGIAN_QUESTION || lang === "no") return fitQuestionText(q.text, lang);
   const en = q.textEn?.trim() || null;
   const ro = q.textRo?.trim() || null;
   return (lang === "ro" ? (ro ?? en) : en) ?? q.text;

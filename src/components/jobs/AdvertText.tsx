@@ -26,7 +26,7 @@ export function AdvertText({
   job,
   lang,
 }: {
-  job: Pick<MarketSiteDetail, "id" | "requirements" | "tasks" | "gives" | "prose" | "english" | "romanian" | "checkSourceUrl" | "norwegianRequired" | "advertLanguage">;
+  job: Pick<MarketSiteDetail, "id" | "requirements" | "tasks" | "gives" | "prose" | "english" | "romanian" | "checkSourceUrl" | "advertLanguage">;
   lang: MarketLang;
 }) {
   const t = MARKET_TEXTS[lang];

@@ -29,10 +29,11 @@ describe("the advert's words follow the page's one language (ORDER 659)", () => 
     expect(advertFor({ ...original }, "ro").wordsLang).toBe("no");
   });
 
-  it("ORDER 688: a job that asks for Norwegian shows its Norwegian with English and Romanian chosen", () => {
-    for (const lang of ["en", "ro", "no"] as const) {
-      expect(advertFor({ ...job, norwegianRequired: true }, lang)).toMatchObject({ words: original, wordsLang: "no" });
-    }
+  it("ORDER 696: a job that asks for Norwegian shows the stored English, the stored Romanian and its own Norwegian", () => {
+    const nr = { ...job, norwegianRequired: true };
+    expect(advertFor(nr, "en")).toMatchObject({ words: english, wordsLang: "en", note: "translation" });
+    expect(advertFor(nr, "ro")).toMatchObject({ words: romanian, wordsLang: "ro", note: "translation" });
+    expect(advertFor(nr, "no")).toMatchObject({ words: original, wordsLang: "no" });
   });
 });
 
@@ -83,7 +84,13 @@ describe("the advert block", () => {
     }
   });
 
-  it("ORDER 688: a job that asks for Norwegian prints its Norwegian text with English and Romanian chosen, our headings in the page's language", () => {
+  it("ORDER 696: a job that asks for Norwegian prints its stored English under English headings, and its own words only until a version is stored", () => {
+    const stored = render({ ...job, norwegianRequired: true }, "en");
+    expect(stored).toContain("The employer offers free housing");
+    expect(stored).toContain("What the employer offers");
+    expect(stored).not.toContain("Vi tilbyr");
+    expect(render({ ...job, norwegianRequired: true }, "ro")).toContain("Angajatorul oferă locuință gratuită");
+    expect(render({ ...job, norwegianRequired: true }, "no")).toContain("Vi tilbyr fri bolig");
     const en = render({ ...job, norwegianRequired: true, english: null, romanian: null }, "en");
     expect(en).toContain("Vi tilbyr fri bolig");
     expect(en).toContain("What the employer offers");

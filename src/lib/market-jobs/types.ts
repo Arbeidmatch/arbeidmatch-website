@@ -30,7 +30,7 @@ export type MarketSiteCard = {
   payFloor?: StartingPay | null;
   /** The employer's benefits as the advert states them (Norwegian). */
   perks: string[];
-  /** ORDER 688: the same benefits in English; null or absent shows `perks`. Null on a job that asks for Norwegian. */
+  /** ORDER 688: the same benefits in English; null or absent shows `perks` (ORDER 696: also on a job that asks for Norwegian, until its English is stored). */
   perksEn?: string[] | null;
   /** ORDER 688: the same benefits in Romanian; null or absent falls back to English, then to `perks`. */
   perksRo?: string[] | null;

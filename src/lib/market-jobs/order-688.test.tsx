@@ -166,13 +166,14 @@ describe("each language reads only its own words (steps 5 and 20)", () => {
     expect(facetPillLabel("Carpenter", "en")).toBe("Carpenter");
   });
 
-  it("Check if I fit asks in the page's language when RecOS sends it, the employer's Norwegian on a job that asks for Norwegian", () => {
+  it("Check if I fit asks in the page's language when RecOS sends it, also on a job that asks for Norwegian (ORDER 696)", () => {
     const q = { text: "Fagbrev som tømrer", textEn: "Trade certificate as a carpenter", textRo: "Certificat de dulgher" };
     expect(fitQuestionShown(q, "en")).toBe("Trade certificate as a carpenter");
     expect(fitQuestionShown(q, "ro")).toBe("Certificat de dulgher");
     expect(fitQuestionShown({ ...q, textRo: null }, "ro")).toBe("Trade certificate as a carpenter");
     expect(fitQuestionShown(q, "no")).toBe("Fagbrev som tømrer");
-    expect(fitQuestionShown(q, "en", true)).toBe("Fagbrev som tømrer");
+    // ORDER 696: a job that asks for Norwegian asks in the page's language too.
+    expect(fitQuestionShown(q, "en")).toBe("Trade certificate as a carpenter");
   });
 });
 
@@ -186,7 +187,10 @@ describe("the job list card (steps 11 and 12)", () => {
     expect(marketCardView(card({ perks: ["A", "B"], perksEn: null, perksRo: null, perksTotal: undefined })).morePerks).toBeNull();
   });
 
-  it("a job that asks for Norwegian keeps the employer's Norwegian benefits", () => {
+  it("ORDER 696: a job that asks for Norwegian shows its benefits in the page's language once they are stored", () => {
+    expect(cardPerks(card({ norwegianRequired: true, perksEn: ["Free housing"], perksRo: ["Locuință gratuită"] }), "en")).toEqual({ list: ["Free housing"], lang: "en" });
+    expect(cardPerks(card({ norwegianRequired: true, perksEn: ["Free housing"], perksRo: ["Locuință gratuită"] }), "ro")).toEqual({ list: ["Locuință gratuită"], lang: "ro" });
+    expect(cardPerks(card({ norwegianRequired: true, perksEn: ["Free housing"] }), "no").lang).toBe("no");
     expect(cardPerks(card({ norwegianRequired: true, perksEn: null, perksRo: null }), "en")).toEqual({ list: ["Fri bolig", "Firmabil", "Gode pensjonsordninger"], lang: "no" });
   });
 

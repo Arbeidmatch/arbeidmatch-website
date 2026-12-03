@@ -155,7 +155,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
   const { job } = found;
   const v = marketCardView(job, false, lang);
   // ORDER 688: Check if I fit asks in the page's language when RecOS sends it; a job that asks for Norwegian keeps its Norwegian.
-  const fit = job.fit?.map((q) => ({ ...q, text: fitQuestionShown(q, lang, job.norwegianRequired === true) }));
+  const fit = job.fit?.map((q) => ({ ...q, text: fitQuestionShown(q, lang) }));
   // ORDER 619: the employer's application page, else the advert; an ATS from before it sends only the advert.
   const applyUrl = job.applyUrl !== undefined ? job.applyUrl : job.checkSourceUrl;
   const pay = v.payStated ? (v.pay ?? t.payAgreed) : t.payAgreed;

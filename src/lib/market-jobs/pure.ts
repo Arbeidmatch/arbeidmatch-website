@@ -169,13 +169,13 @@ function cleanList(list: string[] | null | undefined): string[] | null {
 }
 
 /**
- * ORDER 688: a card's benefits in the page's language. A job that asks for
- * Norwegian keeps the employer's Norwegian; Romanian falls back to English, as
- * the advert does; anything missing shows the advert's own list.
+ * ORDER 688: a card's benefits in the page's language. Romanian falls back to
+ * English, as the advert does; anything missing shows the advert's own list.
+ * ORDER 696: a job that asks for Norwegian follows the page's language too.
  */
-export function cardPerks(card: Pick<MarketSiteCard, "perks" | "perksEn" | "perksRo" | "norwegianRequired">, lang: MarketLang): { list: string[]; lang: MarketLang } {
+export function cardPerks(card: Pick<MarketSiteCard, "perks" | "perksEn" | "perksRo">, lang: MarketLang): { list: string[]; lang: MarketLang } {
   const base = cleanList(card.perks) ?? [];
-  if (card.norwegianRequired === true || lang === "no") return { list: base, lang: "no" };
+  if (lang === "no") return { list: base, lang: "no" };
   const en = cleanList(card.perksEn);
   const ro = lang === "ro" ? cleanList(card.perksRo) : null;
   if (ro) return { list: ro, lang: "ro" };
@@ -404,7 +404,6 @@ export function isEmptyAdvert(w: AdvertWords): boolean {
 type AdvertSource = Pick<MarketSiteDetail, "requirements" | "tasks" | "gives" | "prose"> & {
   english?: AdvertWords | null;
   romanian?: AdvertWords | null;
-  norwegianRequired?: boolean;
   advertLanguage?: "no" | "en" | "other";
 };
 
@@ -414,7 +413,8 @@ export function advertFor(job: AdvertSource, lang: MarketLang): AdvertChoice {
   const base: AdvertWords = { requirements: job.requirements, tasks: job.tasks, gives: job.gives, ...(job.prose ? { prose: job.prose } : {}) };
   const written: MarketLang = job.advertLanguage === "en" || job.advertLanguage === "other" ? "en" : "no";
   const original: AdvertChoice = { words: base, shown: "original", wordsLang: written, note: written === "no" ? "ownWords" : null };
-  if (job.norwegianRequired === true || lang === "no") return original;
+  // ORDER 696: a job that asks for Norwegian follows the page's language like any other.
+  if (lang === "no") return original;
   // ORDER 660: a translation made before the advert's running text was read is not the whole advert.
   const wantsProse = advertHasProse(base);
   const usable = (w: AdvertWords | null | undefined): w is AdvertWords => Boolean(w && !isEmptyAdvert(w) && (!wantsProse || w.prose));
