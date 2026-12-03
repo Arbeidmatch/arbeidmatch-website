@@ -132,6 +132,8 @@ describe("ORDER 693: the item carries few things", () => {
   it("the employer's own title stands beside the trade only when it says something else", () => {
     expect(marketItem(card({ advertTitle: "Industrial mechanic", trade: { key: "mechanic", en: "mechanic", no: "mekaniker" } }), "en").ownTitle).toBe("Industrial mechanic");
     expect(marketItem(card({ advertTitle: "Tømrer" }), "en").ownTitle).toBeNull();
+    expect(marketItem(card({ advertTitle: "Bilmekaniker", trade: { key: "mechanic", en: "mechanic", no: "mekaniker" } }), "en").ownTitle).toBeNull();
+    expect(marketItem(card({ advertTitle: "Rørleggere", trade: { key: "plumber", en: "plumber", no: "rørlegger" } }), "en").ownTitle).toBeNull();
   });
 
   it("pay only when the advert states it; never 'Pay agreed with the employer'", () => {

@@ -101,7 +101,10 @@ export function marketItem(card: MarketSiteCard, lang: MarketLang, opts: { priva
   const zone = card.zone ? fixedPhrase(card.zone.trim(), lang) : null;
   const place = [card.place, zone].map((v) => (v ?? "").trim()).filter(Boolean).join(", ") || null;
   const adv = card.advertTitle?.trim() || null;
-  const same = (a: string) => [trade, card.trade.en, card.trade.no].some((b) => b.trim().toLowerCase() === a.toLowerCase());
+  // The Norwegian word of the trade stays off the item (ORDER 693), also as part of a longer word ("Bilmekaniker", "Rørleggere").
+  const no = card.trade.no.trim().toLowerCase();
+  const same = (a: string) =>
+    [trade, card.trade.en, card.trade.no].some((b) => b.trim().toLowerCase() === a.toLowerCase()) || (no.length >= 4 && a.toLowerCase().includes(no));
   const apply = applyLines(card, lang);
   const pay = card.pay?.trim() || null;
   const privateTest = Boolean(opts.privateTest || card.privateTest);
