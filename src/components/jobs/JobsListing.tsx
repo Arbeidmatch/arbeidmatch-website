@@ -8,7 +8,6 @@ import { FILTER_TEXTS } from "@/lib/market-jobs/filter-texts";
 import { filtersQuery, withChange, type FilterState } from "@/lib/market-jobs/filters";
 import { newsletterHref, ownRow, type JobList } from "@/lib/market-jobs/job-list";
 import { JobFilters } from "./JobFilters";
-import { MarketJobCard } from "./MarketJobCard";
 import { OwnJobCard } from "./OwnJobCard";
 import { MarketLanguageSwitch } from "./MarketLanguageSwitch";
 
@@ -76,6 +75,7 @@ export function JobsListing({
   withMarket = false,
   indexUrl,
   facetHrefs,
+  testPhoto = false,
 }: {
   ok: boolean;
   heading: string;
@@ -107,6 +107,8 @@ export function JobsListing({
   indexUrl?: string;
   /** ORDER 711: the trade and town pages, keyed "trade:<slug>" and "town:<slug>": the option is a real link to its page for crawlers. */
   facetHrefs?: Record<string, string>;
+  /** ORDER 693: the frozen test photo on the items of a private test list (staff preview with ?testphoto=1). */
+  testPhoto?: boolean;
 }) {
   const t = LIST_TEXTS[lang];
   const ft = FILTER_TEXTS[lang];
@@ -174,23 +176,17 @@ export function JobsListing({
               pages={list.pages}
               emailHref={newsletterHref(state)}
               facetHrefs={facetHrefs}
-              live={
-                indexUrl
-                  ? { url: indexUrl, ats: atsBaseUrl(), staffPictures, privateTest: marketPrivateTest, gridClass: withMarket ? "jgrid mjgrid" : "jgrid" }
-                  : undefined
-              }
-            >
-              {/* ORDER 688: with market cards in it, the grid lines up the cards of a row (site.css, .mjgrid). */}
-              <div className={withMarket ? "jgrid mjgrid" : "jgrid"}>
-                {entries.map((entry) =>
-                  entry.kind === "own" ? (
-                    <JobCard key={entry.job.id} job={entry.job} lang={lang} staffPicture={staffPictures} />
-                  ) : (
-                    <MarketJobCard key={entry.card.id} card={entry.card} privateTest={marketPrivateTest} lang={lang} />
-                  ),
-                )}
-              </div>
-            </JobFilters>
+              live={indexUrl ? { url: indexUrl } : undefined}
+              items={{
+                // ORDER 693: our own jobs as index rows, so the server and the browser draw the same items.
+                entries: entries.map((e) => (e.kind === "own" ? { kind: "own" as const, job: ownRow(e.job) } : e)),
+                ats: atsBaseUrl(),
+                staffPictures,
+                privateTest: marketPrivateTest,
+                testPhoto: testPhoto && marketPrivateTest,
+                lede: withMarket,
+              }}
+            />
           )}
 
           {(related ?? []).length > 0 ? (

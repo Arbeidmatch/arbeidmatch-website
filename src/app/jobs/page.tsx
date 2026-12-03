@@ -128,6 +128,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       withMarket={withMarket}
       indexUrl={token ? "/jobs/index.json?preview=1" : "/jobs/index.json"}
       facetHrefs={facetHrefsOf(facets)}
+      /* ORDER 693: the frozen test photo on a private test list only (JobsListing also requires marketPrivateTest). */
+      testPhoto={params.testphoto === "1"}
     />
   );
 }

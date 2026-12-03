@@ -654,18 +654,8 @@
 .ams .mj-intro .mj-para:first-child{font-size:17px}
 .ams .mj-advtitle{margin:4px 0 0;font-size:18px;font-weight:600;color:var(--gold);overflow-wrap:anywhere}
 .ams .mjc-adv{margin:-4px 0 0;font-size:14px;font-weight:600;color:var(--soft);overflow-wrap:anywhere}
-/* ORDER 688: level cards. A grid that holds market cards repeats nine row tracks per card row; each market card is a
-   subgrid over them, so header, Job ID, titles, place, apply-by line and benefits sit on the same lines in every card of
-   a row, the empty space of a shorter card stays in the 1fr track in the middle, and the pay line and badges end level.
-   Our own cards span the same nine tracks. The gaps between card rows are margins, so no gap opens inside a card. */
-.ams .jgrid.mjgrid{row-gap:0;grid-auto-rows:auto auto auto auto auto auto 1fr auto auto}
-.ams .mjgrid>.mjc,.ams .mjgrid>.jc-staff,.ams .mjgrid>.jc{grid-row:span 9;margin-bottom:24px}
-.ams .mjgrid>.mjc{display:grid;grid-template-rows:subgrid;row-gap:0;align-content:stretch}
-.ams .mjgrid>.mjc>.jc-b{display:contents}
-.ams .mjgrid>.mjc>.jc-b>*{margin-left:22px;margin-right:22px;min-width:0}
-.ams .mjgrid>.mjc>.jc-b>.mjc-top{margin-top:20px}
-.ams .mjgrid>.mjc>.jc-b>.mjc-titles,.ams .mjgrid>.mjc>.jc-b>.mjc-place,.ams .mjgrid>.mjc>.jc-b>.mjc-apply,.ams .mjgrid>.mjc>.jc-b>.mjc-perks{margin-top:6px}
-.ams .mjgrid>.mjc>.jc-b>.mj-badges{margin-bottom:22px;align-content:flex-start}
+/* ORDER 693: the subgrid of ORDER 688 is gone. Its 1fr track took the size the tallest card of the whole list needed, so
+   one long card opened an empty band in all of them. A market card is a plain column again, as tall as what it holds. */
 .ams .mjc-titles{display:flex;flex-direction:column;gap:4px}
 .ams .mjc-ti{font:700 20px/1.25 var(--font-sans),"Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.01em}
 .ams .mjc-titles .mjc-adv{margin:0}
@@ -683,7 +673,6 @@
 .ams .mj-course .btn{align-self:flex-start;min-height:48px;font-size:15px}
 .ams .jl-count{margin-top:6px;font-size:15px;color:var(--dim)}
 @media (max-width:760px){
-  .ams .mjgrid>.mjc,.ams .mjgrid>.jc-staff,.ams .mjgrid>.jc{margin-bottom:16px}
   .ams .mjc-pl>span>span{white-space:normal;overflow:visible}
   .ams .mj-course .btn{width:100%}
 }
@@ -832,8 +821,6 @@
 .ams .jf-chip::after{content:"\00d7";font-weight:400}
 .ams .jf-main{min-width:0}
 .ams .jf-main .jgrid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;margin-top:0}
-/* Each row of cards as tall as its tallest card, not the tallest card of the whole list. */
-.ams .jf-main .jgrid.mjgrid{grid-auto-rows:auto auto auto auto auto auto auto auto auto}
 .ams .jf-empty{background:var(--card);border:1px dashed var(--rule);border-radius:14px;padding:22px;text-align:center;color:var(--soft)}
 .ams .jf-pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;color:var(--soft);font-size:14px}
 .ams .jf-pg{min-width:32px;height:32px;border-radius:8px;border:1px solid var(--rule);display:inline-grid;place-items:center;background:var(--card);color:var(--navy);font-weight:600;padding:0 8px}
@@ -862,3 +849,105 @@
 /* ORDER 690: on the glass of a sheet the page behind shows through, so links and the unselected segment take a darker ink to hold 4.5 to 1. */
 .ams .sheet .plink,.ams .sheet .row a.plink{color:#5f4800}
 .ams .sheet .seg button{color:#3b4652}
+
+/* ORDER 693: the job list in three views the visitor chooses, from the approved mockup
+   (docs/mockups/job-list-and-page-2026-12-02 in RecOS, tab 2). Few things per job, the whole item one link. */
+.ams .jv-tb{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
+.ams .jv-lede{color:var(--soft);font-size:15px}
+.ams .jv-vs{display:inline-flex;margin-left:auto;border-radius:13px;box-shadow:inset 0 0 0 1px rgba(13,27,42,.55);background:var(--card);padding:3px;gap:2px}
+.ams .jv-vs button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:10px;color:var(--navy);font-weight:700;font-size:14px;line-height:1;cursor:pointer;white-space:nowrap}
+.ams .jv-vs button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.ams .jv-vs button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ams .jv-vs svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ams .jv-vs.jv-vs-tab{display:none}
+.ams .jv{display:flex;flex-direction:column}
+.ams .jv-list,.ams .jv-compact{background:var(--card);border-radius:20px;box-shadow:0 0 0 1px rgba(13,27,42,.06),0 2px 4px rgba(13,27,42,.04),0 14px 30px rgba(13,27,42,.06);overflow:hidden}
+.ams .jv-list>*+*,.ams .jv-compact>*+*{border-top:1px solid var(--rule)}
+.ams .jv-staff{position:relative}
+.ams .jv-staff>a.jv-pic{left:12px;top:12px}
+.ams a.jv-a{color:inherit;text-decoration:none;cursor:pointer;transition:background .12s,box-shadow .12s}
+.ams .jv-list a.jv-a:hover,.ams .jv-compact a.jv-a:hover{background:#F7F8F9}
+.ams .jv-list a.jv-a:focus-visible,.ams .jv-compact a.jv-a:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.ams .jv-slot{width:56px;height:56px;border-radius:14px;background:#EEF0F2;color:var(--navy);display:flex;align-items:center;justify-content:center;flex:none}
+.ams .jv-slot svg.i{width:24px;height:24px}
+.ams img.jv-ph{display:block;object-fit:cover}
+.ams .jv-tl{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-width:0}
+.ams .jv-t{font:800 19px/1.3 var(--font-sans),"Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.01em;color:var(--text);white-space:nowrap}
+.ams .jv-adv{font-size:15px;color:var(--soft);min-width:0}
+.ams .jv-test{margin:0;height:26px;font-size:13px;align-self:center}
+.ams .jv-pay{color:var(--goldink);font-weight:800;font-size:15px}
+.ams .jv-plus{color:#1F5C3A;font-weight:700;font-size:15px}
+/* List: one row a job, the facts in columns that stand under each other from job to job. */
+.ams .jv-row{display:grid;grid-template-columns:auto minmax(0,1fr) 186px;gap:16px;align-items:center;padding:22px 26px}
+.ams .jv-row img.jv-ph{width:88px;height:66px;border-radius:12px;background:#EEF0F2}
+.ams .jv-mn{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ams .jv-row .jv-tl{margin-bottom:4px}
+.ams .jv-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.15fr) minmax(0,.8fr);gap:2px 16px;font-size:15px;color:var(--soft)}
+.ams .jv-cols>span{min-width:0;overflow-wrap:anywhere}
+.ams .jv-en{display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-size:14px;color:var(--soft);white-space:nowrap}
+/* Cards: two a row, each as tall as what it holds; no band, no empty space. */
+.ams .jv-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.ams .jv-card{background:var(--card);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:18px;box-shadow:0 0 0 1px rgba(13,27,42,.06),0 2px 4px rgba(13,27,42,.04),0 14px 30px rgba(13,27,42,.06);overflow:hidden}
+.ams a.jv-card:hover{box-shadow:0 0 0 2px var(--navy),0 14px 30px rgba(13,27,42,.10)}
+.ams a.jv-card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ams .jv-hd{display:flex;gap:16px;align-items:center;min-width:0}
+.ams .jv-hd .jv-tl{flex-direction:column;align-items:flex-start;gap:0}
+.ams .jv-hd .jv-t,.ams .jv-hd .jv-adv{white-space:normal}
+.ams .jv-hd .jv-test{align-self:flex-start;margin-top:4px}
+.ams .jv-meta{display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--soft)}
+.ams .jv-ft{border-top:1px solid var(--rule);padding-top:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;font-size:14px;color:var(--soft)}
+.ams .jv-wp{padding:0;gap:0}
+.ams .jv-pc{position:relative;display:flex;align-items:flex-end;aspect-ratio:3/2;padding:18px 24px;background-color:#7F92A6;background-size:cover;background-repeat:no-repeat;color:#fff}
+.ams .jv-pc::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,27,42,0) 50%,rgba(13,27,42,.86))}
+.ams .jv-pc>*{position:relative}
+.ams .jv-pc>.jv-test{position:absolute;left:16px;top:16px}
+.ams .jv-pct{display:flex;flex-direction:column;gap:2px;min-width:0;padding-right:150px}
+.ams .jv-pct .jv-t{color:#fff;font-size:21px;line-height:1.25;white-space:normal}
+.ams .jv-pct>span{font-size:15px;color:#E6EBF0}
+.ams .jv-pc>.jn{position:absolute;right:20px;bottom:20px;color:#fff}
+.ams .jv-wp>.jv-meta{padding:20px 24px 0}
+.ams .jv-wp>.jv-meta:last-child{padding-bottom:22px}
+.ams .jv-wp>.jv-meta:empty{display:none}
+.ams .jv-wp>.jv-ft{margin:18px 24px 22px}
+/* Compact: one thin text row a job. */
+.ams .jv-q{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,1.1fr) auto;gap:18px;align-items:center;padding:15px 26px;font-size:15px;color:var(--soft);min-height:48px}
+.ams .jv-q>*{min-width:0;overflow-wrap:anywhere}
+.ams .jv-q>.jv-t{font-size:15px;font-weight:800;letter-spacing:0}
+.ams .jv-q>.jn{white-space:nowrap}
+@media (max-width:900px){
+  .ams .jf-pbar{display:flex;flex-wrap:wrap;align-items:center}
+  .ams .jf-pbar .jf-btn{width:auto}
+  .ams .jv-vs.jv-vs-tab{display:inline-flex}
+  .ams .jv-tb>.jv-vs{display:none}
+  .ams .jv-tb:not(:has(.jv-lede)){display:none}
+  .ams .jv-row{grid-template-columns:auto minmax(0,1fr);gap:8px 20px}
+  .ams .jv-en{grid-column:2;flex-direction:row;align-items:center;justify-content:space-between;gap:16px}
+  .ams .jv-cols{grid-template-columns:minmax(0,1.4fr) minmax(0,1.1fr) minmax(0,.9fr)}
+}
+@media (max-width:760px){
+  .ams .jf-pbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .ams .jf-pbar .jf-btn{width:100%}
+  .ams .jv-vs.jv-vs-tab{display:none}
+  .ams .jv-tb,.ams .jv-tb:not(:has(.jv-lede)){display:flex}
+  .ams .jv-tb>.jv-vs{display:flex;width:100%;margin-left:0}
+  .ams .jv-tb>.jv-vs button{flex:1;justify-content:center;padding:0 8px}
+  .ams .jv-lede{order:2;flex-basis:100%}
+  .ams .jv-slot{width:48px;height:48px;border-radius:12px}
+  .ams .jv-row{gap:8px 14px;padding:18px;align-items:start}
+  .ams .jv-row img.jv-ph{width:72px;height:54px}
+  .ams .jv-tl{flex-wrap:wrap}
+  .ams .jv-t,.ams .jv-adv{white-space:normal}
+  .ams .jv-cols{grid-template-columns:148px minmax(0,1fr);gap:2px 12px}
+  .ams .jv-cols>.jv-c1{grid-column:1/-1}
+  .ams .jv-cols>span{white-space:normal}
+  .ams .jv-en{flex-wrap:wrap;justify-content:flex-start;gap:4px 18px;white-space:normal}
+  .ams .jv-cards{grid-template-columns:minmax(0,1fr);gap:14px}
+  .ams .jv-card{padding:20px;gap:14px}
+  .ams .jv-card.jv-wp{padding:0;gap:0}
+  .ams .jv-pct{padding-right:132px}
+  .ams .jv-q{display:flex;flex-wrap:wrap;column-gap:16px;row-gap:2px;padding:14px 18px}
+  .ams .jv-q>.jv-t{order:1;flex:1 1 calc(100% - 160px)}
+  .ams .jv-q>.jn{order:2;flex:none}
+  .ams .jv-q>.jv-q2,.ams .jv-q>.jv-q3,.ams .jv-q>.jv-q4{order:3;font-size:14px}
+  .ams .jv-q>.jv-q2:empty,.ams .jv-q>.jv-q3:empty,.ams .jv-q>.jv-q4:empty{display:none}
+}

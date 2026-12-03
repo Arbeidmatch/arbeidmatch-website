@@ -63,7 +63,18 @@ export type MarketSiteCard = {
   applyAsap?: boolean;
   /** ORDER 689: the advert's words the search reads, lower case, each once. */
   words?: string;
+  /** ORDER 693: the advert says housing is provided; the list's one highlighted fact. Absent from an ATS that predates it. */
+  housingProvided?: boolean;
+  /** ORDER 693: counted views, hearts and shares (one visitor once a day). Absent from an ATS that predates it: then no count is shown. */
+  views?: number;
+  hearts?: number;
+  shares?: number;
+  /** ORDER 693: the job's photo and the point its crop keeps in frame, in percent; null or absent draws the trade icon. */
+  photo?: JobPhoto | null;
 };
+
+/** ORDER 693: a photo and its focus point (0-100 from the left and from the top). */
+export type JobPhoto = { url: string; focusX: number; focusY: number };
 
 /** rate and validFrom feed Check my pay; absent from an ATS that predates it. */
 export type StartingPay = { label: string; level: string; rate?: number; validFrom?: string; sector?: string; source: { text: string; url: string } };

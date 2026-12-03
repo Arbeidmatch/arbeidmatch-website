@@ -22,10 +22,10 @@ import {
   type SortKey,
 } from "@/lib/market-jobs/filters";
 import { FILTER_TEXTS, formatNok, type FilterTexts } from "@/lib/market-jobs/filter-texts";
-import type { MarketLang } from "@/lib/market-jobs/i18n";
-import { indexItems, loadJobIndex, selectList, type IndexItem, type JobIndex } from "@/lib/market-jobs/job-index";
-import { MarketJobCard } from "./MarketJobCard";
-import { OwnJobCard } from "./OwnJobCard";
+import { VIEW_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
+import { indexItems, loadJobIndex, selectList, type IndexEntry, type IndexItem, type JobIndex } from "@/lib/market-jobs/job-index";
+import { JobItems } from "./JobItems";
+import { ListViewSwitch, useListView } from "./ListViewSwitch";
 
 /** Long groups show their biggest options; "Show all" opens the rest in place. */
 const SHOWN_FIRST = 4;
@@ -337,10 +337,19 @@ function chipsOf(s: FilterState, options: FilterOptions, t: FilterTexts, lang: M
 export type LiveList = {
   /** /jobs/index.json, with ?preview=1 for a member of staff's preview. */
   url: string;
+};
+
+/** ORDER 693: what the list's items need to draw themselves in the chosen view. */
+export type ItemsProps = {
+  /** The server's page of the list, until (or unless) the index has arrived. */
+  entries: IndexEntry[];
   ats: string;
   staffPictures: boolean;
   privateTest: boolean;
-  gridClass: string;
+  /** The frozen test photo on a private test list (?testphoto=1); never on a public one. */
+  testPhoto: boolean;
+  /** "With local employers in Norway" once above the list: only when market jobs are on it. */
+  lede: boolean;
 };
 
 export function JobFilters({
@@ -356,7 +365,7 @@ export function JobFilters({
   emailHref,
   facetHrefs,
   live,
-  children,
+  items: listItems,
 }: {
   lang: MarketLang;
   /** Where a changed choice goes: /jobs, or the page of a facet that is a list of its own. */
@@ -374,7 +383,7 @@ export function JobFilters({
   facetHrefs?: Record<string, string>;
   /** ORDER 711: load the index and filter in place; without it (or when it fails to load) every choice is a new page. */
   live?: LiveList;
-  children: ReactNode;
+  items: ItemsProps;
 }) {
   const t = FILTER_TEXTS[lang];
   const router = useRouter();
@@ -495,20 +504,20 @@ export function JobFilters({
     </Link>
   );
 
-  const body =
-    sel && live ? (
-      <div className={live.gridClass}>
-        {sel.entries.map((entry) =>
-          entry.kind === "own" ? (
-            <OwnJobCard key={entry.job.id} job={entry.job} lang={lang} staffPicture={live.staffPictures} ats={live.ats || index?.ats || ""} />
-          ) : (
-            <MarketJobCard key={entry.card.id} card={entry.card} privateTest={live.privateTest || index?.privateTest === true} lang={lang} />
-          ),
-        )}
-      </div>
-    ) : (
-      children
-    );
+  // ORDER 693: the visitor's view, remembered on the device; the server's page until the index has arrived.
+  const [listView, setListView] = useListView();
+  const vt = VIEW_TEXTS[lang];
+  const body = (
+    <JobItems
+      entries={sel ? sel.entries : listItems.entries}
+      view={listView}
+      lang={lang}
+      privateTest={listItems.privateTest || index?.privateTest === true}
+      testPhoto={listItems.testPhoto}
+      staffPictures={listItems.staffPictures}
+      ats={listItems.ats || index?.ats || ""}
+    />
+  );
 
   return (
     <div className="jf-body" aria-busy={pending}>
@@ -535,6 +544,8 @@ export function JobFilters({
             <span aria-hidden="true">{t.sortShort[view.sort]}</span>
             {sortSelect("jf-sortover")}
           </label>
+          {/* ORDER 693: on a tablet the switch stands right of the Filters button. */}
+          <ListViewSwitch view={listView} onChange={setListView} lang={lang} className="jv-vs-tab" />
         </div>
 
         <div className="jf-bar">
@@ -558,6 +569,13 @@ export function JobFilters({
             ))}
           </div>
         ) : null}
+
+        {nowShown === 0 ? null : (
+          <div className="jv-tb">
+            {listItems.lede ? <span className="jv-lede">{vt.withLocalEmployers}</span> : null}
+            <ListViewSwitch view={listView} onChange={setListView} lang={lang} />
+          </div>
+        )}
 
         {nowShown === 0 ? <div className="jf-empty">{t.noMatch}</div> : body}
 

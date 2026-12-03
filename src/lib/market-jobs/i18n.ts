@@ -991,3 +991,74 @@ export function facetPillLabel(label: string, lang: MarketLang): string {
     .map((part) => FACET_WORDS[part]?.[lang] ?? part)
     .join(", ");
 }
+
+/**
+ * ORDER 693: the job list's three views and the few words each item carries,
+ * from the mockup he approved on 2 December 2026 (List, Cards, Compact).
+ */
+export type ListView = "list" | "cards" | "compact";
+export const LIST_VIEWS: readonly ListView[] = ["list", "cards", "compact"];
+
+export type ViewTexts = {
+  /** The switch, read aloud. */
+  viewLabel: string;
+  views: Record<ListView, string>;
+  /** Once above the list, left of the switch. */
+  withLocalEmployers: string;
+  housingProvided: string;
+  /** The apply-by line of List and Cards. */
+  applyAsap: string;
+  applyBy: (date: string) => string;
+  /** The same, written short in Compact. */
+  asapShort: string;
+  byShort: (date: string) => string;
+};
+
+const SHORT_MONTHS: Record<MarketLang, string[]> = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  no: ["jan.", "feb.", "mars", "apr.", "mai", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "des."],
+  ro: ["ian.", "feb.", "mar.", "apr.", "mai", "iun.", "iul.", "aug.", "sep.", "oct.", "nov.", "dec."],
+};
+
+/** ORDER 693: a yyyy-mm-dd date written short ("17 Dec 2026", "17. des. 2026", "17 dec. 2026"); null when it is not one. */
+export function shortDateText(iso: string | null | undefined, lang: MarketLang): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((iso ?? "").trim());
+  if (!m) return null;
+  const month = Number(m[2]) - 1;
+  const day = Number(m[3]);
+  if (month < 0 || month > 11 || day < 1 || day > 31) return null;
+  return lang === "no" ? `${day}. ${SHORT_MONTHS.no[month]} ${m[1]}` : `${day} ${SHORT_MONTHS[lang][month]} ${m[1]}`;
+}
+
+export const VIEW_TEXTS: Record<MarketLang, ViewTexts> = {
+  en: {
+    viewLabel: "View",
+    views: { list: "List", cards: "Cards", compact: "Compact" },
+    withLocalEmployers: "With local employers in Norway",
+    housingProvided: "Housing provided",
+    applyAsap: "Apply as soon as possible",
+    applyBy: (d) => `Apply by ${d}`,
+    asapShort: "As soon as possible",
+    byShort: (d) => `By ${d}`,
+  },
+  no: {
+    viewLabel: "Visning",
+    views: { list: "Liste", cards: "Kort", compact: "Kompakt" },
+    withLocalEmployers: "Hos lokale arbeidsgivere i Norge",
+    housingProvided: "Bolig ordnet",
+    applyAsap: "Søk snarest",
+    applyBy: (d) => `Søk innen ${d}`,
+    asapShort: "Snarest",
+    byShort: (d) => `Innen ${d}`,
+  },
+  ro: {
+    viewLabel: "Afișare",
+    views: { list: "Listă", cards: "Carduri", compact: "Compact" },
+    withLocalEmployers: "La angajatori locali din Norvegia",
+    housingProvided: "Cazare asigurată",
+    applyAsap: "Aplică cât mai curând",
+    applyBy: (d) => `Aplică până la ${d}`,
+    asapShort: "Cât mai curând",
+    byShort: (d) => `Până la ${d}`,
+  },
+};
