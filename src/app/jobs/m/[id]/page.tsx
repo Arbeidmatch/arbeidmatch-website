@@ -4,13 +4,14 @@ import { notFound } from "next/navigation";
 
 import { AdvertText } from "@/components/jobs/AdvertText";
 import { MarketJobCard } from "@/components/jobs/MarketJobCard";
-import { AboutTheJob, NorwegianCourseBox } from "@/components/jobs/MarketJobParts";
+import { KeyFacts, NorwegianCourseBox } from "@/components/jobs/MarketJobParts";
 import { MarketLanguageSwitch } from "@/components/jobs/MarketLanguageSwitch";
 import {
   ApplyDirectButton,
   CheckMyPayButton,
-  MarketActionRail,
+  MarketReactions,
   MarketViewBeacon,
+  PhoneGroups,
   RecommendButton,
   ReportAdvert,
 } from "@/components/jobs/MarketJobClient";
@@ -21,14 +22,12 @@ import {
   MARKET_TEXTS,
   fitQuestionShown,
   fixedPhrase,
-  floorLawText,
-  floorSourceText,
   marketLangHref,
   parseMarketLang,
   tradeName,
   type MarketLang,
 } from "@/lib/market-jobs/i18n";
-import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, marketJobPath, marketPageIndexable, openMapUrl, pageEyebrow } from "@/lib/market-jobs/pure";
+import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, marketJobPath, marketPageIndexable, openMapUrl, pageEyebrow, photoPosition, usablePhoto } from "@/lib/market-jobs/pure";
 import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
 
 /**
@@ -43,6 +42,15 @@ import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
  *
  * EN, NO or RO from ?lang= (rule 7): the page renders in the chosen language
  * on the server; the advert's own words stay as the advert wrote them.
+ *
+ * ORDER 694, the order a job seeker reads in: the band (back link, language,
+ * title, place, Recruitment), Key facts, the advert, the course box, How
+ * ArbeidMatch can recommend you, Where the job is, More jobs of the trade, and
+ * last the Job ID line with Report this advert. Each action once per width:
+ * on a computer a card on the right that stays on screen; on a tablet and a
+ * phone Check my pay and the apply button under Key facts and Check if I fit in
+ * the bar at the bottom. The four reactions follow the screen. A job with a
+ * photo shows it first in the main column, the title on it.
  */
 export const dynamic = "force-dynamic";
 
@@ -74,6 +82,18 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   };
 }
 
+/** ORDER 694: the number of views with the eye, beside the title; absent from an ATS that predates it. */
+function Views({ n, lang }: { n: number | undefined; lang: MarketLang }) {
+  if (typeof n !== "number" || !Number.isFinite(n)) return null;
+  const v = Math.max(0, Math.trunc(n));
+  return (
+    <span className="mj-views" role="img" aria-label={MARKET_TEXTS[lang].viewsLabel(v)}>
+      <Icon name="eye" />
+      {v}
+    </span>
+  );
+}
+
 /** Board 3: where the job is. Only the municipality is known, so the workplace itself is left to the interview. */
 function WhereTheJobIs({ job, placeLine, lang }: { job: MarketSiteDetail; placeLine: string; lang: MarketLang }) {
   if (!job.map) return null;
@@ -81,7 +101,7 @@ function WhereTheJobIs({ job, placeLine, lang }: { job: MarketSiteDetail; placeL
   return (
     <div className="card mj-where">
       <div className="mj-where-h">
-        <h2 className="mj-h2">
+        <h2 className="mj-h2 mj-grp-h">
           <Icon name="pin" />
           {t.whereTitle}
         </h2>
@@ -103,12 +123,16 @@ function WhereTheJobIs({ job, placeLine, lang }: { job: MarketSiteDetail; placeL
   );
 }
 
+function similarOf(job: MarketSiteDetail): MarketSiteCard[] {
+  return job.similar.filter((s: MarketSiteCard) => s.id !== job.id);
+}
+
 function SimilarJobs({ job, lang }: { job: MarketSiteDetail; lang: MarketLang }) {
-  const similar = job.similar.filter((s: MarketSiteCard) => s.id !== job.id);
+  const similar = similarOf(job);
   if (similar.length === 0) return null;
   return (
     <section className="mj-sim" aria-labelledby="mj-sim-h">
-      <h2 id="mj-sim-h" className="mj-h2">
+      <h2 id="mj-sim-h" className="mj-h2 mj-grp-h">
         {MARKET_TEXTS[lang].moreJobs(tradeName(job.trade, lang).toLowerCase())}
       </h2>
       <div className="jgrid mjgrid">
@@ -132,9 +156,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
   const fit = job.fit?.map((q) => ({ ...q, text: fitQuestionShown(q, lang, job.norwegianRequired === true) }));
   // ORDER 619: the employer's application page, else the advert; an ATS from before it sends only the advert.
   const applyUrl = job.applyUrl !== undefined ? job.applyUrl : job.checkSourceUrl;
-  // ORDER 660: the legal minimum only in the small sentence, and only when RecOS confirmed the trade from the advert.
-  const floorLaw = job.pay ? null : floorLawText(job.payFloor, lang);
-  const badges = job.recruitmentOnly ? [...v.badges, { label: t.recruitment, tone: "navy" as const }] : v.badges;
+  const pay = v.payStated ? (v.pay ?? t.payAgreed) : t.payAgreed;
   const tag = MARKET_LANG_TAG[lang];
   const top = (
     <div className="mj-top">
@@ -177,116 +199,139 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
     );
   }
 
+  const photo = usablePhoto(job.photo);
+  // The title block: in the band, or on the photo when the job has one.
+  const heading = (
+    <div className="mj-head">
+      {tradeLine ? <span className="eb">{tradeLine}</span> : null}
+      <h1>{v.title}</h1>
+      {/* ORDER 660: the position as the employer named it, under our trade word. */}
+      {v.advertTitle ? <p className="mj-advtitle">{v.advertTitle}</p> : null}
+      <p className="mj-place">{v.placeLine}</p>
+      {/* ORDER 694: language and positions are rows of Key facts; only Recruitment stays here. */}
+      {job.recruitmentOnly ? (
+        <p className="mj-badges">
+          <span className="mj-badge navy">{t.recruitment}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+  const minimum = job.legalMinimum;
+  const place = job.zone ? fixedPhrase(job.zone, lang) : job.place;
+  const payButton = (className: string) =>
+    minimum ? <CheckMyPayButton id={job.id} title={v.title} place={place} minimum={minimum} fit={fit} className={className} lang={lang} /> : null;
+  const applyButton = applyUrl ? <ApplyDirectButton id={job.id} url={applyUrl} lang={lang} /> : null;
+  const where = Boolean(job.map);
+  const similar = similarOf(job).length > 0;
+
   return (
     <main className="ams page mjpage" lang={tag}>
       <MarketViewBeacon id={job.id} />
 
-      <section className="dark band">
+      <section className={`dark band${photo ? " mj-slim" : ""}`}>
         <div className="w">
           {top}
           {job.privateTest ? <p className="mj-test">{t.privateTest}</p> : null}
-          {tradeLine ? <span className="eb">{tradeLine}</span> : null}
-          <h1>{v.title}</h1>
-          {/* ORDER 660: the position as the employer named it, under our trade word. */}
-          {v.advertTitle ? <p className="mj-advtitle">{v.advertTitle}</p> : null}
-          <p className="mj-place">{v.placeLine}</p>
-          {badges.length > 0 ? (
-            <p className="mj-badges">
-              {badges.map((b) => (
-                <span key={b.label} className={`mj-badge ${b.tone}`}>
-                  {b.label}
-                </span>
-              ))}
-            </p>
-          ) : null}
+          {photo ? null : (
+            <div className="mj-hero">
+              {heading}
+              <Views n={job.views} lang={lang} />
+            </div>
+          )}
         </div>
       </section>
 
       <section className="sec">
         <div className="w mj-grid">
           <div className="mj-main">
-            <div className="card mj-pay">
-              <dl className="mj-payrow">
-                <dt>{t.pay}</dt>
-                {/* ORDER 660: without pay in the advert the headline is words; the legal minimum never stands here. */}
-                <dd>{v.payStated ? v.pay : t.payAgreed}</dd>
-              </dl>
-              {!job.pay && job.payFloor && floorLaw ? (
-                <p className="mj-floor">
-                  {floorLaw} {t.source}{" "}
-                  <a href={job.payFloor.source.url} target="_blank" rel="noopener noreferrer">
-                    {floorSourceText(job.payFloor.source.text, lang)}
-                  </a>
-                  . {t.paySetter}
-                </p>
-              ) : !job.pay ? (
-                <p className="mj-floor">{t.paySetter}</p>
-              ) : null}
-              <div className="mj-btns">
-                <RecommendButton id={job.id} fit={fit} lang={lang} />
-                {job.legalMinimum ? <CheckMyPayButton id={job.id} title={v.title} place={job.zone ? fixedPhrase(job.zone, lang) : job.place} minimum={job.legalMinimum} fit={fit} lang={lang} /> : null}
-                {applyUrl ? <ApplyDirectButton id={job.id} url={applyUrl} lang={lang} /> : null}
+            {photo ? (
+              <div className="mj-photo" style={{ backgroundImage: `url(${JSON.stringify(photo.url)})`, backgroundPosition: photoPosition(photo) }}>
+                <Views n={job.views} lang={lang} />
+                {heading}
               </div>
+            ) : null}
+
+            <KeyFacts job={job} pay={pay} lang={lang} />
+
+            {/* Tablet and phone: the actions under Key facts; Check if I fit is in the bar at the bottom. */}
+            <div className="card mj-acts mj-acts-in">
+              {/* Until the next order makes it the result of Check if I fit, Recommend me stays a button here. */}
+              <RecommendButton id={job.id} fit={fit} className="btn ghost" lang={lang} />
+              {payButton("btn ghost")}
+              {applyButton}
             </div>
+
+            {/* ORDER 659: the advert, in the language chosen at the top of the page. */}
+            <AdvertText job={job} lang={lang} />
 
             {/* ORDER 688: a job that asks for Norwegian offers a course recommendation, on request. */}
             <NorwegianCourseBox job={job} lang={lang} />
 
-            {/* ORDER 659: the employer's own words, in the language chosen at the top of the page. */}
-            <AdvertText job={job} lang={lang} />
-
-            <div className="card mj-gold">
-              <h2 className="mj-h2">{t.goldTitle}</h2>
-              <p>
-                <b>{t.bigAdvantageLabel}</b> {t.bigAdvantage}
-              </p>
-              <p>
-                <b>{t.guaranteeLabel}</b> {t.guarantee}
-              </p>
-              <ol className="mj-steps">
-                <li>
-                  <span aria-hidden="true">1</span>
-                  {t.step1}
-                </li>
-                <li>
-                  <span aria-hidden="true">2</span>
-                  {t.step2}
-                </li>
-                <li>
-                  <span aria-hidden="true">3</span>
-                  {t.step3}
-                </li>
-              </ol>
-              <div className="mj-btns">
-                <RecommendButton id={job.id} fit={fit} className="btn ghost" label={t.checkIfIFit} lang={lang} />
-                <RecommendButton id={job.id} fit={fit} className="btn navy" lang={lang} />
-              </div>
-            </div>
-
-            <WhereTheJobIs job={job} placeLine={v.placeLine} lang={lang} />
-
-            <AboutTheJob job={job} lang={lang} />
-
-            <SimilarJobs job={job} lang={lang} />
+            <PhoneGroups className="mj-more">
+              <details className="mj-grp" data-key="help" open>
+                <summary className="mj-grp-s">{t.goldTitle}</summary>
+                <div className="card mj-gold">
+                  <h2 className="mj-h2 mj-grp-h">{t.goldTitle}</h2>
+                  <p>
+                    <b>{t.bigAdvantageLabel}</b> {t.bigAdvantage}
+                  </p>
+                  <ol className="mj-steps">
+                    <li>
+                      <span aria-hidden="true">1</span>
+                      {t.step1}
+                    </li>
+                    <li>
+                      <span aria-hidden="true">2</span>
+                      {t.step2}
+                    </li>
+                    <li>
+                      <span aria-hidden="true">3</span>
+                      {t.step3}
+                    </li>
+                  </ol>
+                </div>
+              </details>
+              {where ? (
+                <details className="mj-grp" data-key="where" open>
+                  <summary className="mj-grp-s">{t.whereTitle}</summary>
+                  <WhereTheJobIs job={job} placeLine={v.placeLine} lang={lang} />
+                </details>
+              ) : null}
+              {similar ? (
+                <details className="mj-grp" data-key="more" open>
+                  <summary className="mj-grp-s">{t.moreJobs(tradeName(job.trade, lang).toLowerCase())}</summary>
+                  <SimilarJobs job={job} lang={lang} />
+                </details>
+              ) : null}
+            </PhoneGroups>
 
             <p className="mj-foot">
+              <span>{t.jobIdFrom(job.id)}</span>
               <ReportAdvert id={job.id} lang={lang} />
             </p>
           </div>
 
+          {/* Computer: each action once, in a card that stays on screen. */}
           <aside className="mj-side" aria-label={t.actions}>
-            <MarketActionRail id={job.id} title={v.title} lang={lang} />
+            <div className="card mj-acts">
+              <RecommendButton id={job.id} fit={fit} className="btn gold" label={t.checkIfIFit} lang={lang} />
+              <RecommendButton id={job.id} fit={fit} className="btn ghost" lang={lang} />
+              {payButton("btn ghost")}
+              {applyButton}
+            </div>
           </aside>
         </div>
       </section>
 
-      {/* Phone: Recommend me always in reach. */}
+      <MarketReactions id={job.id} title={v.title} hearts={job.hearts} shares={job.shares} lang={lang} />
+
+      {/* Tablet and phone: Check if I fit always in reach. */}
       <div className="jobbar">
         <span>
           {v.pay}
           <small>{v.placeLine}</small>
         </span>
-        <RecommendButton id={job.id} fit={fit} lang={lang} />
+        <RecommendButton id={job.id} fit={fit} className="btn gold" label={t.checkIfIFit} lang={lang} />
       </div>
     </main>
   );

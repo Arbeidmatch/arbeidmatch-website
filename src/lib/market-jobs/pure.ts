@@ -1,4 +1,4 @@
-import { MARKET_TEXTS, applyByValue, capitalised, fixedPhrase, floorLawText, marketLangHref, payText, tradeName, type MarketLang } from "./i18n";
+import { MARKET_TEXTS, applyByValue, capitalised, fixedPhrase, floorLawText, floorSourceText, floorTrade, marketLangHref, payText, tradeName, type MarketLang } from "./i18n";
 import type { AdvertWords, MapPoint, MarketEventKind, MarketSiteCard, MarketSiteDetail, PassReason, ReportReason } from "./types";
 
 /**
@@ -500,6 +500,108 @@ export function aboutRows(job: AboutSource, lang: MarketLang): AboutRow[] {
   }));
 }
 
+/**
+ * ORDER 694: the Key facts card under the band, one fact a row, in this order:
+ * Housing, Start, Employment, Hours, Language, Positions, Apply by, Travel (Pay
+ * is the card's first row and drawn on its own). Rows whose value is the same
+ * sentence are still one row (ORDER 688); a merged row stands where its first
+ * fact would. Both travel facts saying the same read as one Travel row.
+ */
+export function keyFactRows(
+  job: AboutSource & Pick<MarketSiteCard, "englishWorks" | "norwegianRequired" | "positions">,
+  lang: MarketLang,
+): AboutRow[] {
+  const t = MARKET_TEXTS[lang];
+  const { employment, hours } = employmentAndHours(job.employment, job.hours);
+  const deadline = applyByValue(job, lang);
+  const language = job.englishWorks ? t.englishWorks : job.norwegianRequired === true ? t.norwegianRequired : null;
+  const positions = Number.isFinite(job.positions) && job.positions > 0 ? String(job.positions) : null;
+  const raw: Array<{ label: string; value: string; note: string | null; merge: boolean }> = [
+    { label: t.housing, value: fixedPhrase(job.housing.text, lang), note: job.housing.usual ? fixedPhrase(job.housing.usual, lang) : null, merge: true },
+    { label: t.start, value: fixedPhrase(job.start, lang), note: null, merge: true },
+    ...(employment ? [{ label: t.employment, value: fixedPhrase(employment, lang), note: null, merge: true }] : []),
+    { label: t.hours, value: fixedPhrase(hours, lang), note: null, merge: true },
+    ...(language ? [{ label: t.language, value: language, note: null, merge: false }] : []),
+    ...(positions ? [{ label: t.positionsLabel, value: positions, note: null, merge: false }] : []),
+    ...(deadline ? [{ label: t.applyBy, value: deadline.rolling ? t.asap : deadline.text, note: deadline.rolling ? t.reviewedAsTheyCome : null, merge: false }] : []),
+    { label: t.travelToWork, value: fixedPhrase(job.travelToWork, lang), note: null, merge: true },
+    { label: t.travelToNorway, value: fixedPhrase(job.travelToNorway.text, lang), note: job.travelToNorway.usual ? fixedPhrase(job.travelToNorway.usual, lang) : null, merge: true },
+  ];
+  const rows: Array<{ labels: string[]; value: string; notes: string[] }> = [];
+  for (const r of raw) {
+    if (!r.value.trim()) continue;
+    const same = r.merge ? rows.find((x) => norm(x.value) === norm(r.value)) : undefined;
+    if (same) {
+      same.labels.push(r.label);
+      if (r.note && !same.notes.includes(r.note)) same.notes.push(r.note);
+    } else {
+      rows.push({ labels: [r.label], value: r.value, notes: r.note ? [r.note] : [] });
+    }
+  }
+  return rows.map((r) => {
+    if (r.labels.length === 2 && r.labels[0] === t.travelToWork && r.labels[1] === t.travelToNorway) {
+      return { label: t.travel, value: t.travelBoth(r.value), notes: r.notes };
+    }
+    return {
+      label: r.labels.map((l, i) => (i === 0 ? l : l.charAt(0).toLowerCase() + l.slice(1))).join(", "),
+      value: r.value,
+      notes: r.notes,
+    };
+  });
+}
+
+/** ORDER 694: one answer behind a question under the pay: the figure large, one sentence, the source. */
+export type PayAnswer = { figure: string; sentence: string; source: { text: string; url: string } };
+
+/**
+ * ORDER 694: "What is the legal minimum?" Only when RecOS confirmed the trade's
+ * sector and rate (the ORDER 660 rule: no pay in the advert); else no question.
+ */
+export function minimumAnswer(job: Pick<MarketSiteDetail, "pay" | "payFloor">, lang: MarketLang): PayAnswer | null {
+  if (job.pay) return null;
+  const floor = job.payFloor;
+  const sector = floor?.sector?.trim();
+  const rate = floor?.rate;
+  if (!floor || !sector || typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0 || !floorLawText(floor, lang)) return null;
+  const figure = Number.isInteger(rate) ? String(rate) : rate.toFixed(2);
+  return {
+    figure: MARKET_TEXTS[lang].perHour(figure),
+    sentence: MARKET_TEXTS[lang].minimumSentence(floorTrade(sector, lang)),
+    source: { text: floorSourceText(floor.source.text, lang), url: floor.source.url },
+  };
+}
+
+/**
+ * ORDER 694: "What is typical?" The monthly median of the trade, with the middle
+ * half, only when RecOS sends the figures of an approved source row; never an
+ * estimate. Romanian names the trade in the singular ("meseria de ...").
+ */
+export function typicalAnswer(job: Pick<MarketSiteDetail, "typical" | "trade">, lang: MarketLang): PayAnswer | null {
+  const ty = job.typical;
+  if (!ty) return null;
+  const ok = [ty.median, ty.lower, ty.upper, ty.year].every((n) => typeof n === "number" && Number.isFinite(n) && n > 0);
+  if (!ok || !(ty.lower <= ty.median && ty.median <= ty.upper) || !ty.source?.url) return null;
+  const t = MARKET_TEXTS[lang];
+  const who = lang === "ro" ? tradeName(job.trade, "ro") : lang === "no" ? ty.plural?.no : ty.plural?.en;
+  if (!who?.trim()) return null;
+  return {
+    figure: t.perMonthNok(spacedNumber(ty.median)),
+    sentence: t.typicalSentence(who, spacedNumber(ty.lower), spacedNumber(ty.upper)),
+    source: { text: t.typicalSource(ty.year), url: ty.source.url },
+  };
+}
+
+/** ORDER 694: a photo's focus point as a CSS position, kept inside 0 to 100. */
+export function photoPosition(photo: { focusX: number; focusY: number }): string {
+  const c = (n: number) => (Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 50);
+  return `${c(photo.focusX)}% ${c(photo.focusY)}%`;
+}
+
+/** ORDER 694: a usable photo: an https address on a job that carries one. */
+export function usablePhoto(photo: MarketSiteCard["photo"]): { url: string; focusX: number; focusY: number } | null {
+  return photo && typeof photo.url === "string" && /^https:\/\//.test(photo.url) ? photo : null;
+}
+
 /** ORDER 688, step 18: one fact as a page prints it, and where. */
 export type PageFact = { where: string; text: string };
 
@@ -528,9 +630,9 @@ export function pageEyebrow(job: MarketSiteCard, lang: MarketLang): string | nul
 
 /**
  * ORDER 688, step 18: the facts an open market job page prints, from the same
- * helpers the page draws with: the header lines and badges, the pay box, the
- * About the job table (the kind and extent of the work part by part, so a
- * repeated "full time" shows) and the advert's list items.
+ * helpers the page draws with: the header lines and the Recruitment badge, the
+ * pay and its answers, the Key facts rows (ORDER 694; the kind and extent of the
+ * work part by part, so a repeated "full time" shows) and the advert's list items.
  */
 export function pageFacts(job: MarketSiteDetail, lang: MarketLang): PageFact[] {
   const t = MARKET_TEXTS[lang];
@@ -541,17 +643,16 @@ export function pageFacts(job: MarketSiteDetail, lang: MarketLang): PageFact[] {
   out.push({ where: "header", text: v.title });
   if (v.advertTitle) out.push({ where: "header", text: v.advertTitle });
   out.push({ where: "header", text: v.placeLine });
-  for (const b of v.badges) out.push({ where: "badge", text: b.label });
+  // ORDER 694: language and positions left the band for Key facts; only Recruitment stays there.
   if (job.recruitmentOnly) out.push({ where: "badge", text: t.recruitment });
   out.push({ where: "pay", text: v.payStated ? (v.pay ?? "") : t.payAgreed });
-  const floor = job.pay ? null : floorLawText(job.payFloor, lang);
-  if (floor) out.push({ where: "pay", text: floor });
+  for (const a of [minimumAnswer(job, lang), typicalAnswer(job, lang)]) if (a) out.push({ where: "pay", text: a.sentence });
   const { employment, hours } = employmentAndHours(job.employment, job.hours);
   const kindOrExtent = new Set([employment ? fixedPhrase(employment, lang) : null, fixedPhrase(hours, lang)].filter(Boolean));
-  for (const row of aboutRows(job, lang)) {
-    if (kindOrExtent.has(row.value)) for (const p of parts(row.value)) out.push({ where: `about: ${row.label}`, text: p });
-    else out.push({ where: `about: ${row.label}`, text: row.value });
-    for (const n of row.notes) out.push({ where: `about: ${row.label}`, text: n });
+  for (const row of keyFactRows(job, lang)) {
+    if (kindOrExtent.has(row.value)) for (const p of parts(row.value)) out.push({ where: `facts: ${row.label}`, text: p });
+    else out.push({ where: `facts: ${row.label}`, text: row.value });
+    for (const n of row.notes) out.push({ where: `facts: ${row.label}`, text: n });
   }
   const { words } = advertFor(job, lang);
   for (const g of words.gives) out.push({ where: "advert: offers", text: g });

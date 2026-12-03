@@ -14,7 +14,7 @@ const SUBJECTS: { icon: IconName; title: string; hint: string }[] = [
   { icon: "file", title: "My application", hint: "Status, interview, next step" },
   { icon: "user", title: "My profile or CV", hint: "Sign-in, changes, documents" },
   { icon: "brief", title: "A job I saw", hint: "Pay, place, requirements" },
-  { icon: "msg", title: "Norwegian courses", hint: "A language school we trust" },
+  { icon: "msg", title: "Norwegian courses", hint: "Online courses we can recommend" },
   { icon: "help", title: "Something else", hint: "Tell us what you need" },
 ];
 

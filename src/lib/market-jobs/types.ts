@@ -118,10 +118,19 @@ export type MarketSiteDetail = MarketSiteCard & {
   fit?: FitQuestion[];
   /** Check my pay: the trade's legal minimum, also when the advert names pay. Absent from an ATS that predates it. */
   legalMinimum?: StartingPay | null;
+  /**
+   * ORDER 694: what the trade typically earns, monthly before tax, full time
+   * (Statistics Norway table 11418). Only for a trade whose occupation the owner
+   * approved; null or absent draws no "What is typical?" question.
+   */
+  typical?: TypicalPay | null;
   /** Where the job is: the municipality's point; null or absent draws no map. */
   map?: MapPoint | null;
   similar: MarketSiteCard[];
 };
+
+/** ORDER 694: plural names the trade's sentence uses ("carpenters", "tømrere"). */
+export type TypicalPay = { median: number; lower: number; upper: number; year: number; source: { text: string; url: string }; plural: { en: string; no: string } };
 
 export type AdvertProse = { about: string[]; tasks: string[]; requirements: string[]; gives: string[] };
 

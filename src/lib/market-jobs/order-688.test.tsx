@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { MarketJobCard } from "@/components/jobs/MarketJobCard";
-import { AboutTheJob, COURSE_TOPIC, NorwegianCourseBox } from "@/components/jobs/MarketJobParts";
+import { COURSE_TOPIC, KeyFacts, NorwegianCourseBox } from "@/components/jobs/MarketJobParts";
 import { parsePreset } from "@/components/site/sheet/SheetHost";
 import { facetCopy, type Facet } from "@/lib/jobs-facets";
 
@@ -234,13 +234,13 @@ describe("the Norwegian course box (step 13)", () => {
     expect(parsePreset(`about=${COURSE_TOPIC};job=M-77`)).toEqual({ about: "Norwegian courses", job: "M-77" });
   });
 
-  it("says the sentence and button of the order, and names no school, price or address", () => {
-    expect(MARKET_TEXTS.en.courseText).toBe(
-      "This job asks for Norwegian. Want to learn it? We can recommend Norwegian courses from a trusted school we work with. Ask us and we send you the details.",
-    );
-    expect(MARKET_TEXTS.en.courseButton).toBe("Ask about Norwegian courses");
-    expect(MARKET_TEXTS.no.courseText).toBe("Denne jobben krever norsk. Vil du lære det? Vi kan anbefale norskkurs fra en skole vi samarbeider med. Spør oss, så sender vi deg detaljene.");
-    expect(MARKET_TEXTS.no.courseButton).toBe("Spør om norskkurs");
+  it("says the sentence and button of ORDER 694, and names no school, price or address", () => {
+    expect(MARKET_TEXTS.en.courseText).toBe("This job asks for Norwegian. We can recommend online Norwegian courses.");
+    expect(MARKET_TEXTS.en.courseButton).toBe("Ask about courses");
+    expect(MARKET_TEXTS.no.courseText).toBe("Denne jobben krever norsk. Vi kan anbefale norskkurs på nett.");
+    expect(MARKET_TEXTS.no.courseButton).toBe("Spør om kurs");
+    expect(MARKET_TEXTS.ro.courseText).toBe("Acest job cere norvegiană. Îți putem recomanda cursuri online de norvegiană.");
+    expect(MARKET_TEXTS.ro.courseButton).toBe("Întreabă despre cursuri");
     for (const lang of MARKET_LANGS) {
       for (const s of [MARKET_TEXTS[lang].courseText, MARKET_TEXTS[lang].courseButton, MARKET_TEXTS[lang].courseHint]) {
         expect(s).not.toMatch(/@|https?:|\bkr\b|NOK|€|\d/);
@@ -277,7 +277,7 @@ describe("one fact once (steps 17 and 18)", () => {
     expect(merged[0].label).toBe("Housing, travel to work, travel to Norway");
     expect(merged[0].notes).toEqual(["Usually you arrange your own housing.", "Usually at your own cost."]);
     expect(aboutRows(detail(), "no").find((r) => r.value === "Avtales på intervjuet")?.label).toBe("Bolig, reise til jobb, reise til Norge");
-    const html = renderToStaticMarkup(<AboutTheJob job={detail()} lang="en" />);
+    const html = renderToStaticMarkup(<KeyFacts job={detail()} pay="300 NOK/hour" lang="en" />);
     expect(html.match(/Discussed at the interview/g)).toHaveLength(1);
   });
 

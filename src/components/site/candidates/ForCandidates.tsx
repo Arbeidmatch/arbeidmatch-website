@@ -5,7 +5,7 @@ import { Icon, type IconName } from "@/components/site/Icon";
 /**
  * For candidates, as in the mockup approved on 15 November 2026 (ORDER 295,
  * stage 3), in English: what we ask for, the Norwegian courses we can
- * recommend on request (the school is not named), the three steps, who
+ * recommend on request (online courses, the provider is not named), the three steps, who
  * employs you, and the two ways to stay close for someone not applying yet.
  * The buttons open the site's sheets over the page.
  */
@@ -62,7 +62,7 @@ export default function ForCandidates() {
           <div className="note" style={{ marginTop: 48 }}>
             <span className="eb">Norwegian</span>
             <h3>Want to learn Norwegian?</h3>
-            <p>We can recommend courses from a language school we trust and work with. Ask, and we send you the details.</p>
+            <p>We can recommend online Norwegian courses. Ask, and we send you the details.</p>
             <button type="button" className="btn ghost" style={{ alignSelf: "flex-start", marginTop: 8 }} data-sheet="message" data-sheet-set="about=Norwegian courses">
               Ask about courses
             </button>

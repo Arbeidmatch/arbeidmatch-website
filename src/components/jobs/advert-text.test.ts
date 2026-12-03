@@ -60,10 +60,11 @@ describe("the advert block", () => {
     expect(html).toContain(job.checkSourceUrl);
   });
 
-  it("Norwegian page: the employer's own words under the one line that says so, no translation note", () => {
+  it("Norwegian page: the employer's own words with no line over them (ORDER 694), no translation note", () => {
     const html = render(job, "no");
     expect(html).toContain("Vi tilbyr fri bolig");
-    expect(html).toContain("Arbeidsgiverens egne ord");
+    expect(html).not.toContain("Arbeidsgiverens egne ord");
+    expect(html).not.toContain('class="mj-adnote"');
     expect(html).toContain("Dette tilbyr arbeidsgiveren");
     expect(html).toContain("Dette ber arbeidsgiveren om");
     expect(html).toContain("Arbeidet");
@@ -71,11 +72,12 @@ describe("the advert block", () => {
     expect(html).toContain('lang="nb"');
   });
 
-  it("ORDER 688: with no translation stored, the employer's words show under the neutral own-words line, nothing about a translation", () => {
+  it("ORDER 688: with no translation stored, the employer's words show with no line over them (ORDER 694), nothing about a translation", () => {
     for (const lang of ["en", "ro"] as const) {
       const html = render({ ...job, english: null, romanian: null }, lang);
       expect(html).toContain("Fagbrev som sveiser");
-      expect(html).toContain(escape(MARKET_TEXTS[lang].ownWords));
+      expect(html).not.toContain('class="mj-adnote"');
+      expect(html).not.toMatch(/own words|egne ord|cuvintele proprii/i);
       expect(html).not.toContain(escape(MARKET_TEXTS[lang].translationNote));
       expect(html).toContain('lang="nb"');
     }
@@ -125,7 +127,7 @@ describe("the advert block", () => {
   it("no heading or line on a market job says you get, we offer or we", () => {
     for (const lang of ["en", "no", "ro"] as const) {
       const t = MARKET_TEXTS[lang];
-      for (const s of [t.employerOffers, t.employerAsks, t.theWork, t.ownWords, t.translationNote, t.translationNoteOther]) {
+      for (const s of [t.employerOffers, t.employerAsks, t.theWork, t.aboutPosition, t.translationNote, t.translationNoteOther]) {
         expect(s).not.toMatch(/you get|dette får du|ce primești|\bwe\b|\bvi\b|\bnoi\b/i);
       }
     }

@@ -53,7 +53,7 @@ const FLOOR_TRADE: Record<string, { no: string; ro: string }> = {
   cleaning: { no: "renhold", ro: "curățenie" },
 };
 
-function floorTrade(en: string, lang: MarketLang): string {
+export function floorTrade(en: string, lang: MarketLang): string {
   if (lang === "en") return en;
   return FLOOR_TRADE[en.trim().toLowerCase()]?.[lang] ?? en;
 }
@@ -268,8 +268,6 @@ type Texts = {
   goldTitle: string;
   bigAdvantageLabel: string;
   bigAdvantage: string;
-  guaranteeLabel: string;
-  guarantee: string;
   step1: string;
   step2: string;
   step3: string;
@@ -280,7 +278,29 @@ type Texts = {
   mapOf: (place: string) => string;
   /** ORDER 688: the place itself stands in the page header; this line only says what the map can and cannot show. */
   whereText: string;
-  aboutJob: string;
+  /** ORDER 694: the first card under the band, and the rows it adds. */
+  keyFacts: string;
+  language: string;
+  positionsLabel: string;
+  travel: string;
+  /** ORDER 694: the Travel row when both travel facts say the same. */
+  travelBoth: (value: string) => string;
+  /** ORDER 694: a rolling deadline as the Apply by row and its small note. */
+  asap: string;
+  reviewedAsTheyCome: string;
+  /** ORDER 694: the two questions under the pay, and their answers. */
+  askMinimum: string;
+  askTypical: string;
+  minimumSentence: (sector: string) => string;
+  typicalSentence: (plural: string, lower: string, upper: string) => string;
+  typicalSource: (year: number) => string;
+  perMonthNok: (n: string) => string;
+  /** ORDER 694: the advert's first section. */
+  aboutPosition: string;
+  /** ORDER 694: views beside the title, and the counts on the reactions. */
+  viewsLabel: (n: number) => string;
+  heartsLabel: (n: number) => string;
+  sharesLabel: (n: number) => string;
   theWork: string;
   housing: string;
   travelToWork: string;
@@ -304,7 +324,7 @@ type Texts = {
   norwegianRequired: string;
   /** ORDER 688: the one line under "Norwegian required" on a card. */
   courseHint: string;
-  /** ORDER 688: the box under the pay card on a job that asks for Norwegian, and its button. */
+  /** ORDER 688: the box on a job that asks for Norwegian, and its button. ORDER 694: one line, online courses. */
   courseText: string;
   courseButton: string;
   experienceVsCertificate: string;
@@ -340,8 +360,6 @@ type Texts = {
   applyDirect: string;
   // The translation note's link to the original advert
   checkSource: string;
-  // The advert's own words: English by default, the original Norwegian on request (ORDER 600)
-  ownWords: string;
   translationNote: string;
   /** ORDER 688: the same note for an advert the employer did not write in Norwegian. */
   translationNoteOther: string;
@@ -373,7 +391,6 @@ type Texts = {
   interested: string;
   pass: string;
   passed: string;
-  hide: string;
   whyPass: string;
   passLead: string;
   sendTitle: string;
@@ -403,22 +420,36 @@ const EN: Texts = {
   employment: "Employment",
   source: "Source:",
   employerAsks: "What the employer asks for",
-  goldTitle: "Skilled and certified abroad? ArbeidMatch can recommend you.",
+  goldTitle: "How ArbeidMatch can recommend you",
   // ORDER 688: what we do for the person, comparing nobody.
   bigAdvantageLabel: "How we help:",
   bigAdvantage: "with a reference from your last supervisor and a complete profile, ArbeidMatch can present you to the employer with your experience and certificates already verified.",
-  guaranteeLabel: "After you press Recommend me:",
-  guarantee: "we check your fit with this role, your profile and your certificates as soon as possible. Once your profile is verified, we move forward. This way employers receive verified candidates who fit the role.",
-  step1: "Register once with your trade, certificates and last supervisor",
-  step2: "Check if I fit shows what is still missing",
-  step3: "Press Recommend me to ask us to recommend you",
+  step1: "Check if I fit shows which requirements you meet",
+  step2: "Create your profile with your trade, certificates and last supervisor",
+  step3: "With every requirement met, press Recommend me",
   checkIfIFit: "Check if I fit",
   recommendMe: "Recommend me",
   whereTitle: "Where the job is",
   openMap: "Open the map",
   mapOf: (place) => `Map of ${place}`,
   whereText: "When the advert gives only the town, the exact workplace is discussed at the interview.",
-  aboutJob: "About the job",
+  keyFacts: "Key facts",
+  language: "Language",
+  positionsLabel: "Positions",
+  travel: "Travel",
+  travelBoth: (value) => `Travel to work and travel to Norway: ${value.charAt(0).toLowerCase()}${value.slice(1)}`,
+  asap: "As soon as possible",
+  reviewedAsTheyCome: "Applications are reviewed as they come",
+  askMinimum: "What is the legal minimum?",
+  askTypical: "What is typical?",
+  minimumSentence: (sector) => `The lowest pay the law allows in ${sector}.`,
+  typicalSentence: (plural, lower, upper) => `Typical for ${plural} in Norway, before tax. Half earn between ${lower} and ${upper}.`,
+  typicalSource: (year) => `Statistics Norway, table 11418, ${year}`,
+  perMonthNok: (n) => `${n} NOK/month`,
+  aboutPosition: "About the position",
+  viewsLabel: (n) => `${n} ${n === 1 ? "view" : "views"}`,
+  heartsLabel: (n) => `${n} interested`,
+  sharesLabel: (n) => `${n} ${n === 1 ? "share" : "shares"}`,
   theWork: "The work",
   housing: "Housing",
   travelToWork: "Travel to work",
@@ -437,8 +468,8 @@ const EN: Texts = {
   englishWorks: "English works",
   norwegianRequired: "Norwegian required",
   courseHint: "We can recommend a Norwegian course",
-  courseText: "This job asks for Norwegian. Want to learn it? We can recommend Norwegian courses from a trusted school we work with. Ask us and we send you the details.",
-  courseButton: "Ask about Norwegian courses",
+  courseText: "This job asks for Norwegian. We can recommend online Norwegian courses.",
+  courseButton: "Ask about courses",
   experienceVsCertificate: "Experience vs trade certificate",
   newToday: "New today",
   positions: (n) => `${n} ${n === 1 ? "position" : "positions"}`,
@@ -468,7 +499,6 @@ const EN: Texts = {
   close: "Close",
   applyDirect: "Søk direkte hos arbeidsgiveren",
   checkSource: "Check source",
-  ownWords: "The employer's own words",
   translationNote: "This is a translation of the employer's Norwegian advert. If the translation differs, the original advert prevails.",
   translationNoteOther: "This is a translation of the employer's advert. If the translation differs, the original advert prevails.",
   back: "Back",
@@ -497,7 +527,6 @@ const EN: Texts = {
   interested: "Interested",
   pass: "Pass",
   passed: "Passed",
-  hide: "Hide",
   whyPass: "Why pass?",
   passLead: "Choose a reason. It goes to our team and helps us show better jobs.",
   sendTitle: "Send to a friend",
@@ -535,21 +564,35 @@ const NO: Texts = {
   employment: "Type ansettelse",
   source: "Kilde:",
   employerAsks: "Dette ber arbeidsgiveren om",
-  goldTitle: "Faglært og sertifisert i utlandet? ArbeidMatch kan anbefale deg.",
+  goldTitle: "Slik kan ArbeidMatch anbefale deg",
   bigAdvantageLabel: "Slik hjelper vi:",
   bigAdvantage: "med en referanse fra din siste leder og en komplett profil kan ArbeidMatch presentere deg for arbeidsgiveren, med erfaring og sertifikater allerede kontrollert.",
-  guaranteeLabel: "Når du trykker Anbefal meg:",
-  guarantee: "sjekker vi så snart som mulig om du passer til denne stillingen, profilen din og sertifikatene dine. Når profilen din er verifisert, går vi videre. Slik får arbeidsgiverne verifiserte kandidater som passer til stillingen.",
-  step1: "Registrer deg én gang med fag, fagbrev, sertifikater og siste arbeidsleder",
-  step2: "Passer jeg? viser hva som fortsatt mangler",
-  step3: "Trykk Anbefal meg for å be oss anbefale deg",
+  step1: "Passer jeg? viser hvilke krav du oppfyller",
+  step2: "Lag profilen din med fag, sertifikater og siste arbeidsleder",
+  step3: "Når du oppfyller alle kravene, trykk Anbefal meg",
   checkIfIFit: "Passer jeg?",
   recommendMe: "Anbefal meg",
   whereTitle: "Hvor jobben er",
   openMap: "Åpne kartet",
   mapOf: (place) => `Kart over ${place}`,
   whereText: "Når annonsen bare oppgir stedet, avtales det nøyaktige arbeidsstedet på intervjuet.",
-  aboutJob: "Om jobben",
+  keyFacts: "Nøkkelinformasjon",
+  language: "Språk",
+  positionsLabel: "Stillinger",
+  travel: "Reise",
+  travelBoth: (value) => `Reise til jobb og reise til Norge: ${value.charAt(0).toLowerCase()}${value.slice(1)}`,
+  asap: "Snarest",
+  reviewedAsTheyCome: "Søknader behandles fortløpende",
+  askMinimum: "Hva er minstelønnen?",
+  askTypical: "Hva er vanlig?",
+  minimumSentence: (sector) => `Den laveste lønnen loven tillater i ${sector}.`,
+  typicalSentence: (plural, lower, upper) => `Vanlig for ${plural} i Norge, før skatt. Halvparten tjener mellom ${lower} og ${upper}.`,
+  typicalSource: (year) => `Statistisk sentralbyrå, tabell 11418, ${year}`,
+  perMonthNok: (n) => `${n} kr/måned`,
+  aboutPosition: "Om stillingen",
+  viewsLabel: (n) => `${n} ${n === 1 ? "visning" : "visninger"}`,
+  heartsLabel: (n) => `${n} interessert`,
+  sharesLabel: (n) => `${n} ${n === 1 ? "deling" : "delinger"}`,
   theWork: "Arbeidet",
   housing: "Bolig",
   travelToWork: "Reise til jobb",
@@ -568,8 +611,8 @@ const NO: Texts = {
   englishWorks: "Engelsk holder",
   norwegianRequired: "Krever norsk",
   courseHint: "Vi kan anbefale norskkurs",
-  courseText: "Denne jobben krever norsk. Vil du lære det? Vi kan anbefale norskkurs fra en skole vi samarbeider med. Spør oss, så sender vi deg detaljene.",
-  courseButton: "Spør om norskkurs",
+  courseText: "Denne jobben krever norsk. Vi kan anbefale norskkurs på nett.",
+  courseButton: "Spør om kurs",
   experienceVsCertificate: "Erfaring i stedet for fagbrev",
   newToday: "Ny i dag",
   positions: (n) => `${n} ${n === 1 ? "stilling" : "stillinger"}`,
@@ -599,7 +642,6 @@ const NO: Texts = {
   close: "Lukk",
   applyDirect: "Søk direkte hos arbeidsgiveren",
   checkSource: "Se kilden",
-  ownWords: "Arbeidsgiverens egne ord",
   translationNote: "Dette er en oversettelse av arbeidsgiverens norske annonse. Ved avvik gjelder den originale annonsen.",
   translationNoteOther: "Dette er en oversettelse av arbeidsgiverens annonse. Ved avvik gjelder den originale annonsen.",
   back: "Tilbake",
@@ -628,7 +670,6 @@ const NO: Texts = {
   interested: "Interessert",
   pass: "Ikke for meg",
   passed: "Ikke for meg",
-  hide: "Skjul",
   whyPass: "Hvorfor ikke?",
   passLead: "Velg en grunn. Den går til teamet vårt og hjelper oss å vise bedre jobber.",
   sendTitle: "Send til en venn",
@@ -666,21 +707,35 @@ const RO: Texts = {
   employment: "Tip de angajare",
   source: "Sursa:",
   employerAsks: "Ce cere angajatorul",
-  goldTitle: "Calificat și certificat în străinătate? ArbeidMatch te poate recomanda.",
+  goldTitle: "Cum te poate recomanda ArbeidMatch",
   bigAdvantageLabel: "Cum te ajutăm:",
   bigAdvantage: "cu o referință de la ultimul tău șef și un profil complet, ArbeidMatch te poate prezenta angajatorului cu experiența și certificatele deja verificate.",
-  guaranteeLabel: "După ce apeși Recomandă-mă:",
-  guarantee: "verificăm cât mai curând posibil compatibilitatea cu acest rol, profilul și certificatele tale. După ce profilul este verificat, mergem mai departe. Așa angajatorii primesc candidați verificați, potriviți pentru rol.",
-  step1: "Te înregistrezi o dată cu meseria, certificatele și ultimul șef direct",
-  step2: "Mă potrivesc? arată ce mai lipsește",
-  step3: "Apeși Recomandă-mă ca să ne ceri să te recomandăm",
+  step1: "Mă potrivesc? arată ce cerințe îndeplinești",
+  step2: "Îți creezi profilul cu meseria, certificatele și ultimul șef direct",
+  step3: "Când îndeplinești toate cerințele, apeși Recomandă-mă",
   checkIfIFit: "Mă potrivesc?",
   recommendMe: "Recomandă-mă",
   whereTitle: "Unde este jobul",
   openMap: "Deschide harta",
   mapOf: (place) => `Harta zonei ${place}`,
   whereText: "Când anunțul dă doar localitatea, locul exact de muncă se discută la interviu.",
-  aboutJob: "Despre job",
+  keyFacts: "Pe scurt",
+  language: "Limba",
+  positionsLabel: "Posturi",
+  travel: "Drumul",
+  travelBoth: (value) => `Drumul la lucru și drumul până în Norvegia: ${value.charAt(0).toLowerCase()}${value.slice(1)}`,
+  asap: "Cât mai curând",
+  reviewedAsTheyCome: "Candidaturile se analizează pe măsură ce vin",
+  askMinimum: "Care este minimul legal?",
+  askTypical: "Cât se câștigă de obicei?",
+  minimumSentence: (sector) => `Cel mai mic salariu permis de lege în ${sector}.`,
+  typicalSentence: (plural, lower, upper) => `Tipic pentru meseria de ${plural} în Norvegia, înainte de impozit. Jumătate câștigă între ${lower} și ${upper}.`,
+  typicalSource: (year) => `Statistics Norway, tabelul 11418, ${year}`,
+  perMonthNok: (n) => `${n} NOK/lună`,
+  aboutPosition: "Despre post",
+  viewsLabel: (n) => `${n} ${n === 1 ? "vizualizare" : "vizualizări"}`,
+  heartsLabel: (n) => `${n} interesați`,
+  sharesLabel: (n) => `${n} ${n === 1 ? "distribuire" : "distribuiri"}`,
   theWork: "Munca",
   housing: "Cazare",
   travelToWork: "Drumul la lucru",
@@ -699,8 +754,8 @@ const RO: Texts = {
   englishWorks: "Merge și engleza",
   norwegianRequired: "Necesită norvegiană",
   courseHint: "Îți putem recomanda un curs de norvegiană",
-  courseText: "Acest job cere norvegiană. Vrei să o înveți? Îți putem recomanda cursuri de norvegiană de la o școală de încredere cu care lucrăm. Întreabă-ne și îți trimitem detaliile.",
-  courseButton: "Întreabă despre cursurile de norvegiană",
+  courseText: "Acest job cere norvegiană. Îți putem recomanda cursuri online de norvegiană.",
+  courseButton: "Întreabă despre cursuri",
   experienceVsCertificate: "Experiența în locul certificatului de calificare",
   newToday: "Nou azi",
   positions: (n) => (n === 1 ? "1 post" : `${n} posturi`),
@@ -730,7 +785,6 @@ const RO: Texts = {
   close: "Închide",
   applyDirect: "Søk direkte hos arbeidsgiveren",
   checkSource: "Vezi sursa",
-  ownWords: "Cuvintele proprii ale angajatorului",
   translationNote: "Aceasta este o traducere a anunțului în norvegiană al angajatorului. Dacă traducerea diferă, prevalează anunțul original.",
   translationNoteOther: "Aceasta este o traducere a anunțului angajatorului. Dacă traducerea diferă, prevalează anunțul original.",
   back: "Înapoi",
@@ -759,7 +813,6 @@ const RO: Texts = {
   interested: "Interesat",
   pass: "Nu mă interesează",
   passed: "Nu mă interesează",
-  hide: "Ascunde",
   whyPass: "De ce nu?",
   passLead: "Alege un motiv. Ajunge la echipa noastră și ne ajută să arătăm joburi mai bune.",
   sendTitle: "Trimite unui prieten",

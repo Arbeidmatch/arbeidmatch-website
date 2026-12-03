@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CreateProfile } from "@/components/candidate-login/CandidateLoginScreen";
 import { Icon } from "@/components/site/Icon";
 import { MARKET_TEXTS, fitQuestionText, floorSourceText, marketLangHref, type MarketLang } from "@/lib/market-jobs/i18n";
-import { marketCardView, marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayWeek } from "@/lib/market-jobs/pure";
+import { marketCardView, marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayAnswer, type PayWeek } from "@/lib/market-jobs/pure";
 import type { FitAnswer, FitQuestion, StartingPay } from "@/lib/market-jobs/types";
 
 /** The address a shared job carries: the public site, the same on the server and in the browser. */
@@ -28,6 +28,100 @@ function postEvent(id: string, event: MarketEventInput): Promise<boolean> {
   })
     .then((res) => res.ok)
     .catch(() => false);
+}
+
+/**
+ * ORDER 694: the two short questions under the pay, side by side, minimum first.
+ * Pressing one opens its answer under them and closes the other; both are closed
+ * when the page loads. A question whose figure RecOS does not send is not drawn.
+ */
+export function PayQuestions({ minimum, typical, lang = "en" }: { minimum: PayAnswer | null; typical: PayAnswer | null; lang?: MarketLang }) {
+  const t = MARKET_TEXTS[lang];
+  const [open, setOpen] = useState<"min" | "typ" | null>(null);
+  const baseId = useId();
+  const asks = [
+    minimum ? { key: "min" as const, label: t.askMinimum, answer: minimum } : null,
+    typical ? { key: "typ" as const, label: t.askTypical, answer: typical } : null,
+  ].filter((a): a is { key: "min" | "typ"; label: string; answer: PayAnswer } => a !== null);
+  if (!asks.length) return null;
+  return (
+    <>
+      <div className="mj-asks">
+        {asks.map((a) => (
+          <button
+            key={a.key}
+            type="button"
+            className="mj-ask"
+            aria-expanded={open === a.key}
+            aria-controls={`${baseId}-${a.key}`}
+            onClick={() => setOpen(open === a.key ? null : a.key)}
+          >
+            {a.label}
+          </button>
+        ))}
+      </div>
+      {asks.map((a) => (
+        <div key={a.key} id={`${baseId}-${a.key}`} className="mj-ans" hidden={open !== a.key}>
+          <b>{a.answer.figure}</b>
+          <span>{a.answer.sentence}</span>
+          <small>
+            {t.source}{" "}
+            <a href={a.answer.source.url} target="_blank" rel="noopener noreferrer">
+              {a.answer.source.text}
+            </a>
+          </small>
+        </div>
+      ))}
+    </>
+  );
+}
+
+const PHONE = "(max-width: 760px)";
+
+/**
+ * ORDER 694: on a phone the blocks inside are groups that open one at a time
+ * (`defaultOpen` open first, or none); on a tablet and a computer every group
+ * is open and its summary hidden, so the blocks read as headed sections. The
+ * server draws them all open.
+ */
+export function PhoneGroups({ className, defaultOpen = null, lang, children }: { className: string; defaultOpen?: string | null; lang?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const groups = () => Array.from(box.querySelectorAll<HTMLDetailsElement>(":scope > details.mj-grp"));
+    const mq = window.matchMedia(PHONE);
+    const apply = () => {
+      const all = groups();
+      if (!mq.matches) {
+        for (const d of all) d.open = true;
+        return;
+      }
+      const first = all.find((d) => d.dataset.key === defaultOpen) ?? null;
+      for (const d of all) d.open = d === first;
+    };
+    const onToggle = (e: Event) => {
+      const d = e.target as HTMLDetailsElement;
+      if (!d.open) {
+        // Wider than a phone, a group never closes.
+        if (!mq.matches) d.open = true;
+        return;
+      }
+      if (mq.matches) for (const other of groups()) if (other !== d && other.open) other.open = false;
+    };
+    apply();
+    box.addEventListener("toggle", onToggle, true);
+    mq.addEventListener("change", apply);
+    return () => {
+      box.removeEventListener("toggle", onToggle, true);
+      mq.removeEventListener("change", apply);
+    };
+  }, [defaultOpen]);
+  return (
+    <div ref={ref} className={className} lang={lang}>
+      {children}
+    </div>
+  );
 }
 
 /** One view per page load. */
@@ -100,6 +194,7 @@ export function CheckMyPayButton({
   place,
   minimum,
   fit = [],
+  className = "btn navy",
   lang = "en",
 }: {
   id: string;
@@ -107,6 +202,7 @@ export function CheckMyPayButton({
   place: string | null;
   minimum: StartingPay;
   fit?: FitQuestion[];
+  className?: string;
   lang?: MarketLang;
 }) {
   const t = MARKET_TEXTS[lang];
@@ -118,7 +214,7 @@ export function CheckMyPayButton({
   const note = week === "rotation" ? t.rotationNote : pay.overtime > 0 ? t.overtimeNote(pay.overtime) : t.hoursNote(pay.hours);
   return (
     <>
-      <button type="button" className="btn navy" onClick={() => setOpen(true)}>
+      <button type="button" className={className} onClick={() => setOpen(true)}>
         {t.checkMyPay}
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title={t.payTitle}>
@@ -539,68 +635,105 @@ function ShareLinks({ id, title, onShare, lang }: { id: string; title: string; o
   );
 }
 
+/** A count RecOS sent, as a whole number; absent from an ATS that predates it. */
+function count(n: number | null | undefined): number | null {
+  return typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : null;
+}
+
+/** Keep's sign, a bookmark; the site's icon set has none. */
+function KeepIcon() {
+  return (
+    <svg className="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M18 20l-6-3.5L6 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1z" />
+    </svg>
+  );
+}
+
 /**
- * Keep, Interested, Pass and Send, with Hide and Actions. Open on a computer,
- * hidden on a phone until Actions is pressed (CSS decides until the visitor does).
+ * ORDER 694: the four reactions follow the screen. On a computer a navy bar
+ * floating at the bottom centre: Interested with the number of hearts, Keep,
+ * Pass, Send with the number of shares, each with its word. On a tablet and a
+ * phone four round buttons down the right edge, above the bottom bar, the
+ * number under the heart and the share sign, the word under Keep and Pass (CSS
+ * decides by width). Hide is gone; Pass keeps its reasons, Send its window.
  */
-export function MarketActionRail({ id, title, lang = "en" }: { id: string; title: string; lang?: MarketLang }) {
+export function MarketReactions({
+  id,
+  title,
+  hearts,
+  shares,
+  lang = "en",
+}: {
+  id: string;
+  title: string;
+  hearts?: number | null;
+  shares?: number | null;
+  lang?: MarketLang;
+}) {
   const t = MARKET_TEXTS[lang];
-  const [open, setOpen] = useState<boolean | null>(null);
   const [kept, setKept] = useState(false);
   const [interested, setInterested] = useState(false);
   const [passed, setPassed] = useState(false);
+  const [sharedNow, setSharedNow] = useState(false);
   const [dialog, setDialog] = useState<"pass" | "send" | null>(null);
   const shared = useRef(false);
-  const state = open === null ? "auto" : open ? "open" : "closed";
+  const heartCount = count(hearts);
+  const shareCount = count(shares);
+  // The visitor's own press counts at once; RecOS counts it once a day.
+  const heartsShown = heartCount === null ? null : heartCount + (interested ? 1 : 0);
+  const sharesShown = shareCount === null ? null : shareCount + (sharedNow ? 1 : 0);
   return (
-    <div className="mj-rail" data-open={state}>
-      <div className="mj-rail-b" id={`mj-actions-${id}`}>
+    <div className="mj-react" role="group" aria-label={t.actions}>
+      <div className="mj-react-b">
         <button
           type="button"
-          className="mj-act"
+          className="mj-ract"
+          aria-pressed={interested}
+          aria-label={heartsShown === null ? t.interested : `${t.interested}, ${t.heartsLabel(heartsShown)}`}
+          onClick={() => {
+            if (!interested) void postEvent(id, { kind: "interested" });
+            setInterested(true);
+          }}
+        >
+          <span className="mj-ri">
+            <Icon name="heart" />
+          </span>
+          {heartsShown !== null ? <b className="mj-rn">{heartsShown}</b> : null}
+          <span className={`mj-rw${heartsShown !== null ? " mj-rw-n" : ""}`}>{t.interested}</span>
+        </button>
+        <button
+          type="button"
+          className="mj-ract"
           aria-pressed={kept}
           onClick={() => {
             if (!kept) void postEvent(id, { kind: "keep" });
             setKept(true);
           }}
         >
-          <Icon name="badge" />
-          {kept ? t.kept : t.keep}
+          <span className="mj-ri">
+            <KeepIcon />
+          </span>
+          <span className="mj-rw">{kept ? t.kept : t.keep}</span>
+        </button>
+        <button type="button" className="mj-ract" aria-pressed={passed} onClick={() => setDialog("pass")}>
+          <span className="mj-ri">
+            <Icon name="x" />
+          </span>
+          <span className="mj-rw">{passed ? t.passed : t.pass}</span>
         </button>
         <button
           type="button"
-          className="mj-act"
-          aria-pressed={interested}
-          onClick={() => {
-            if (!interested) void postEvent(id, { kind: "interested" });
-            setInterested(true);
-          }}
+          className="mj-ract"
+          aria-label={sharesShown === null ? t.send : `${t.send}, ${t.sharesLabel(sharesShown)}`}
+          onClick={() => setDialog("send")}
         >
-          <Icon name="check" />
-          {t.interested}
-        </button>
-        <button type="button" className="mj-act" aria-pressed={passed} onClick={() => setDialog("pass")}>
-          <Icon name="x" />
-          {passed ? t.passed : t.pass}
-        </button>
-        <button type="button" className="mj-act" onClick={() => setDialog("send")}>
-          <Icon name="arrow" />
-          {t.send}
+          <span className="mj-ri">
+            <Icon name="share" />
+          </span>
+          {sharesShown !== null ? <b className="mj-rn">{sharesShown}</b> : null}
+          <span className={`mj-rw${sharesShown !== null ? " mj-rw-n" : ""}`}>{t.send}</span>
         </button>
       </div>
-      <button
-        type="button"
-        className="mj-rail-t"
-        aria-controls={`mj-actions-${id}`}
-        aria-expanded={state === "open" ? true : state === "closed" ? false : undefined}
-        onClick={() => {
-          const shownNow = open ?? window.matchMedia("(min-width: 761px)").matches;
-          setOpen(!shownNow);
-        }}
-      >
-        <span className="mj-hide">{t.hide}</span>
-        <span className="mj-show">{t.actions}</span>
-      </button>
 
       <Dialog open={dialog === "pass"} onClose={() => setDialog(null)} title={t.whyPass}>
         <p>{t.passLead}</p>
@@ -628,6 +761,7 @@ export function MarketActionRail({ id, title, lang = "en" }: { id: string; title
           onShare={() => {
             if (shared.current) return;
             shared.current = true;
+            setSharedNow(true);
             void postEvent(id, { kind: "send" });
           }}
         />

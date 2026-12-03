@@ -1,41 +1,68 @@
+import { PayQuestions } from "@/components/jobs/MarketJobClient";
 import { MARKET_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
-import { aboutRows } from "@/lib/market-jobs/pure";
+import { keyFactRows, minimumAnswer, typicalAnswer } from "@/lib/market-jobs/pure";
 import type { MarketSiteDetail } from "@/lib/market-jobs/types";
 
 /**
- * ORDER 688: About the job. Rows that say the same sentence are one row whose
- * label names them all ("Housing, travel to work, travel to Norway: Discussed
- * at the interview"), with each small note once beside it; the kind of
- * employment never repeats the extent the Hours row states.
+ * ORDER 694: Key facts, the first card under the band. One fact a row, label
+ * left and value right: Pay, Housing, Start, Employment, Hours, Language,
+ * Positions, Apply by, Travel. Rows that say the same sentence are one row
+ * (ORDER 688). Under the pay, the two questions; their answers stay closed
+ * until pressed, so the long sentences are no longer always on screen.
  */
-export function AboutTheJob({
+export function KeyFacts({
   job,
+  pay,
   lang,
 }: {
-  job: Pick<MarketSiteDetail, "id" | "housing" | "travelToWork" | "travelToNorway" | "start" | "employment" | "hours" | "applyBy" | "applyByDate">;
+  job: Pick<
+    MarketSiteDetail,
+    | "id"
+    | "trade"
+    | "pay"
+    | "payFloor"
+    | "typical"
+    | "housing"
+    | "travelToWork"
+    | "travelToNorway"
+    | "start"
+    | "employment"
+    | "hours"
+    | "applyBy"
+    | "applyByDate"
+    | "englishWorks"
+    | "norwegianRequired"
+    | "positions"
+  >;
+  pay: string;
   lang: MarketLang;
 }) {
   const t = MARKET_TEXTS[lang];
   return (
-    <div className="card">
-      <h2 className="mj-h2">{t.aboutJob}</h2>
-      <dl className="mj-about">
-        {aboutRows(job, lang).map((row) => (
+    <div className="card mj-facts-card">
+      <h2 className="mj-h2">{t.keyFacts}</h2>
+      <dl className="mj-facts">
+        <div className="mj-row mj-payr">
+          <dt>{t.pay}</dt>
+          <dd>
+            <span className="mj-payv">{pay}</span>
+            <PayQuestions minimum={minimumAnswer(job, lang)} typical={typicalAnswer(job, lang)} lang={lang} />
+          </dd>
+        </div>
+        {keyFactRows(job, lang).map((row) => (
           <div key={row.label} className="mj-row">
             <dt>{row.label}</dt>
             <dd>
               {row.value}
               {row.notes.map((n) => (
-                <span key={n} className="mj-usual">
-                  {" "}
+                <small key={n} className="mj-usual">
                   {n}
-                </span>
+                </small>
               ))}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="mj-jobid">{t.jobIdFrom(job.id)}</p>
     </div>
   );
 }
@@ -44,11 +71,12 @@ export function AboutTheJob({
 export const COURSE_TOPIC = "Norwegian courses";
 
 /**
- * ORDER 688, step 13: on a job whose advert asks for Norwegian, one short box
- * under the pay card. Its button opens the site's existing support request
- * (the candidate Send a message form) with the topic set to Norwegian courses
- * and the job's ID carried along, so the request lands where those requests
- * land today, as one item. No school, no price, no address, no promise.
+ * ORDER 688, step 13: on a job whose advert asks for Norwegian, one short box.
+ * Its button opens the site's existing support request (the candidate Send a
+ * message form) with the topic set to Norwegian courses and the job's ID
+ * carried along, so the request lands where those requests land today, as one
+ * item. No provider, no price, no address, no promise. ORDER 694: one line and
+ * one button; the courses are online.
  */
 export function NorwegianCourseBox({ job, lang }: { job: Pick<MarketSiteDetail, "id" | "norwegianRequired" | "englishWorks">; lang: MarketLang }) {
   if (job.norwegianRequired !== true || job.englishWorks) return null;
