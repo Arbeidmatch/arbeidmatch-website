@@ -21,7 +21,7 @@ export const INPUT_REFUSALS: Record<string, string> = {
   consent_required: "Tick the consent to continue.",
 };
 
-export const CITIZENSHIP_REFUSED = "At this time, ArbeidMatch accepts candidate profiles only from EU/EEA citizens and holders of a Norwegian work permit.";
+export const CITIZENSHIP_REFUSED = "ArbeidMatch works with EU/EEA citizens and with holders of a Norwegian work permit.";
 
 /**
  * One request a minute per address, per instance: set only once a letter went

@@ -858,3 +858,7 @@
   .ams .jf-main .jgrid{grid-template-columns:minmax(0,1fr)}
   .ams .jf-sec{padding-top:16px}
 }
+
+/* ORDER 690: on the glass of a sheet the page behind shows through, so links and the unselected segment take a darker ink to hold 4.5 to 1. */
+.ams .sheet .plink,.ams .sheet .row a.plink{color:#5f4800}
+.ams .sheet .seg button{color:#3b4652}

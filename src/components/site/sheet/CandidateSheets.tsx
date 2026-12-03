@@ -269,8 +269,8 @@ export function RegisterSheet({ open, close, preset }: SheetProps) {
       {refused ? (
         <Hint>
           {rule === "eu_eea_or_work_permit"
-            ? "At this time, ArbeidMatch accepts candidate profiles only from EU/EEA citizens and holders of a Norwegian work permit."
-            : "At this time, ArbeidMatch accepts candidate profiles only from EU/EEA citizens (passport or national ID card)."}
+            ? "ArbeidMatch works with EU/EEA citizens and with holders of a Norwegian work permit."
+            : "ArbeidMatch works with EU/EEA citizens (passport or national ID card)."}
         </Hint>
       ) : (
         <form

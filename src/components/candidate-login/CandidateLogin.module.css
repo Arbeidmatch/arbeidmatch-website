@@ -189,7 +189,7 @@
   align-items: center;
   gap: 0.75rem;
   font-size: 0.75rem;
-  color: #71717a;
+  color: var(--muted);
 }
 
 .divider span:first-child,
@@ -307,7 +307,7 @@
 
 .link:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.85;
   text-decoration: none;
 }
 
@@ -324,8 +324,8 @@
   align-items: flex-start;
   gap: 0.5rem;
   border-radius: 6px;
-  border: 1px solid #dc2626;
-  background: rgba(239, 68, 68, 0.9);
+  border: 1px solid #7f1d1d;
+  background: #b91c1c;
   padding: 0.75rem;
   font-size: 0.875rem;
   font-weight: 500;
@@ -428,11 +428,11 @@
   text-align: center;
   font-size: 0.75rem;
   font-style: italic;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .powered a {
-  color: rgba(201, 168, 76, 0.6);
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -543,4 +543,68 @@
   color: var(--text);
   color-scheme: dark;
   padding: 1.25rem;
+}
+
+/*
+ * Inside the market job's window (ORDER 690) the white dialog is the one ground:
+ * no navy panel in it, the choices are ordinary rows on it, and every text is
+ * dark on light at 4.5 to 1 or better (the site's own --text, --soft, --goldink).
+ */
+.embed {
+  --bg: #ffffff;
+  --text: #0d1b2a;
+  --muted: #4c5967;
+  --link: #7f6000;
+  background: transparent;
+  color: var(--text);
+  color-scheme: light;
+  padding: 0;
+}
+
+.embed .label,
+.embed .notice,
+.embed .consent {
+  color: var(--text);
+}
+
+.embed .input,
+.embed .choice {
+  border-color: #aeb6c0;
+  background: #f5f4f0;
+  color: var(--text);
+}
+
+.embed .input:focus {
+  border-color: var(--link);
+  box-shadow: 0 0 0 2px rgba(127, 96, 0, 0.35);
+}
+
+.embed .choiceOn {
+  border-color: var(--link);
+  background: #fbf6e6;
+  box-shadow: 0 0 0 1px var(--link);
+}
+
+.embed .notice {
+  border-color: #c9a84c;
+  background: #fbf6e6;
+  font-size: 0.9375rem;
+}
+
+.embed .consent {
+  border-color: #aeb6c0;
+  background: #f5f4f0;
+}
+
+.embed .consent a,
+.embed .link {
+  color: var(--link);
+}
+
+.embed .birth select {
+  color-scheme: light;
+}
+
+.embed .primary {
+  color: #0d1b2a;
 }
