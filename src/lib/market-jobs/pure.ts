@@ -597,11 +597,6 @@ export function photoPosition(photo: { focusX: number; focusY: number }): string
   return `${c(photo.focusX)}% ${c(photo.focusY)}%`;
 }
 
-/** ORDER 694: a usable photo: an https address on a job that carries one. */
-export function usablePhoto(photo: MarketSiteCard["photo"]): { url: string; focusX: number; focusY: number } | null {
-  return photo && typeof photo.url === "string" && /^https:\/\//.test(photo.url) ? photo : null;
-}
-
 /** ORDER 688, step 18: one fact as a page prints it, and where. */
 export type PageFact = { where: string; text: string };
 

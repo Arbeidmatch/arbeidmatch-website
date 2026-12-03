@@ -9,7 +9,7 @@ import { MarketReactions, PayQuestions } from "@/components/jobs/MarketJobClient
 import { KeyFacts } from "@/components/jobs/MarketJobParts";
 
 import { MARKET_LANGS, MARKET_TEXTS, type MarketLang } from "./i18n";
-import { keyFactRows, minimumAnswer, pageFacts, photoPosition, repeatedFacts, typicalAnswer, usablePhoto } from "./pure";
+import { keyFactRows, minimumAnswer, pageFacts, photoPosition, repeatedFacts, typicalAnswer } from "./pure";
 import type { MarketSiteDetail } from "./types";
 
 /* ORDER 694: the market job page reads key facts first, each action once, reactions follow the screen, pay questions, photo frame. */
@@ -229,11 +229,9 @@ describe("the reactions (step 7)", () => {
 });
 
 describe("the photo frame (step 11)", () => {
-  it("only an https photo is drawn, its focus kept inside the frame", () => {
-    expect(usablePhoto(null)).toBeNull();
-    expect(usablePhoto({ url: "http://x/y.jpg", focusX: 50, focusY: 50 })).toBeNull();
-    expect(usablePhoto({ url: "https://x/y.jpg", focusX: 50, focusY: 30 })).toEqual({ url: "https://x/y.jpg", focusX: 50, focusY: 30 });
+  it("the focus point is kept inside the frame; the test photo needs a private test job", () => {
     expect(photoPosition({ focusX: 120, focusY: -5 })).toBe("100% 0%");
+    expect(PAGE).toContain('job.privateTest && query.testphoto === "1" ? TEST_PHOTO : photoOf(job.photo)');
   });
 
   it("with a photo the title sits on it and the band holds only the back link and language", () => {

@@ -27,7 +27,8 @@ import {
   tradeName,
   type MarketLang,
 } from "@/lib/market-jobs/i18n";
-import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, marketJobPath, marketPageIndexable, openMapUrl, pageEyebrow, photoPosition, usablePhoto } from "@/lib/market-jobs/pure";
+import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, marketJobPath, marketPageIndexable, openMapUrl, pageEyebrow, photoPosition } from "@/lib/market-jobs/pure";
+import { TEST_PHOTO, photoOf } from "@/lib/market-jobs/list-item";
 import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
 
 /**
@@ -54,7 +55,7 @@ import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
  */
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string | string[] }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string | string[]; testphoto?: string | string[] }> };
 
 const NOINDEX: Metadata["robots"] = { index: false, follow: false };
 
@@ -146,7 +147,8 @@ function SimilarJobs({ job, lang }: { job: MarketSiteDetail; lang: MarketLang })
 
 export default async function MarketJobPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const lang = parseMarketLang((await searchParams).lang);
+  const query = await searchParams;
+  const lang = parseMarketLang(query.lang);
   const t = MARKET_TEXTS[lang];
   const found = await load(id);
   if (!found) notFound();
@@ -199,7 +201,8 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
     );
   }
 
-  const photo = usablePhoto(job.photo);
+  // ORDER 694: the frozen test photo (?testphoto=1) only on a private test job, as the list does (ORDER 693).
+  const photo = job.privateTest && query.testphoto === "1" ? TEST_PHOTO : photoOf(job.photo);
   // The title block: in the band, or on the photo when the job has one.
   const heading = (
     <div className="mj-head">
