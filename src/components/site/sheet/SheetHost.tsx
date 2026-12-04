@@ -1,17 +1,54 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 
 import { siteLang, type SiteLang } from "@/components/site/siteNav";
 import { MARKETING_COOKIE_SETTINGS_EVENT } from "@/lib/marketing-cookie-consent";
 
-import { AccessSheet } from "./AccessSheet";
-import { AlertsSheet, MessageSheet, RegisterSheet } from "./CandidateSheets";
-import { ContactSheet } from "./ContactSheet";
-import { InviteSheet } from "./InviteSheet";
-import { RequestSheet } from "./RequestSheet";
 import { CookiesSheet, LoginSheet, MenuSheet, NotifySheet, PricesSheet } from "./sheets";
+
+/**
+ * ORDER 713: the form sheets (request, contact, access, invite and the candidate
+ * ones) are some 2,300 lines that every page shipped and ran before its first
+ * paint, although they render only when opened; on a phone that work is what
+ * held the largest text back. They load on demand now, and are fetched as soon
+ * as the browser is idle after the page has loaded, so a press still opens one
+ * at once. The menu, login and cookie sheets are small and stay in the page.
+ */
+const loadAccess = () => import("./AccessSheet");
+const loadCandidate = () => import("./CandidateSheets");
+const loadContact = () => import("./ContactSheet");
+const loadInvite = () => import("./InviteSheet");
+const loadRequest = () => import("./RequestSheet");
+
+const AccessSheet = dynamic(() => loadAccess().then((m) => m.AccessSheet), { ssr: false });
+const AlertsSheet = dynamic(() => loadCandidate().then((m) => m.AlertsSheet), { ssr: false });
+const MessageSheet = dynamic(() => loadCandidate().then((m) => m.MessageSheet), { ssr: false });
+const RegisterSheet = dynamic(() => loadCandidate().then((m) => m.RegisterSheet), { ssr: false });
+const ContactSheet = dynamic(() => loadContact().then((m) => m.ContactSheet), { ssr: false });
+const InviteSheet = dynamic(() => loadInvite().then((m) => m.InviteSheet), { ssr: false });
+const RequestSheet = dynamic(() => loadRequest().then((m) => m.RequestSheet), { ssr: false });
+
+function prefetchSheetsWhenIdle(): () => void {
+  let idle: number | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const fetchAll = () => {
+    for (const load of [loadRequest, loadContact, loadCandidate, loadAccess, loadInvite]) void load().catch(() => {});
+  };
+  const schedule = () => {
+    if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(fetchAll, { timeout: 4000 });
+    else timer = setTimeout(fetchAll, 1500);
+  };
+  if (document.readyState === "complete") schedule();
+  else window.addEventListener("load", schedule, { once: true });
+  return () => {
+    window.removeEventListener("load", schedule);
+    if (idle !== undefined) window.cancelIdleCallback?.(idle);
+    if (timer !== undefined) clearTimeout(timer);
+  };
+}
 
 /**
  * Opens the site's sheets over any page (ORDER 295). A page asks for one with
@@ -27,7 +64,7 @@ export const OPEN_SHEET_EVENT = "am:open-sheet";
 export type SheetPreset = Record<string, string>;
 export type SheetProps = { lang: SiteLang; preset: SheetPreset; open: boolean; close: () => void; openSheet: (id: SheetId, preset?: SheetPreset) => void };
 
-const SHEETS: Record<SheetId, (p: SheetProps) => ReactNode> = {
+const SHEETS: Record<SheetId, ComponentType<SheetProps> | ((p: SheetProps) => ReactNode)> = {
   login: LoginSheet,
   menu: MenuSheet,
   cookies: CookiesSheet,
@@ -93,6 +130,8 @@ export function SheetHost({ children }: { children?: ReactNode }) {
       window.removeEventListener(OPEN_SHEET_EVENT, onOpenSheet);
     };
   }, [open]);
+
+  useEffect(() => prefetchSheetsWhenIdle(), []);
 
   // A sheet never outlives the page it was opened on.
   useEffect(() => {
