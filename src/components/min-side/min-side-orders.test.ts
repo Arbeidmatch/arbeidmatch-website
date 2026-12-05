@@ -63,7 +63,7 @@ describe("signer and payer", () => {
   it("the page saves both together and never sends them with the firm's fields; the proxy passes four bounded strings", () => {
     const firm = readFileSync(path.join(process.cwd(), "src/components/min-side/MinSideFirm.tsx"), "utf8");
     expect(firm).toContain('action: "signer_payer"');
-    expect(firm).toContain("delete all.signer_payer;");
+    expect(firm).toContain("const { signer_payer: _signerPayer, ...fields } = c;");
     const route = readFileSync(path.join(process.cwd(), "src/app/api/min-side/[token]/route.ts"), "utf8");
     expect(route).toContain('if (action === "signer_payer")');
     expect(route).toContain("signer_name: field(raw.signer_name, 120)");

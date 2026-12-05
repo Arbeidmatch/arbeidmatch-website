@@ -180,12 +180,12 @@ function DeliveryRow({ ehf, onChange }: { ehf: boolean; onChange: (ehf: boolean)
 
 /** Everything about the firm that can be saved, as it stands now: a row sends its own part over this. */
 export function detailsOf(c: Company): Details {
-  const all: Details = { ...c };
+  // ORDER 773: who signs and who approves payment are saved by their own action, never with the firm's fields.
+  const { signer_payer: _signerPayer, ...fields } = c;
+  const all: Details = { ...fields };
   // The name and the number are the register's: they are shown and never sent.
   delete all.name;
   delete all.org_number;
-  // ORDER 773: who signs and who approves payment are saved by their own action, never with the firm's fields.
-  delete all.signer_payer;
   return all;
 }
 
