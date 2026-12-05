@@ -1,9 +1,24 @@
 import { SignJWT, jwtVerify } from "jose";
 
+export const PREMIUM_JWT_SECRET_MISSING =
+  "PREMIUM_JWT_SECRET is not configured: premium tokens cannot be signed or verified, so paid premium access is refused.";
+
+/** The problem with the premium signing secret, or null when it is set. */
+export function premiumJwtSecretProblem(env: NodeJS.ProcessEnv = process.env): string | null {
+  return env.PREMIUM_JWT_SECRET?.trim() ? null : PREMIUM_JWT_SECRET_MISSING;
+}
+
+// ORDER 780: the secret was missing in production for two weeks and nobody was told.
+// Say it in the server log the moment this module loads in production.
+if (process.env.NODE_ENV === "production" && process.env.VERCEL_ENV === "production") {
+  const problem = premiumJwtSecretProblem();
+  if (problem) console.error(`[premium] ${problem}`);
+}
+
 function getSecret(): Uint8Array {
-  const raw = process.env.PREMIUM_JWT_SECRET;
-  if (!raw?.trim()) throw new Error("PREMIUM_JWT_SECRET is not configured.");
-  return new TextEncoder().encode(raw.trim());
+  const problem = premiumJwtSecretProblem();
+  if (problem) throw new Error(problem);
+  return new TextEncoder().encode(process.env.PREMIUM_JWT_SECRET!.trim());
 }
 
 export async function signPremiumJwt(params: {
