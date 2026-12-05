@@ -24,6 +24,7 @@ import {
   Receipt,
   Send,
   Users,
+  ClipboardList,
   type LucideIcon,
 } from "lucide-react";
 import MinSidePasskeys, { usePasskeysSupported } from "@/components/min-side/MinSidePasskeys";
@@ -59,6 +60,7 @@ import {
   alertsWords,
   cityQuestionRequest,
   dayNo,
+  orderStateNo,
   intentFromSearch,
   projectPrefill,
   planWords,
@@ -113,6 +115,7 @@ function footerLine(orgNumber: string | null): string {
 
 /** Each row's 28px rounded icon and its colour, as in the iOS Settings list. */
 const ICONS: Record<SectionKey, { icon: LucideIcon; bg: string }> = {
+  bestillinger: { icon: ClipboardList, bg: "#1F7A4D" },
   annonser: { icon: Megaphone, bg: "#B5452F" },
   varsler: { icon: Bell, bg: "#1B2B44" },
   ansetter: { icon: Building2, bg: "#2F6FB0" },
@@ -749,6 +752,40 @@ export default function MinSideClient({ token }: { token: string }) {
                     key={profile.annonser.state === "ok" ? profile.annonser.adverts.map((a) => `${a.id}:${a.group}`).join(",") : "unavailable"}
                     annonser={profile.annonser}
                   />
+                </Screen>
+              ) : null}
+
+              {/* ORDER 773: the firm's orders with their positions and where they stand; Bekreft while one waits. */}
+              {section === "bestillinger" ? (
+                <Screen section="bestillinger">
+                  {profile.orders.length === 0 ? <p className={`${CARD} p-5 ${BODY} ${GREY}`}>Dere har ingen bestillinger hos oss ennå.</p> : null}
+                  {profile.orders.map((o, i) => (
+                    <div key={`${o.created_at ?? ""}-${i}`} className="flex flex-col" data-order="">
+                      <p className={GROUP_HEAD}>
+                        {[o.created_at && dayNo(o.created_at) ? `Bestilling ${dayNo(o.created_at)}` : "Bestilling", orderStateNo(o)].join(" · ")}
+                      </p>
+                      <ul className={GROUP}>
+                        {o.positions.map((p) => (
+                          <li key={p.number} className={`${ROW} flex-wrap justify-between py-3`}>
+                            <div className="min-w-0 flex-1">
+                              <p className={`break-words font-semibold ${BODY} ${NAVY}`}>
+                                {p.number}. {p.title}
+                              </p>
+                              {p.line ? <p className={`${SMALL} ${GREY}`}>{p.line}</p> : null}
+                            </div>
+                            <span className={`shrink-0 text-right ${SMALL} ${GREY}`}>
+                              {[p.headcount ? `${p.headcount} ${p.headcount === 1 ? "person" : "personer"}` : "Antall mangler", p.confirmed_at ? "Bekreftet" : p.missing ? "Mangler en opplysning" : "Venter"].join(" · ")}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      {o.confirm_url ? (
+                        <a href={o.confirm_url} className={`${PILL_GREEN} mt-3 self-start`}>
+                          Bekreft bestillingen
+                        </a>
+                      ) : null}
+                    </div>
+                  ))}
                 </Screen>
               ) : null}
 

@@ -35,7 +35,16 @@ export type Company = {
   invoice_reference: string;
   /** ORDER 273: the firm's website, edited in place on Firma; "" from an ATS that does not send it. */
   website: string;
+  /** ORDER 773: who signs for the firm and who approves payment (null: the signer); null from an older ATS. */
+  signer_payer: SignerPayer | null;
 };
+
+export type SignerPerson = { name: string; email: string };
+export type SignerPayer = { signer: SignerPerson | null; approver: SignerPerson | null };
+
+/** ORDER 773: one order the firm gave (a request group), its positions and, while one waits, this person's own Confirm link. */
+export type OrderPositionNo = { number: number; title: string; line: string; headcount: number | null; confirmed_at: string | null; missing: boolean };
+export type ClientOrder = { created_at: string | null; positions: OrderPositionNo[]; confirm_url: string | null };
 
 export type Contact = { id: string; full_name: string; role: string; email: string; phone: string; mine: boolean };
 
@@ -154,6 +163,8 @@ export type Profile = {
   signoff: SignoffView | null;
   /** ORDER 476: "sourcing" for a recruitment or staffing firm, which is offered "Be om kandidater", never staffing; "staffing" from an older ATS. */
   service: MinSideService;
+  /** ORDER 773: the firm's orders; empty from an older ATS, and then the section is not listed. */
+  orders: ClientOrder[];
 };
 
 export type MinSideService = "staffing" | "sourcing";
@@ -341,6 +352,50 @@ function alertsFrom(a: Record<string, unknown>): Alerts {
   };
 }
 
+function signerPersonFrom(v: unknown): SignerPerson | null {
+  const o = (v && typeof v === "object" ? v : null) as Record<string, unknown> | null;
+  const name = o ? str(o.name, 120) : "";
+  return name ? { name, email: str(o?.email, 254) } : null;
+}
+
+/** ORDER 773: who signs and who approves payment, as the ATS sends them; null when it sends nothing. */
+export function signerPayerFrom(v: unknown): SignerPayer | null {
+  const o = (v && typeof v === "object" ? v : null) as Record<string, unknown> | null;
+  return o ? { signer: signerPersonFrom(o.signer), approver: signerPersonFrom(o.approver) } : null;
+}
+
+/** ORDER 773: the firm's orders, bounded; a Confirm link only to our own app. */
+export function ordersFrom(v: unknown): ClientOrder[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((o): o is Record<string, unknown> => Boolean(o) && typeof o === "object")
+    .map((o) => ({
+      created_at: typeof o.created_at === "string" ? o.created_at : null,
+      positions: (Array.isArray(o.positions) ? o.positions : [])
+        .filter((p): p is Record<string, unknown> => Boolean(p) && typeof p === "object")
+        .map((p) => ({
+          number: typeof p.number === "number" ? p.number : 0,
+          title: str(p.title, 200),
+          line: str(p.line, 300),
+          headcount: typeof p.headcount === "number" && Number.isFinite(p.headcount) ? p.headcount : null,
+          confirmed_at: typeof p.confirmed_at === "string" ? p.confirmed_at : null,
+          missing: p.missing === true,
+        }))
+        .slice(0, 50),
+      confirm_url: ownLink(o.confirm_url),
+    }))
+    .filter((o) => o.positions.length > 0)
+    .slice(0, 50);
+}
+
+/** ORDER 773: an order's state in a few words: confirmed, or how many positions wait for confirmation. */
+export function orderStateNo(o: ClientOrder): string {
+  const open = o.positions.filter((p) => !p.confirmed_at).length;
+  if (!open) return "Bekreftet";
+  if (open === o.positions.length) return "Venter på bekreftelse";
+  return `${open} av ${o.positions.length} venter på bekreftelse`;
+}
+
 /** The ATS's answer as the page uses it, or null when it is not a page at all. */
 export function profileFrom(raw: unknown): Profile | null {
   const r = (raw && typeof raw === "object" ? raw : null) as Record<string, unknown> | null;
@@ -375,7 +430,9 @@ export function profileFrom(raw: unknown): Profile | null {
       invoice_ehf: c.invoice_ehf === true,
       invoice_reference: str(c.invoice_reference, 120),
       website: str(c.website, 200),
+      signer_payer: signerPayerFrom(c.signer_payer),
     },
+    orders: ordersFrom(r.orders),
     contacts: list(r.contacts)
       .filter((k) => typeof k.id === "string")
       .map((k) => ({ id: String(k.id), full_name: str(k.full_name, 120), role: str(k.role, 80), email: str(k.email, 254), phone: str(k.phone, 24), mine: k.mine === true }))
@@ -527,7 +584,7 @@ export function addressLine(street: string, postcode: string, town: string): str
  * "Fakturaopplysninger" is where invoices are sent; "Fakturaer" is the
  * invoices themselves. They are two sections because they are two questions.
  */
-export type SectionKey = "annonser" | "firma" | "fakturaopplysninger" | "kontakter" | "meldinger" | "kandidater" | "tilbud" | "timelister" | "fakturaer" | "dokumenter" | "varsler" | "ansetter" | "innlogging";
+export type SectionKey = "bestillinger" | "annonser" | "firma" | "fakturaopplysninger" | "kontakter" | "meldinger" | "kandidater" | "tilbud" | "timelister" | "fakturaer" | "dokumenter" | "varsler" | "ansetter" | "innlogging";
 
 export type SectionGroup = "firmaet" | "samarbeidet";
 // ORDER 273: what passes between us first, with Prosjektvarsler at its top; the firm under it.
@@ -542,6 +599,8 @@ export const SECTION_GROUPS: { key: SectionGroup; label: string }[] = [
  */
 export const SECTIONS: { key: SectionKey; group: SectionGroup; label: string; about: string; rare?: boolean }[] = [
   // ORDER 276: first, as on the board "Min side - Annonser"; only in the list for a firm with adverts on JobbOS (visibleSections).
+  // ORDER 773: the orders the firm gave us, first while there are any (visibleSections).
+  { key: "bestillinger", group: "samarbeidet", label: "Bestillinger", about: "Bestillingene dere har gitt oss, med stillingene og hvor de står." },
   { key: "annonser", group: "samarbeidet", label: "Annonser", about: "Stillingsannonsene firmaet har på jobbtavlen vår." },
   // His order, 9 November 2026: Prosjektvarsler first under Samarbeidet med oss, Bedrifter som ansetter second.
   { key: "varsler", group: "samarbeidet", label: "Prosjektvarsler", about: "Varslene om bygg- og anleggsprosjekter, og abonnementet." },
@@ -562,8 +621,10 @@ export const SECTIONS: { key: SectionKey; group: SectionGroup; label: string; ab
 ];
 
 /** The sections this person's list shows: "Bedrifter som ansetter" only with hiring alerts, "Annonser" only with adverts on JobbOS. */
-export function visibleSections(p: Pick<Profile, "hiring"> & Partial<Pick<Profile, "annonser">>): typeof SECTIONS {
-  return SECTIONS.filter((s) => (s.key !== "ansetter" || p.hiring !== null) && (s.key !== "annonser" || (p.annonser ?? null) !== null));
+export function visibleSections(p: Pick<Profile, "hiring"> & Partial<Pick<Profile, "annonser" | "orders">>): typeof SECTIONS {
+  return SECTIONS.filter(
+    (s) => (s.key !== "ansetter" || p.hiring !== null) && (s.key !== "annonser" || (p.annonser ?? null) !== null) && (s.key !== "bestillinger" || (p.orders ?? []).length > 0),
+  );
 }
 
 /** The section an address asks for (#fakturaer), or null for anything else, a dialog's hash included. */
@@ -580,6 +641,7 @@ const count = (n: number, one: string, many: string, none: string) => (n === 0 ?
 /** A few words under a section's name in the list, so the list already says where things stand. */
 export function sectionHint(key: SectionKey, p: Profile): string {
   if (key === "annonser") return p.annonser ? annonserHint(p.annonser) : "";
+  if (key === "bestillinger") return p.orders.some((o) => o.confirm_url) ? "Venter på bekreftelse" : count(p.orders.length, "bestilling", "bestillinger", "Ingen ennå");
   if (key === "firma") return p.company.city || "Adresse og kontakt";
   if (key === "fakturaopplysninger") return p.company.invoice_ehf ? "EHF" : p.company.invoice_email ? "På e-post" : "Ikke oppgitt";
   if (key === "kontakter") return count(p.contacts.length, "person", "personer", "Ingen registrert");

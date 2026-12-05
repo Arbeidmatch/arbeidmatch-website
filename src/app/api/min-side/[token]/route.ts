@@ -89,6 +89,19 @@ export async function POST(request: NextRequest, ctx: Ctx) {
     const answer = await callAts(`/api/public/client-profile/${token}`, { method: "POST", visitorHeaders: request.headers, body });
     return noStoreJson(answer.body, { status: answer.status });
   }
+  // ORDER 773: who signs and who approves payment; four plain strings, bounded. The ATS checks them.
+  if (action === "signer_payer") {
+    const field = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+    const body = {
+      action,
+      signer_name: field(raw.signer_name, 120),
+      signer_email: field(raw.signer_email, 254),
+      approver_name: field(raw.approver_name, 120),
+      approver_email: field(raw.approver_email, 254),
+    };
+    const answer = await callAts(`/api/public/client-profile/${token}`, { method: "POST", visitorHeaders: request.headers, body });
+    return noStoreJson(answer.body, { status: answer.status });
+  }
   // ORDER 273: Stopp varslene, "Senere" on the key dialog, and Sjekk firma: the action word alone.
   // ORDER 272: "Senere" on the Forsprang install prompt; the ATS keeps it away for thirty days.
   if (action === "alert_stop" || action === "passkey_prompt_dismiss" || action === "company_report" || action === "app_prompt_later") {

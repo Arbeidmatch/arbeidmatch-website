@@ -143,14 +143,69 @@ function SwitchRow({ label, on, onChange }: { label: string; on: boolean; onChan
   );
 }
 
+/** ORDER 773: how the invoices go, EHF or e-mail, one choice saved at once. */
+function DeliveryRow({ ehf, onChange }: { ehf: boolean; onChange: (ehf: boolean) => Promise<Saved> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const pick = async (next: boolean) => {
+    if (next === ehf) return;
+    setBusy(true);
+    setError(null);
+    const r = await onChange(next);
+    setBusy(false);
+    if (!r.ok) setError(r.message);
+  };
+  const chip = (on: boolean) => `rounded-full border px-3.5 py-1.5 ${SMALL} font-semibold disabled:opacity-50 ${on ? "border-[#1B2B44] bg-[#1B2B44] text-white" : "border-[#1B2B44] bg-white text-[#1B2B44]"}`;
+  return (
+    <div className={`${ROW} flex-wrap`}>
+      <span className={`min-w-0 flex-1 ${BODY} ${NAVY}`} id="ms-invoice-by">
+        Faktura sendes med
+      </span>
+      <span className="flex gap-2" role="radiogroup" aria-labelledby="ms-invoice-by">
+        <button type="button" role="radio" aria-checked={ehf} disabled={busy} className={chip(ehf)} onClick={() => void pick(true)}>
+          EHF
+        </button>
+        <button type="button" role="radio" aria-checked={!ehf} disabled={busy} className={chip(!ehf)} onClick={() => void pick(false)}>
+          E-post
+        </button>
+      </span>
+      {error ? (
+        <p role="alert" className={`w-full ${SMALL} text-[#C4231A]`}>
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /** Everything about the firm that can be saved, as it stands now: a row sends its own part over this. */
 export function detailsOf(c: Company): Details {
   const all: Details = { ...c };
   // The name and the number are the register's: they are shown and never sent.
   delete all.name;
   delete all.org_number;
+  // ORDER 773: who signs and who approves payment are saved by their own action, never with the firm's fields.
+  delete all.signer_payer;
   return all;
 }
+
+/**
+ * ORDER 773: who signs for the firm and who approves payment, each a name and
+ * an address; an empty approver means the signer approves payment. Both are
+ * sent together, so changing one never drops the other.
+ */
+function signerPayerBody(c: Company, part: Record<string, string>) {
+  const sp = c.signer_payer;
+  return {
+    action: "signer_payer",
+    signer_name: part.signer_name ?? sp?.signer?.name ?? "",
+    signer_email: part.signer_email ?? sp?.signer?.email ?? "",
+    approver_name: part.approver_name ?? sp?.approver?.name ?? "",
+    approver_email: part.approver_email ?? sp?.approver?.email ?? "",
+  };
+}
+
+const personLine = (p: { name: string; email: string } | null | undefined) => (p ? [p.name, p.email].filter(Boolean).join(", ") : "");
 
 export function FirmaRows({ company: c, send, sendData }: { company: Company; send: Send; sendData: (body: Record<string, unknown>) => Promise<Fetched> }) {
   const [report, setReport] = useState<CompanyReport | null>(null);
@@ -185,6 +240,17 @@ export function FirmaRows({ company: c, send, sendData }: { company: Company; se
         />
         <EditRow label="Telefon" shown={c.phone} fields={[{ key: "phone", label: "Telefon", value: c.phone, type: "tel", inputMode: "tel", max: 24 }]} onSave={save} />
         <EditRow label="Nettside" shown={c.website.replace(/^https?:\/\//, "").replace(/\/$/, "")} fields={[{ key: "website", label: "Nettside", value: c.website, type: "url", inputMode: "url", max: 200 }]} onSave={save} />
+        {c.signer_payer ? (
+          <EditRow
+            label="Signerer for firmaet"
+            shown={personLine(c.signer_payer.signer)}
+            fields={[
+              { key: "signer_name", label: "Fullt navn", value: c.signer_payer.signer?.name ?? "", max: 120 },
+              { key: "signer_email", label: "E-post", value: c.signer_payer.signer?.email ?? "", type: "email", max: 254 },
+            ]}
+            onSave={(part) => send(signerPayerBody(c, part))}
+          />
+        ) : null}
       </div>
 
       <div className={GROUP}>
@@ -225,8 +291,19 @@ export function FakturaRows({ company: c, send }: { company: Company; send: Send
   const save = (part: Details) => send({ action: "company", details: { ...detailsOf(c), ...part } });
   return (
     <div className={GROUP}>
-      <ValueRow label="Faktura-e-post" value={c.invoice_email || "Ikke oppgitt"} locked />
-      <SwitchRow label="Vi tar imot EHF" on={c.invoice_ehf} onChange={(v) => save({ invoice_ehf: v })} />
+      <DeliveryRow ehf={c.invoice_ehf} onChange={(ehf) => save({ invoice_ehf: ehf })} />
+      {!c.invoice_ehf ? <ValueRow label="Faktura-e-post" value={c.invoice_email || "Ikke oppgitt"} locked /> : null}
+      {c.signer_payer ? (
+        <EditRow
+          label="Godkjenner betaling"
+          shown={personLine(c.signer_payer.approver) || (c.signer_payer.signer ? "Den som signerer" : "")}
+          fields={[
+            { key: "approver_name", label: "Fullt navn, hvis en annen enn den som signerer", value: c.signer_payer.approver?.name ?? "", max: 120 },
+            { key: "approver_email", label: "E-post", value: c.signer_payer.approver?.email ?? "", type: "email", max: 254 },
+          ]}
+          onSave={(part) => send(signerPayerBody(c, part))}
+        />
+      ) : null}
       <SwitchRow label="Fakturaadressen er firmaets adresse" on={c.billing_same_as_address} onChange={(v) => save({ billing_same_as_address: v })} />
       {!c.billing_same_as_address ? (
         <EditRow
