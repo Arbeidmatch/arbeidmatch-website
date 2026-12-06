@@ -53,6 +53,8 @@ export type OwnRow = {
   /** /stilling/<slug>, or null when the job has no public page. */
   href: string | null;
   image: string;
+  /** "card" when that picture is the drawn card with the job's words on it, which the list never draws as a photo. */
+  image_kind?: "photo" | "card" | null;
   /** The pay as one line ("220 NOK/hour"), or null when the advert states none. */
   rate: string | null;
 };

@@ -115,6 +115,12 @@ export type PublicJob = {
   industry?: Industry | null;
   /** Our own address, and the photograph behind it carries our mark. */
   image_url?: string | null;
+  /**
+   * "card" when the picture behind image_url is the drawn card: a finished
+   * picture with the job's title and place written on it, made for a Facebook
+   * post. A page never crops it under its own title; it draws no photo instead.
+   */
+  image_kind?: "photo" | "card" | null;
   /** False when the posting has no photograph and is wearing the logo. */
   has_own_photo?: boolean | null;
   /** Who is named on the advert, resolved once in the ATS. */

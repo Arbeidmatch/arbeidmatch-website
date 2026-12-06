@@ -991,9 +991,10 @@ html:has(.ams.mjpage),body:has(.ams.mjpage){overflow-x:clip}
 .ams .jv-wp>.jv-meta:empty{display:none}
 .ams .jv-wp>.jv-ft{margin:18px 24px 22px}
 /* Compact: one thin text row a job. */
-.ams .jv-q{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,1.1fr) auto;gap:18px;align-items:center;padding:15px 26px;font-size:15px;color:var(--soft);min-height:48px}
+.ams .jv-q{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,.9fr) auto;gap:18px;align-items:center;padding:15px 26px;font-size:15px;color:var(--soft);min-height:48px}
 .ams .jv-q>*{min-width:0;overflow-wrap:anywhere}
-.ams .jv-q>.jv-t{font-size:15px;font-weight:800;letter-spacing:0}
+/* The title wraps inside its own column: kept on one line it ran over the place beside it. */
+.ams .jv-q>.jv-t{font-size:15px;font-weight:800;letter-spacing:0;white-space:normal}
 .ams .jv-q>.jn{white-space:nowrap}
 @media (max-width:900px){
   .ams .jf-pbar{display:flex;flex-wrap:wrap;align-items:center}

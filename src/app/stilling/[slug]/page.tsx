@@ -268,8 +268,11 @@ export default async function StillingPage({ params }: Props) {
                 <p>{nextStep}</p>
               </div>
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="ph" style={{ aspectRatio: "4 / 3", objectPosition: "50% 28%" }} src={jobCardImage(job)} alt="" />
+            {/* The drawn card repeats the title beside it and a 4:3 crop cuts its words: only a photograph is shown here. */}
+            {job.image_kind === "card" ? null : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="ph" style={{ aspectRatio: "4 / 3", objectPosition: "50% 28%" }} src={jobCardImage(job)} alt="" />
+            )}
           </div>
         </div>
       </section>

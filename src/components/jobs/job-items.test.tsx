@@ -284,6 +284,14 @@ describe("ORDER 693: photo-ready", () => {
     expect(html("list")).toContain('<span class="jv-slot" aria-hidden="true">');
   });
 
+  it("the drawn card, which carries the job's title in its own pixels, is never drawn as the photo under the title", () => {
+    expect(ownItem(own, "en").photo).not.toBeNull();
+    expect(ownItem({ ...own, image_kind: "card" }, "en").photo).toBeNull();
+    const out = renderToStaticMarkup(<JobItems entries={[{ kind: "own", job: { ...own, image_kind: "card" } }]} view="cards" lang="en" />);
+    expect(out).not.toContain("jv-pc");
+    expect(out).toContain('<span class="jv-slot" aria-hidden="true">');
+  });
+
   it("the test photo appears only on a private test list that asks for it", () => {
     expect(marketItem(card(), "en", { testPhoto: true }).photo).toBeNull();
     expect(marketItem(card(), "en", { testPhoto: true, privateTest: true }).photo).toEqual(TEST_PHOTO);

@@ -147,7 +147,8 @@ export function ownItem(job: OwnRow, lang: MarketLang): JobItem {
     applyBy: null,
     applyShort: null,
     counts: { views: count(job.public_views) ?? 0, hearts: count(job.public_likes) ?? 0, shares: count(job.public_shares) ?? 0 },
-    photo: photoOf({ url: job.image, focusX: 50, focusY: 28 }),
+    // The drawn card carries the job's title and place in its own pixels: under the item's title it reads twice, cut. No photo then.
+    photo: job.image_kind === "card" ? null : photoOf({ url: job.image, focusX: 50, focusY: 28 }),
     privateTest: false,
     ownId: job.id,
   };

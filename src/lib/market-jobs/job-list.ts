@@ -52,6 +52,7 @@ export function ownRow(job: PublicJob): OwnRow {
     public_shares: job.public_shares ?? null,
     href: jobUrl(job),
     image: jobCardImage(job),
+    image_kind: job.image_kind === "card" ? "card" : "photo",
     rate: rateLine(job),
   };
 }
