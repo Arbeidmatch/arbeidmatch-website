@@ -31,8 +31,15 @@ export function OwnJobCard({ job, lang = "en", staffPicture = false, ats = "" }:
   const tradeNo = (job.trade_no ?? "").trim();
   const body = (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="jc-ph" src={job.image} alt="" loading="lazy" />
+      {/* The drawn card carries the job's own title in its pixels and a 16:10 crop cuts it: the trade icon stands in. */}
+      {job.image_kind === "card" ? (
+        <div className="jc-ph" aria-hidden="true">
+          <Icon name="wrench" />
+        </div>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="jc-ph" src={job.image} alt="" loading="lazy" />
+      )}
       <span className="jc-b">
         <span className="eb" lang={job.category ? own : undefined}>{job.category || t.openPosition}</span>
         <h3 lang={own}>{title}</h3>

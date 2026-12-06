@@ -21,3 +21,13 @@ describe("the Norwegian required label on our own job card", () => {
     expect(renderToStaticMarkup(<JobCard job={{ ...job, public_requires_norwegian: false }} />)).not.toContain("Norwegian required");
   });
 });
+
+/** 6 December 2026: the drawn card, with the job's title written on it, is never cropped as the card's photo. */
+describe("the picture on our own job card", () => {
+  it("is the photo for a photograph and the trade icon for the drawn card", () => {
+    expect(renderToStaticMarkup(<JobCard job={job} />)).toMatch(/<img class="jc-ph"/);
+    const card = renderToStaticMarkup(<JobCard job={{ ...job, image_kind: "card" }} />);
+    expect(card).not.toMatch(/<img class="jc-ph"/);
+    expect(card).toContain('<div class="jc-ph" aria-hidden="true">');
+  });
+});
