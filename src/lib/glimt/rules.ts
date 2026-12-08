@@ -61,11 +61,30 @@ export const FIT_TAG_TEXT: Record<FitTag, string> = {
 /** The least number of years each answer stands for: "More than 3" meets a job that asks for 3. */
 const YEARS_FLOOR: Record<Years, number> = { lt1: 0, "1to3": 1, gt3: 3 };
 
+/** Words that name no trade by themselves: two roles are not the same because both end in "worker". */
+const GENERIC = new Set(["worker", "workers", "operator", "assistant", "helper", "technician", "installer", "fitter", "builder", "general", "skilled", "senior", "junior"]);
+
+const roleWords = (label: string) =>
+  label
+    .toLowerCase()
+    .split(/[^a-zÀ-ɏ]+/)
+    .filter((w) => w.length >= 4 && !GENERIC.has(w));
+
+/**
+ * His report, 8 December 2026: "cand un candidat spune ca este un rol anume, nu trebuie sa i dea ca
+ * fit joburi de alte roluri". The family alone made a tiler fit the plasterer and the bricklayer
+ * jobs (all three are one family). The role itself decides: the same word, or, inside one family,
+ * two names of one role that share their stem (Tiler and Tile setter, Car mechanic and Car mechanics).
+ */
 function sameTrade(a: GlimtAnswers, job: GlimtJobFacts): boolean {
-  if (a.family && job.trade_family) return a.family === job.trade_family;
   const x = a.trade.trim().toLowerCase();
   const y = (job.trade_label ?? "").trim().toLowerCase();
-  return Boolean(x) && x === y;
+  if (!x || !y) return false;
+  if (x === y) return true;
+  if (!a.family || !job.trade_family || a.family !== job.trade_family) return false;
+  const mine = roleWords(x);
+  const theirs = roleWords(y);
+  return mine.some((m) => theirs.some((t) => m.slice(0, 4) === t.slice(0, 4)));
 }
 
 function speaksJobLanguage(a: GlimtAnswers, job: GlimtJobFacts): boolean {

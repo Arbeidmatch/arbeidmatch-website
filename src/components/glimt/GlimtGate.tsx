@@ -19,7 +19,7 @@ import { GlimtFeed } from "./GlimtFeed";
 const PHONE = "(max-width: 760px)";
 const CSS = `.jv-glimt{display:none}
 @media ${PHONE}{html[data-glimt="1"] .jv-glimt{display:inline-flex;align-items:center;gap:6px;font-weight:800}}
-html[data-glimt-open="1"] body{overflow:hidden}
+html[data-glimt-open="1"],html[data-glimt-open="1"] body{overflow:hidden}
 html[data-glimt-open="1"] .ams.sheet-host .scrim{z-index:1100}
 html[data-glimt-open="1"] .ams.sheet-host .sheet{z-index:1101}`;
 

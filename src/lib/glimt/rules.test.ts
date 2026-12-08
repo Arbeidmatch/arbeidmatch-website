@@ -88,3 +88,24 @@ describe("encodeCheck / decodeCheck", () => {
     expect(decodeCheck(null)).toBeNull();
   });
 });
+
+describe("8 December 2026: the role decides, not the family", () => {
+  const fam = "Finishing Worker";
+  const j = (label: string, family = fam) => job({ trade_label: label, trade_family: family });
+  it("a tiler does not fit the plasterer or the bricklayer job of the same family", () => {
+    const a = ans({ trade: "Tiler", family: fam });
+    expect(fitTag(a, j("Tiler"))).toBe("fits");
+    expect(fitTag(a, j("Plasterer"))).toBe("other_trade");
+    expect(fitTag(a, j("Bricklayer"))).toBe("other_trade");
+  });
+  it("two names of one role in one family still meet", () => {
+    expect(fitTag(ans({ trade: "Tile setter", family: fam }), j("Tiler"))).toBe("fits");
+    expect(fitTag(ans({ trade: "Car mechanic", family: "Mechanic" }), j("Car mechanics", "Mechanic"))).toBe("fits");
+  });
+  it("a shared generic word is not a shared role", () => {
+    expect(fitTag(ans({ trade: "Finishing worker", family: fam }), j("Tunnel worker"))).toBe("other_trade");
+  });
+  it("the same stem in another family is another trade", () => {
+    expect(fitTag(ans({ trade: "Painter", family: "Painter" }), j("Paint line operator", "Industry"))).toBe("other_trade");
+  });
+});

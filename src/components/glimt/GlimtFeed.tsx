@@ -72,6 +72,14 @@ function GlimtApply({ job, check, tall = false }: { job: GlimtJob; check: string
 }
 
 /** The mockup's motion and the shared pieces of the feed (Main.dc.html helmet). */
+/** A phone taps and swipes, a computer clicks and scrolls: one of the two wordings is shown. */
+const W = ({ ph, pc }: { ph: string; pc: string }) => (
+  <>
+    <span className="gl-ph">{ph}</span>
+    <span className="gl-pc">{pc}</span>
+  </>
+);
+
 const GLIMT_CSS = `
 /* His reports, 8 December 2026: on a computer the phone feed was first stretched over the whole
    screen ("butoanele cat tot ecranul"), then shown as one phone-wide column ("nu mi place cum se vede,
@@ -96,10 +104,11 @@ const GLIMT_CSS = `
 .glimt .gl-btn{flex:none !important;width:auto !important;min-width:160px !important;height:44px !important;padding:0 24px !important;align-self:center !important;margin-left:0;margin-right:0}
 .glimt .gl-acts .gl-btn{align-self:auto !important}
 .glimt .gl-rail{right:max(30px,calc(50% - 850px)) !important;top:50%;bottom:auto !important;transform:translateY(-50%)}
-.glimt .gl-pad{padding-left:calc(50% - 240px) !important;padding-right:calc(50% - 240px) !important}
-.glimt .gl-fx{left:calc(50% - 240px) !important;right:calc(50% - 240px) !important}
-.glimt .gl-fxl{left:calc(50% - 240px) !important}
-.glimt .gl-sheet{left:50% !important;right:auto !important;top:50%;bottom:auto !important;width:480px;max-height:82% !important;border-radius:28px !important;transform:translate(-50%,-50%);animation:glIn .25s ease-out both !important}
+.glimt .gl-pad{padding-left:calc(50% - 300px) !important;padding-right:calc(50% - 300px) !important}
+.glimt .gl-fx{left:calc(50% - 300px) !important;right:calc(50% - 300px) !important}
+.glimt .gl-fxl{left:calc(50% - 300px) !important;top:112px !important}
+.glimt .gl-fxbar{top:96px !important}
+.glimt .gl-sheet{left:50% !important;right:auto !important;top:50%;bottom:auto !important;width:480px;max-height:calc(100% - 24px) !important;border-radius:28px !important;transform:translate(-50%,-50%);animation:glIn .25s ease-out both !important}
 .glimt .gl-details{left:50% !important;right:auto !important;width:600px;transform:translateX(-50%);box-shadow:0 0 0 100vmax rgba(5,11,18,.72)}
 }
 @keyframes glIn{0%{opacity:0;transform:translate(-50%,-47%)}100%{opacity:1;transform:translate(-50%,-50%)}}
@@ -124,7 +133,8 @@ const GLIMT_CSS = `
 .glimt .gl-h3{margin:0 0 8px;font-size:18px;font-weight:800}
 .glimt .gl-dround{all:unset;cursor:pointer;width:44px;min-height:44px;border-radius:22px;background:rgba(13,27,42,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 0;color:#fff}
 .glimt .gl-dround small{font-size:11px;font-weight:700}
-.glimt .gl-sheet{animation:glUp .35s cubic-bezier(.2,.8,.2,1) both}
+.glimt .gl-sheet{animation:glUp .35s cubic-bezier(.2,.8,.2,1) both;scrollbar-width:none}
+.glimt .gl-sheet::-webkit-scrollbar{display:none}
 @keyframes glKen{0%{transform:scale(1.04)}100%{transform:scale(1.16) translate3d(-3%,-2%,0)}}
 @keyframes glUp{0%{opacity:0;transform:translateY(18px)}100%{opacity:1;transform:translateY(0)}}
 @keyframes glBar{0%{width:0}100%{width:100%}}
@@ -293,6 +303,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [fitAns, setFitAns] = useState<GlimtAnswers | null>(null);
   const [fitOnly, setFitOnly] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [filter, setFilter] = useState<{ city: string | null; role: string | null; industry: string | null }>({ city: null, role: null, industry: null });
   const [qp, setQp] = useState<"city" | "role" | "industry" | null>(null);
   const [qpSearch, setQpSearch] = useState("");
@@ -349,7 +360,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           (!filter.city || j.city === filter.city) &&
           (!filter.role || j.title === filter.role) &&
           (!filter.industry || j.industry === filter.industry) &&
-          (!fitOnly || !fitAns || !j.fit || mightFit(fitAns, j.fit)),
+          (!fitOnly || !fitAns || (j.fit != null && mightFit(fitAns, j.fit))),
       ),
     [jobs, filter, fitOnly, fitAns],
   );
@@ -510,6 +521,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   })();
   const jobsUpTo = slots.slice(0, index + 1).filter((s) => s.kind === "job").length;
   const filtered = Boolean(filter.city || filter.role || filter.industry || fitOnly);
+  const filterCount = [filter.city, filter.role, filter.industry, fitOnly].filter(Boolean).length;
   const contentTop = filtered ? 108 : 74;
   const endIndex = slots.length;
 
@@ -626,7 +638,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
               {local ? <span style={{ fontSize: 12, fontWeight: 600, color: "#B9C6D3" }}>{local}</span> : null}
               <button type="button" onClick={() => setQuiz({ step: 0 })} className="gl-unset" style={{ alignSelf: "flex-start", marginTop: 4, display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#DDE5EE" }}>
                 <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E2C472" }} />
-                Do you fit?<span style={{ fontWeight: 800, color: "#E2C472" }}>Check in 5 taps</span>
+                Do you fit?<span style={{ fontWeight: 800, color: "#E2C472" }}><W ph="Check in 5 taps" pc="Check in 5 clicks" /></span>
               </button>
               <div style={{ display: "grid", gap: 4, marginTop: 24 }}>
                 <button type="button" onClick={() => setQp("city")} aria-label={`Show only jobs in ${j.city}`} className="gl-unset" style={{ display: "flex", alignItems: "center", gap: 9, padding: "2px 0" }}>
@@ -678,7 +690,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
 
   const fitSection = (i: number) => (
     <section key={`fit-${i}`} className="gl-slide gl-pad" style={{ background: "radial-gradient(110% 60% at 50% 30%, #1E3A5C 0%, #050B12 72%)", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 26px", boxSizing: "border-box" }}>
-      <span style={{ position: "absolute", left: 18, top: 78, fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#9FB0C1" }}>FROM GLIMT</span>
+      <span className="gl-fxl" style={{ position: "absolute", left: 18, top: 78, fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#9FB0C1" }}>FROM GLIMT</span>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 26 }}>
         {shown.slice(0, 3).map((pk) => (
           <button key={pk.id} type="button" onClick={() => setQuiz({ step: 0 })} aria-label={`Check if ${pk.title} fits you`} className="gl-unset gl-peek">
@@ -696,9 +708,9 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
       </span>
       <h2 style={{ margin: "6px 0 0", fontSize: 30, lineHeight: 1.12, fontWeight: 800, letterSpacing: "-.02em" }}>Which of them can you apply for?</h2>
       <button type="button" onClick={() => setQuiz({ step: 0 })} className="gl-unset gl-btn gl-gold" style={{ marginTop: 22, height: 54, flex: "none" }}>
-        Check in 5 taps
+        <W ph="Check in 5 taps" pc="Check in 5 clicks" />
       </button>
-      <div style={{ marginTop: 14, alignSelf: "center" }}>{lockLine("Swipe up for the next job")}</div>
+      <div style={{ marginTop: 14, alignSelf: "center" }}>{lockLine(<span><W ph="Swipe up for the next job" pc="Scroll down for the next job" /></span>)}</div>
     </section>
   );
 
@@ -714,7 +726,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     const active = slots[index] && slotKey(slots[index], index) === `facts-${i}`;
     return (
       <section key={`facts-${i}`} className="gl-slide" style={{ background: `radial-gradient(110% 60% at 50% 30%, ${bg} 0%, #050B12 72%)`, transition: "background .6s" }}>
-        <div className="gl-fx" style={{ position: "absolute", left: 16, right: 16, top: 64, display: "flex", gap: 4 }}>
+        <div className="gl-fx gl-fxbar" style={{ position: "absolute", left: 16, right: 16, top: 64, display: "flex", gap: 4 }}>
           {Array.from({ length: total }, (_, k) => (
             <span key={k} style={{ flex: 1, height: 3, borderRadius: 3, background: "rgba(255,255,255,.22)", overflow: "hidden" }}>
               <span className={k === pg && active ? "gl-story" : ""} style={{ display: "block", height: "100%", width: k < pg ? "100%" : 0, background: "#fff" }} />
@@ -792,7 +804,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           {lockLine(
             <>
               <Svg d="M6 15l6-6 6 6" size={16} width={3} />
-              Tap for more · Swipe up for the next job
+              <span><W ph="Tap for more · Swipe up for the next job" pc="Click for more · Scroll down for the next job" /></span>
             </>,
             "Tap for more · ",
           )}
@@ -920,7 +932,11 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
             <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: ".02em" }}>Glimt</span>
             <span style={{ fontSize: 13, color: "#B9C6D3", fontWeight: 600 }}>{`${Math.min(jobsUpTo, shown.length)} of ${shown.length}`}</span>
           </div>
-          <span style={{ width: 40 }} />
+          <button type="button" onClick={() => setFiltersOpen(true)} aria-label="Filters" className="gl-unset gl-glass" style={{ height: 40, padding: "0 14px", borderRadius: 999, display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 800 }}>
+            <Svg d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4" size={16} stroke="#fff" width={2.2} />
+            Filters
+            {filterCount ? <span style={{ minWidth: 18, height: 18, padding: "0 5px", borderRadius: 999, background: "#E2C472", color: "#0D1B2A", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>{filterCount}</span> : null}
+          </button>
         </div>
         <div style={{ display: "flex", justifyContent: "center", gap: 6, flexWrap: "wrap", pointerEvents: "auto" }}>
           {filter.city ? <Chip label={filter.city} onClear={() => (setFilter((f) => ({ ...f, city: null })), setIndex(0))} /> : null}
@@ -929,6 +945,40 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           {filter.industry ? <Chip label={filter.industry.charAt(0) + filter.industry.slice(1).toLowerCase()} onClear={() => (setFilter((f) => ({ ...f, industry: null })), setIndex(0))} /> : null}
         </div>
       </header>
+
+      {filtersOpen
+        ? sheet(() => setFiltersOpen(false), "Filters", (
+            <>
+              <div style={{ fontSize: 18, fontWeight: 800 }}>Filters</div>
+              {(["industry", "role", "city"] as const).map((k) => (
+                <button key={k} type="button" className="gl-unset gl-qprow" style={{ background: "#fff", color: "#0D1B2A" }} onClick={() => (setFiltersOpen(false), setQp(k))}>
+                  <span>{{ industry: "Category", role: "Role", city: "City" }[k]}</span>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: filter[k] ? "#8A6D1E" : "#5B6B7B" }}>{filter[k] ? (k === "industry" ? filter[k]!.charAt(0) + filter[k]!.slice(1).toLowerCase() : filter[k]) : "All"}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                className="gl-unset gl-qprow"
+                style={{ background: fitOnly ? "#DDF3E6" : "#fff", color: "#0D1B2A" }}
+                onClick={() => {
+                  setFiltersOpen(false);
+                  if (!fitAns) return setQuiz({ step: 0 });
+                  setFitOnly((v) => !v);
+                  setIndex(0);
+                  toTop();
+                }}
+              >
+                <span>Only jobs that might fit me</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: fitOnly ? "#1F5C3A" : "#5B6B7B" }}>{!fitAns ? "Answer 5 questions" : fitOnly ? "On" : "Off"}</span>
+              </button>
+              {filtered ? (
+                <button type="button" onClick={() => (setFilter({ city: null, role: null, industry: null }), setFitOnly(false), setFiltersOpen(false), setIndex(0), toTop())} className="gl-unset" style={{ alignSelf: "center", fontSize: 14, fontWeight: 700, color: "#5B6B7B", padding: 6 }}>
+                  Show all jobs
+                </button>
+              ) : null}
+            </>
+          ))
+        : null}
 
       {qp
         ? sheet(
@@ -1068,7 +1118,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                       ? "The jobs here need English or Norwegian. With a profile, we show you the new jobs that might fit you."
                       : "With a profile, we show you the new jobs that might fit you."}
                 </div>
-                <a href={`${REG}?source=glimt&check=${encodeURIComponent(encodeCheck(fitAns))}`} className="gl-btn" style={{ background: "#0D1B2A", color: "#fff", height: 54 }}>
+                <a href={`${REG}?source=glimt&check=${encodeURIComponent(encodeCheck(fitAns))}`} className="gl-btn" style={{ background: "#1F7A4D", color: "#fff", height: 54 }}>
                   Create my profile
                 </a>
                 {result.n > 0 ? (
