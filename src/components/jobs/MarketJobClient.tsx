@@ -1,12 +1,22 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-import { CreateProfile } from "@/components/candidate-login/CandidateLoginScreen";
 import { Icon } from "@/components/site/Icon";
 import { MARKET_TEXTS, fitQuestionText, floorSourceText, marketLangHref, type MarketLang } from "@/lib/market-jobs/i18n";
 import { marketCardView, marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayAnswer, type PayWeek } from "@/lib/market-jobs/pure";
 import type { FitAnswer, FitQuestion, StartingPay } from "@/lib/market-jobs/types";
+
+/**
+ * The entry gate, loaded when the window opens (ORDER 713). Imported directly,
+ * its stylesheet went with the share button on every job card, so /jobs and the
+ * trade and town pages waited on it before the first paint.
+ */
+const CreateProfile = dynamic(() => import("@/components/candidate-login/CandidateLoginScreen").then((m) => m.CreateProfile), {
+  ssr: false,
+  loading: () => null,
+});
 
 /** The address a shared job carries: the public site, the same on the server and in the browser. */
 const SITE = "https://www.arbeidmatch.no";
