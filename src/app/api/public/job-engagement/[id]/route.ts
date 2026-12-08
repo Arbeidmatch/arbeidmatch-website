@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { firstToday, isBotAgent, osloDay, SEEN_COOKIE, SEEN_MAX_AGE_SECONDS, type EngagementAction } from "@/lib/job-engagement";
 import { cleanPreviewToken, PREVIEW_COOKIE, PREVIEW_HEADER } from "@/lib/market-jobs/pure";
 import { portalSecret } from "@/lib/prosjekter/ats";
+import { atsBaseUrl } from "@/lib/jobs-fetch";
 
 /**
  * The job page's four numbers, on this site's own origin (ORDER 57).
@@ -19,7 +20,8 @@ import { portalSecret } from "@/lib/prosjekter/ats";
  * portal secret and, for staff, the RecOS preview token, so the ATS can leave
  * them out as well.
  */
-const ATS = "https://ats.arbeidmatch.no/api/public/jobs";
+// ORDER 818: the same configured host as every other ATS call on the site.
+const ATS = `${atsBaseUrl()}/api/public/jobs`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const dynamic = "force-dynamic";
