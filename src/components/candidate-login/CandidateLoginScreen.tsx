@@ -17,6 +17,7 @@ import { HANDOVER_ACTION, TEXTS, errorText, langFrom, refusalText, safeNext, sig
 import { BirthDateSelects } from "./BirthDateSelects";
 import styles from "./CandidateLogin.module.css";
 import { answerPills, decodeCheck, prescreenForGate } from "@/lib/glimt/rules";
+import { askCandidateSignedIn, mayForwardNow, signInForwardHref } from "@/lib/candidateSession";
 
 /**
  * THE CANDIDATE'S SIGN-IN ON THE SITE (ORDER 426, 20 November 2026). His words:
@@ -135,7 +136,18 @@ export function CandidateLoginScreen({ initialView }: { initialView: View }) {
     const p = new URLSearchParams(window.location.search);
     setParams(p);
     setLang(langFrom(p.get("lang")));
-  }, []);
+    // Already signed in and on the way to a page of the portal (an advert's apply): no second sign-in
+    // (his words, 8 December 2026). RecOS is asked; only its clear yes sends the person on.
+    const onward = initialView === "signin" ? signInForwardHref(p) : null;
+    if (!onward) return;
+    let left = false;
+    void askCandidateSignedIn().then((yes) => {
+      if (yes && !left && mayForwardNow()) window.location.replace(onward);
+    });
+    return () => {
+      left = true;
+    };
+  }, [initialView]);
 
   const get = (k: string) => params?.get(k) ?? "";
   const gate = get("gate");

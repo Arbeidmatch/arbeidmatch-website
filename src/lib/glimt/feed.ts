@@ -36,6 +36,35 @@ export type GlimtJob = {
   video: string | null;
   videoLink: string | null;
   fit: GlimtJobFacts | null;
+  /** What the job page shows and the list already carries (8 December 2026): one screen of details, no second page. */
+  shift: string | null;
+  hours: string | null;
+  travel: string | null;
+  /** The Norwegian trade name beside the English title, as on the job page. */
+  tradeNo: string | null;
+  norwegianRequired: boolean;
+  /** "Trade certificate", or "DSB certified" for the trades the law certifies: the job page's own line. */
+  certificate: string;
+  /** What happens after Apply, which depends on who employs (applyNextStep). */
+  nextStep: string;
+};
+
+/**
+ * The rest of the advert, which only the job's own record holds (the list does
+ * not carry it): read once when Details opens, by the job's slug. Every field
+ * is the advert's own; an absent one is null or empty and shows nothing.
+ */
+export type GlimtAdvert = {
+  /** The advert's text in English when it carries both languages, else the text as it is. Sanitised in RecOS. */
+  html: string | null;
+  /** The Norwegian half, when the advert carries both. */
+  htmlNo: string | null;
+  start: string | null;
+  employment: string | null;
+  required: string[];
+  preferred: string[];
+  certificates: string[];
+  skills: string[];
 };
 
 /** The trade's figures for Good to know, read from the approved pay check (RecOS pay-check data). */

@@ -164,7 +164,7 @@ export default async function FacetJobsPage({
       withMarket={withMarket}
       // ORDER 711: a trade or town page filters in place like /jobs (it is the whole list with that choice);
       // an industry page is a list of its own and keeps its choices as page loads.
-      indexUrl={facet.kind === "industry" ? undefined : token ? "/jobs/index.json?preview=1" : "/jobs/index.json"}
+      indexUrl={facet.kind === "industry" ? undefined : token ? "/jobs/index.json?preview=1" : withMarket ? "/jobs/index.json?m=1" : "/jobs/index.json"}
       facetHrefs={facetHrefsOf(all)}
     />
   );

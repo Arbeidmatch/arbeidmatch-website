@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 
 import { ApplyGateButton } from "@/components/jobs/ApplyGateButton";
 import { JobShareButton } from "@/components/jobs/JobEngagement";
-import { groupNb, payInEuro, type GlimtJob, type GlimtPayFacts } from "@/lib/glimt/feed";
+import { LANGUAGE_LABELS } from "@/lib/job-advert-languages";
+import { loadGlimtAdvert } from "@/lib/glimt/advert-action";
+import { groupNb, payInEuro, type GlimtAdvert, type GlimtJob, type GlimtPayFacts } from "@/lib/glimt/feed";
 import {
   FIT_TAG_TEXT,
   answerPills,
@@ -109,7 +111,14 @@ const GLIMT_CSS = `
 .glimt .gl-fxl{left:calc(50% - 300px) !important;top:112px !important}
 .glimt .gl-fxbar{top:96px !important}
 .glimt .gl-sheet{left:50% !important;right:auto !important;top:50%;bottom:auto !important;width:480px;max-height:calc(100% - 24px) !important;border-radius:28px !important;transform:translate(-50%,-50%);animation:glIn .25s ease-out both !important}
-.glimt .gl-details{left:50% !important;right:auto !important;width:600px;transform:translateX(-50%);box-shadow:0 0 0 100vmax rgba(5,11,18,.72)}
+.glimt .gl-dscrim{display:block !important}
+.glimt .gl-details{left:50% !important;right:auto !important;top:24px !important;bottom:24px !important;width:600px;max-width:calc(100% - 48px);transform:translateX(-50%);border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.glimt .gl-dscroll{display:flex;flex-direction:column;overflow:hidden !important}
+.glimt .gl-dhead{height:240px !important}
+.glimt .gl-dbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 24px !important}
+.glimt .gl-dtitle{right:18px !important}
+.glimt .gl-drail{flex-direction:row !important;align-items:flex-start !important;top:16px !important;right:16px !important}
+.glimt .gl-dbar{position:static !important;flex:none;display:flex;justify-content:flex-end;padding:14px 24px !important;background:#F4F2EE !important;box-shadow:0 -1px 0 rgba(13,27,42,.1)}
 }
 @keyframes glIn{0%{opacity:0;transform:translate(-50%,-47%)}100%{opacity:1;transform:translate(-50%,-50%)}}
 .glimt .gl-feed::-webkit-scrollbar{display:none}
@@ -135,6 +144,9 @@ const GLIMT_CSS = `
 .glimt .gl-dround small{font-size:11px;font-weight:700}
 .glimt .gl-sheet{animation:glUp .35s cubic-bezier(.2,.8,.2,1) both;scrollbar-width:none}
 .glimt .gl-sheet::-webkit-scrollbar{display:none}
+.glimt .gl-dscrim{display:none}
+.glimt .gl-dscroll,.glimt .gl-dbody{scrollbar-width:none;overscroll-behavior:contain}
+.glimt .gl-dscroll::-webkit-scrollbar,.glimt .gl-dbody::-webkit-scrollbar{display:none}
 @keyframes glKen{0%{transform:scale(1.04)}100%{transform:scale(1.16) translate3d(-3%,-2%,0)}}
 @keyframes glUp{0%{opacity:0;transform:translateY(18px)}100%{opacity:1;transform:translateY(0)}}
 @keyframes glBar{0%{width:0}100%{width:100%}}
@@ -638,7 +650,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
               {local ? <span style={{ fontSize: 12, fontWeight: 600, color: "#B9C6D3" }}>{local}</span> : null}
               <button type="button" onClick={() => setQuiz({ step: 0 })} className="gl-unset" style={{ alignSelf: "flex-start", marginTop: 4, display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#DDE5EE" }}>
                 <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E2C472" }} />
-                Do you fit?<span style={{ fontWeight: 800, color: "#E2C472" }}><W ph="Check in 5 taps" pc="Check in 5 clicks" /></span>
+                Job finder<span style={{ fontWeight: 800, color: "#E2C472" }}><W ph="Check in 5 taps" pc="Check in 5 clicks" /></span>
               </button>
               <div style={{ display: "grid", gap: 4, marginTop: 24 }}>
                 <button type="button" onClick={() => setQp("city")} aria-label={`Show only jobs in ${j.city}`} className="gl-unset" style={{ display: "flex", alignItems: "center", gap: 9, padding: "2px 0" }}>
@@ -1035,13 +1047,15 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                 Not now
               </button>
             </>,
+            // Above the Details screen (7): Save pressed there opened this sheet behind it.
+            8,
           )
         : null}
 
       {quiz
         ? sheet(
             () => setQuiz(null),
-            "Which jobs fit you",
+            "Job finder",
             quiz.step < 5 ? (
               <>
                 <div style={{ display: "flex", gap: 6 }}>
@@ -1170,16 +1184,51 @@ function Chip({ label, onClear, green = false }: { label: string; onClear: () =>
   );
 }
 
+/** The adverts already read in this visit, by slug: a job opened twice is read once. */
+const ADVERTS = new Map<string, GlimtAdvert>();
+
 /**
- * Board 2: the job opened. A phone layout of the job's own page: the photo,
- * the fixed rail, About the job, one card with the rows, what you need, the
- * reference at the bottom, Apply fixed at the bottom. Swipe right goes back,
- * swipe left saves. An outside video link loads only when pressed.
+ * Board 2: the job opened, as ONE complete screen (his report, 8 December 2026:
+ * Details showed a part and a link led to a second screen with the rest). The
+ * photo and the title, the round buttons, the key facts in one card, the video,
+ * what the job asks, the advert's own text, its certificates and skills, the
+ * reference, and Apply. The facts come with the feed; the advert's text and
+ * questions are read once when the screen opens (loadGlimtAdvert), and the link
+ * to the job page is shown only if that reading fails.
+ *
+ * The panel itself never scrolls: on a phone the photo and the text scroll
+ * under the round buttons and the Apply bar; on a computer the photo stays as
+ * the head, the text scrolls between it and the bar, and a press on the dark
+ * area around the window closes it. Nothing here is position: fixed, because
+ * the computer window is moved with a transform and fixed children would then
+ * scroll with the text (his report the same day: "sunt nereguli").
+ * Swipe right goes back, swipe left saves. An outside video link loads only
+ * when pressed.
  */
 function GlimtDetails({ job, pay, check, onBack, onSave, liked, likes, onLike }: { job: GlimtJob; pay: GlimtPayFacts; check: string | null; onBack: () => void; onSave: () => void; liked: boolean; likes: number; onLike: () => void }) {
   const [play, setPlay] = useState(false);
+  const [advert, setAdvert] = useState<GlimtAdvert | "loading" | "missing">(() => (job.slug ? (ADVERTS.get(job.slug) ?? "loading") : "missing"));
   const touch = useRef<{ x: number; y: number } | null>(null);
   const local = payInEuro(job.hourly, pay);
+
+  useEffect(() => {
+    const slug = job.slug;
+    if (!slug || ADVERTS.has(slug)) return;
+    let live = true;
+    loadGlimtAdvert(slug)
+      .then((a) => {
+        if (a) ADVERTS.set(slug, a);
+        if (live) setAdvert(a ?? "missing");
+      })
+      .catch(() => {
+        if (live) setAdvert("missing");
+      });
+    return () => {
+      live = false;
+    };
+  }, [job.slug]);
+
+  const full = typeof advert === "string" ? null : advert;
   const embed = (() => {
     const link = job.videoLink ?? "";
     const yt = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{6,})/.exec(link);
@@ -1188,6 +1237,7 @@ function GlimtDetails({ job, pay, check, onBack, onSave, liked, likes, onLike }:
     if (tt) return { src: `https://www.tiktok.com/embed/v2/${tt[1]}`, from: "TikTok" };
     return null;
   })();
+  // Key facts first. A fact the job does not hold has no row.
   const rows: Array<[string, ReactNode]> = [
     ["Pay", <>{job.pay}{local ? <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#5B6B7B" }}>{local}</span> : null}</>],
     [
@@ -1199,109 +1249,174 @@ function GlimtDetails({ job, pay, check, onBack, onSave, liked, likes, onLike }:
         </a>
       </>,
     ],
+    ["Hours", job.hours],
     ["Contract", job.contract],
     ["Employer", job.employer],
     ["Rotation", job.rotation],
+    ["Shift", job.shift],
     ["Housing", job.housing],
+    ["Travel", job.travel],
+    ["Start", full?.start ?? null],
+    ["Employment type", full?.employment ?? null],
     ["Posted", job.posted ? new Date(job.posted).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : null],
   ];
+  // The job page's chips: the certificates and every skill once the advert is read, the list's skills until then.
+  const certificates = full?.certificates ?? [];
+  const skills = full ? full.skills : job.needs;
+  const chips = [...new Set([...certificates, ...skills])];
+  const bullets = (items: string[]) => (
+    <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6, fontSize: 15 }}>
+      {items.map((n) => (
+        <li key={n}>{n}</li>
+      ))}
+    </ul>
+  );
   return (
-    <div
-      role="dialog"
-      aria-label={job.title}
-      onTouchStart={(e) => {
-        const t = e.touches[0];
-        touch.current = t ? { x: t.clientX, y: t.clientY } : null;
-      }}
-      onTouchEnd={(e) => {
-        const t = e.changedTouches[0];
-        const from = touch.current;
-        touch.current = null;
-        if (!t || !from) return;
-        const dx = from.x - t.clientX;
-        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(from.y - t.clientY) * 1.5) {
-          if (dx < 0) onBack();
-          else onSave();
-        }
-      }}
-      className="gl-details"
-      style={{ position: "absolute", inset: 0, zIndex: 7, background: "#F4F2EE", color: "#0D1B2A", overflowY: "auto" }}
-    >
-      <div style={{ position: "relative", height: 300, background: "#050B12", overflow: "hidden" }}>
-        <img src={job.photo} alt="" style={{ position: "absolute", inset: -60, width: "calc(100% + 120px)", height: 420, objectFit: "cover", filter: "blur(30px) brightness(.55)" }} />
-        <img src={job.photo} alt={job.title} style={{ position: "relative", width: "100%", height: "100%", objectFit: "contain" }} />
-        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,11,18,.2), rgba(5,11,18,.85))" }} />
-        <button type="button" onClick={onBack} aria-label="Back to the feed" className="gl-unset gl-glass" style={{ position: "absolute", left: 16, top: 18, width: 40, height: 40, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <Svg d="M15 18l-6-6 6-6" size={22} stroke="#fff" width={2.2} />
-        </button>
-        <div style={{ position: "absolute", left: 18, right: 80, bottom: 16, color: "#fff" }}>
-          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#E2C472" }}>{job.industry}</span>
-          <h2 style={{ margin: "4px 0 0", fontSize: 24, lineHeight: 1.15, fontWeight: 800 }}>{job.title}</h2>
+    <>
+      <div className="gl-dscrim" aria-hidden="true" onClick={onBack} style={{ position: "absolute", inset: 0, zIndex: 7, background: "rgba(5,11,18,.72)" }} />
+      <div
+        role="dialog"
+        aria-label={job.title}
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          touch.current = t ? { x: t.clientX, y: t.clientY } : null;
+        }}
+        onTouchEnd={(e) => {
+          const t = e.changedTouches[0];
+          const from = touch.current;
+          touch.current = null;
+          if (!t || !from) return;
+          const dx = from.x - t.clientX;
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(from.y - t.clientY) * 1.5) {
+            if (dx < 0) onBack();
+            else onSave();
+          }
+        }}
+        className="gl-details"
+        style={{ position: "absolute", inset: 0, zIndex: 7, background: "#F4F2EE", color: "#0D1B2A", display: "flex", flexDirection: "column", overflow: "hidden" }}
+      >
+        <div className="gl-dscroll" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+          <div className="gl-dhead" style={{ position: "relative", flex: "none", height: 300, background: "#050B12", overflow: "hidden" }}>
+            <img src={job.photo} alt="" style={{ position: "absolute", inset: -60, width: "calc(100% + 120px)", height: 420, objectFit: "cover", filter: "blur(30px) brightness(.55)" }} />
+            <img src={job.photo} alt={job.title} style={{ position: "relative", width: "100%", height: "100%", objectFit: "contain" }} />
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,11,18,.2), rgba(5,11,18,.85))" }} />
+            <button type="button" onClick={onBack} aria-label="Back to the feed" className="gl-unset gl-glass" style={{ position: "absolute", left: 16, top: 18, width: 40, height: 40, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Svg d="M15 18l-6-6 6-6" size={22} stroke="#fff" width={2.2} />
+            </button>
+            <div className="gl-dtitle" style={{ position: "absolute", left: 18, right: 80, bottom: 16, color: "#fff" }}>
+              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#E2C472" }}>{job.industry}</span>
+              <h2 style={{ margin: "4px 0 0", fontSize: 24, lineHeight: 1.15, fontWeight: 800 }}>{job.title}</h2>
+              {job.tradeNo ? (
+                <p style={{ margin: "4px 0 0", fontSize: 13, fontWeight: 600, color: "#C5D0DB" }}>
+                  Norwegian: <span lang="nb">{job.tradeNo}</span>
+                </p>
+              ) : null}
+              {job.norwegianRequired ? <span style={{ display: "inline-flex", alignItems: "center", marginTop: 6, height: 22, padding: "0 9px", borderRadius: 999, background: "#E2C472", color: "#0D1B2A", fontSize: 12, fontWeight: 800 }}>Norwegian required</span> : null}
+            </div>
+          </div>
+          <div className="gl-dbody" style={{ padding: "18px 70px 110px 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+            <section className="gl-card">
+              {rows
+                .filter(([, v]) => v != null && v !== "")
+                .map(([k, v]) => (
+                  <div key={k} className="gl-row">
+                    <span style={{ color: "#5B6B7B", fontWeight: 600 }}>{k}</span>
+                    <span style={{ fontWeight: 800, textAlign: "right" }}>{v}</span>
+                  </div>
+                ))}
+            </section>
+            {embed ? (
+              <section className="gl-card" style={{ padding: 0, overflow: "hidden" }}>
+                {play ? (
+                  <iframe title="Video of the job" src={embed.src} allow="autoplay; encrypted-media" allowFullScreen style={{ width: "100%", aspectRatio: "16 / 9", border: 0, display: "block" }} />
+                ) : (
+                  <button type="button" onClick={() => setPlay(true)} aria-label="Play the video of the job" className="gl-unset" style={{ position: "relative", display: "block", width: "100%", aspectRatio: "16 / 9", background: `#0D1B2A url(${job.photo}) center / cover` }}>
+                    <span style={{ position: "absolute", left: "50%", top: "50%", width: 64, height: 64, margin: "-32px 0 0 -32px", borderRadius: "50%", background: "rgba(13,27,42,.75)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <Svg d="M8 5v14l11-7z" size={28} stroke="none" fill="#fff" />
+                    </span>
+                  </button>
+                )}
+                <p style={{ margin: 0, padding: "10px 14px", fontSize: 13, color: "#5B6B7B" }}>{`Plays from ${embed.from} when you press it.`}</p>
+              </section>
+            ) : null}
+            {full && (full.required.length || full.preferred.length) ? (
+              <section>
+                <h3 className="gl-h3">What you need for this job</h3>
+                {full.required.length ? bullets(full.required) : null}
+                {full.preferred.length ? (
+                  <>
+                    <h4 style={{ margin: full.required.length ? "12px 0 6px" : "0 0 6px", fontSize: 12, fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", color: "#5B6B7B" }}>Helps, but not required</h4>
+                    {bullets(full.preferred)}
+                  </>
+                ) : null}
+              </section>
+            ) : null}
+            {advert === "loading" ? (
+              <p role="status" style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "#5B6B7B" }}>
+                Loading the advert
+              </p>
+            ) : full?.html ? (
+              <section>
+                <h3 className="gl-h3">About the job</h3>
+                <div className="gl-card" style={{ padding: 16 }}>
+                  <div className="am-prose" dangerouslySetInnerHTML={{ __html: full.html }} />
+                </div>
+                {full.htmlNo ? (
+                  <details className="gl-card" style={{ marginTop: 10, padding: "12px 16px" }}>
+                    <summary style={{ cursor: "pointer", fontSize: 15, fontWeight: 800 }}>{LANGUAGE_LABELS.no}</summary>
+                    <div lang="nb" className="am-prose" style={{ marginTop: 12 }} dangerouslySetInnerHTML={{ __html: full.htmlNo }} />
+                  </details>
+                ) : null}
+              </section>
+            ) : advert === "missing" && job.slug ? (
+              // Only when the advert could not be read here: the job page still holds it.
+              <section>
+                <h3 className="gl-h3">About the job</h3>
+                <a href={job.href} style={{ fontSize: 15, fontWeight: 700, color: "#8A6D1E" }}>
+                  Read the whole advert
+                </a>
+              </section>
+            ) : null}
+            {chips.length ? (
+              <section>
+                <h3 className="gl-h3">{certificates.length ? "Certificates and skills" : "Skills"}</h3>
+                <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {chips.map((c) => (
+                    <li key={c} style={{ padding: "5px 11px", borderRadius: 999, background: "#fff", boxShadow: "0 0 0 1px rgba(13,27,42,.1)", fontSize: 13, fontWeight: 700 }}>
+                      {c}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#3D4C5C" }}>{job.nextStep}</p>
+            <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "#5B6B7B" }}>
+              {job.reference ? `Reference ${job.reference}. ` : ""}
+              {job.certificate}. Open to EU and EEA citizens with a passport or national ID card. The advert says whether travel is included.
+            </p>
+          </div>
+        </div>
+        <div className="gl-drail" style={{ position: "absolute", right: 14, top: 170, zIndex: 2, display: "flex", flexDirection: "column", gap: 10, alignItems: "center", color: "#fff" }}>
+          <span role="img" aria-label={`${job.views} views`} className="gl-dround">
+            <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: 20, height: 20, fill: "none", stroke: "#fff", strokeWidth: 2 }}>
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <small>{job.views}</small>
+          </span>
+          <button type="button" aria-label="Like" aria-pressed={liked} onClick={onLike} className="gl-unset gl-dround">
+            <Svg d={HEART} size={20} stroke={liked ? "#FF4D6D" : "#fff"} fill={liked ? "#FF4D6D" : "none"} width={1.8} />
+            <small>{likes}</small>
+          </button>
+          <JobShareButton id={job.id} title={job.title} path={job.href} className="gl-unset gl-dround" trigger={<Svg d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" size={20} stroke="#fff" />} />
+          <button type="button" aria-label="Save" onClick={onSave} className="gl-unset gl-dround">
+            <Svg d="M6 3h12v18l-6-4.5L6 21z" size={20} stroke="#fff" />
+          </button>
+        </div>
+        <div className="gl-dbar" style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 2, padding: "12px 18px 22px", background: "linear-gradient(180deg, rgba(244,242,238,0), #F4F2EE 30%)" }}>
+          <GlimtApply job={job} check={check} tall />
         </div>
       </div>
-      <div style={{ position: "fixed", right: 14, top: 170, zIndex: 8, display: "flex", flexDirection: "column", gap: 10, alignItems: "center", color: "#fff" }}>
-        <span role="img" aria-label={`${job.views} views`} className="gl-dround">
-          <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: 20, height: 20, fill: "none", stroke: "#fff", strokeWidth: 2 }}>
-            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          <small>{job.views}</small>
-        </span>
-        <button type="button" aria-label="Like" aria-pressed={liked} onClick={onLike} className="gl-unset gl-dround">
-          <Svg d={HEART} size={20} stroke={liked ? "#FF4D6D" : "#fff"} fill={liked ? "#FF4D6D" : "none"} width={1.8} />
-          <small>{likes}</small>
-        </button>
-        <JobShareButton id={job.id} title={job.title} path={job.href} className="gl-unset gl-dround" trigger={<Svg d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" size={20} stroke="#fff" />} />
-        <button type="button" aria-label="Save" onClick={onSave} className="gl-unset gl-dround">
-          <Svg d="M6 3h12v18l-6-4.5L6 21z" size={20} stroke="#fff" />
-        </button>
-      </div>
-      <div style={{ padding: "18px 18px 110px", display: "flex", flexDirection: "column", gap: 14 }}>
-        <section>
-          <h3 className="gl-h3">About the job</h3>
-          <a href={job.href} style={{ fontSize: 15, fontWeight: 700, color: "#8A6D1E" }}>
-            Read the whole advert
-          </a>
-        </section>
-        {embed ? (
-          <section className="gl-card" style={{ padding: 0, overflow: "hidden" }}>
-            {play ? (
-              <iframe title="Video of the job" src={embed.src} allow="autoplay; encrypted-media" allowFullScreen style={{ width: "100%", aspectRatio: "16 / 9", border: 0, display: "block" }} />
-            ) : (
-              <button type="button" onClick={() => setPlay(true)} className="gl-unset" style={{ position: "relative", display: "block", width: "100%", aspectRatio: "16 / 9", background: `#0D1B2A url(${job.photo}) center / cover` }}>
-                <span style={{ position: "absolute", left: "50%", top: "50%", width: 64, height: 64, margin: "-32px 0 0 -32px", borderRadius: "50%", background: "rgba(13,27,42,.75)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Svg d="M8 5v14l11-7z" size={28} stroke="none" fill="#fff" />
-                </span>
-              </button>
-            )}
-            <p style={{ margin: 0, padding: "10px 14px", fontSize: 13, color: "#5B6B7B" }}>{`Plays from ${embed.from} when you press it.`}</p>
-          </section>
-        ) : null}
-        <section className="gl-card">
-          {rows
-            .filter(([, v]) => v != null && v !== "")
-            .map(([k, v]) => (
-              <div key={k} className="gl-row">
-                <span style={{ color: "#5B6B7B", fontWeight: 600 }}>{k}</span>
-                <span style={{ fontWeight: 800, textAlign: "right" }}>{v}</span>
-              </div>
-            ))}
-        </section>
-        {job.needs.length ? (
-          <section>
-            <h3 className="gl-h3">What you need for this job</h3>
-            <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6, fontSize: 15 }}>
-              {job.needs.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-        {job.reference ? <p style={{ margin: 0, fontSize: 12, color: "#5B6B7B" }}>Reference: {job.reference}</p> : null}
-      </div>
-      <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 8, padding: "12px 18px 22px", background: "linear-gradient(180deg, rgba(244,242,238,0), #F4F2EE 30%)" }}>
-        <GlimtApply job={job} check={check} tall />
-      </div>
-    </div>
+    </>
   );
 }

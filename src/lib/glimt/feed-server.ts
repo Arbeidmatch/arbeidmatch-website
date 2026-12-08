@@ -6,6 +6,7 @@ import "server-only";
  */
 
 import { atsBaseUrl, jobEmployerLabel, jobFacts, jobReference, jobUrl, rateLine, type PublicJob } from "@/lib/jobs-fetch";
+import { applyNextStep } from "@/lib/job-contract";
 import type { PayPayload } from "@/lib/pay/types";
 import type { GlimtJobFacts } from "./rules";
 import type { GlimtJob, GlimtPayFacts } from "./feed";
@@ -35,6 +36,7 @@ export function glimtJobOf(job: PublicJob): GlimtJob {
   const title = (job.title_en ?? job.title ?? "").trim() || "Job";
   const hourly = typeof job.hourly_rate_offer === "number" && Number.isFinite(job.hourly_rate_offer) ? job.hourly_rate_offer : null;
   const rotation = (job.rotation ?? "").trim();
+  const tradeNo = (job.trade_no ?? "").trim();
   return {
     id: job.id,
     slug: String(job.public_slug ?? ""),
@@ -61,6 +63,14 @@ export function glimtJobOf(job: PublicJob): GlimtJob {
     video: j.video_url?.trim() || null,
     videoLink: j.video_link?.trim() || null,
     fit: j.glimt ?? null,
+    // The job page's own rows, from the same columns (stilling/[slug]).
+    shift: (job.shift_type ?? "").trim() || null,
+    hours: job.hours_per_week ? `${job.hours_per_week} per week` : null,
+    travel: job.travel?.label?.trim() || null,
+    tradeNo: tradeNo && tradeNo !== title ? tradeNo : null,
+    norwegianRequired: job.public_requires_norwegian === true,
+    certificate: job.public_requires_dsb || job.industry === "electrical" ? "DSB certified" : "Trade certificate",
+    nextStep: applyNextStep(job.engagement ?? null),
   };
 }
 

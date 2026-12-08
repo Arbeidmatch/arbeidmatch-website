@@ -143,7 +143,10 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       path="/jobs"
       langParam={langParam}
       withMarket={withMarket}
-      indexUrl={token ? "/jobs/index.json?preview=1" : "/jobs/index.json"}
+      // His report, 8 December 2026 ("cand dau pe go public nu mi apar joburile publice"): the index is
+      // kept five minutes at the edge, so right after Go public the copy without market jobs replaced the
+      // server's list. A page rendered with market jobs asks for its own address, never that copy.
+      indexUrl={token ? "/jobs/index.json?preview=1" : withMarket ? "/jobs/index.json?m=1" : "/jobs/index.json"}
       facetHrefs={facetHrefsOf(facets)}
       /* ORDER 693: the frozen test photo on a private test list only (JobsListing also requires marketPrivateTest). */
       testPhoto={params.testphoto === "1"}

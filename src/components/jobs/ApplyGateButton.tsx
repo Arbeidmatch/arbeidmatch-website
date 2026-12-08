@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "@/components/site/Icon";
 import { ConsentSwitch, Group } from "@/components/site/sheet/rows";
 import { SheetFrame } from "@/components/site/sheet/SheetFrame";
+import { candidateSignedIn, directApplyHref, within } from "@/lib/candidateSession";
 
 /**
  * The Apply button on an advert (17 September 2026).
@@ -44,13 +45,26 @@ import { SheetFrame } from "@/components/site/sheet/SheetFrame";
  * button is, it sat inside the sticky side card, and a sticky element is a
  * stacking context of its own: the window's z-index stopped at the card, so the
  * advert's text, scrolled into view, was painted over the consent box.
+ *
+ * NOTHING MOVES, AND NO SECOND SIGN-IN (8 December 2026). His words: "tick the
+ * box to continue scoate-l ... ca se misca ecranul si nu mi place sa se miste
+ * aiurea", and "cand este logat candidatul sa nu mai fie nevoie sa se logeze
+ * din nou ca sa poata aplica".
+ * - The line under Close that appeared and went with the tick is gone. The
+ *   tick still gates both doors: they stay dimmed and cannot be pressed until
+ *   it is on, and the window keeps one height.
+ * - A candidate who is already signed in never sees the window: Apply goes
+ *   straight to the job's apply page in the portal (lib/candidateSession.ts
+ *   says how the site knows). The consent of this window is asked of somebody
+ *   about to sign in or create a profile; a signed-in candidate gave it on the
+ *   profile, and the apply page itself asks for it when the profile lacks it.
  */
 
 type Lang = "no" | "en";
 
 const WORDS: Record<
   Lang,
-  { title: string; intro: string; readThe: string; notice: string; consent: string; continueWith: string; login: string; register: string; adults: string; hint: string; close: string }
+  { title: string; intro: string; readThe: string; notice: string; consent: string; continueWith: string; login: string; register: string; adults: string; close: string }
 > = {
   en: {
     title: "Apply",
@@ -63,7 +77,6 @@ const WORDS: Record<
     login: "I have a profile",
     register: "Create my profile",
     adults: "18+ only: you must be 18 or older to register.",
-    hint: "Tick the box to continue.",
     close: "Close",
   },
   no: {
@@ -77,7 +90,6 @@ const WORDS: Record<
     login: "Jeg har en profil",
     register: "Opprett profil",
     adults: "Kun 18+: du må være 18 år eller eldre for å registrere deg.",
-    hint: "Kryss av i boksen for å gå videre.",
     close: "Lukk",
   },
 };
@@ -128,6 +140,9 @@ export function withLanguageAndVisit(href: string, lang: string | null, fid: str
 
 const ADVERT_LANGUAGES = ["ro", "no", "en", "pl"];
 
+/** How long Apply waits for RecOS to say whether the person is signed in, before it opens the window. */
+const SIGNED_IN_WAIT_MS = 1200;
+
 export function ApplyGateButton(props: {
   className: string;
   loginHref: string;
@@ -151,6 +166,8 @@ export function ApplyGateButton(props: {
   const [accepted, setAccepted] = useState(false);
   const [lang, setLang] = useState<string | null>(null);
   const [fid, setFid] = useState("");
+  // True while RecOS is asked whether this browser is signed in; the button keeps its size and words.
+  const [checking, setChecking] = useState(false);
 
   // Read in the browser, so the page itself stays the same static page for
   // every language and every crawler.
@@ -166,6 +183,29 @@ export function ApplyGateButton(props: {
     );
   }, []);
 
+  // Where a signed-in candidate goes: the job's apply page in the portal, with the language and the visit.
+  const direct = directApplyHref(withLanguageAndVisit(loginHref, lang, fid));
+
+  async function press() {
+    if (checking) return;
+    countStep(slug, "apply_pressed", fid);
+    if (direct) {
+      setChecking(true);
+      const signedIn = await within(candidateSignedIn(), SIGNED_IN_WAIT_MS);
+      setChecking(false);
+      if (signedIn) {
+        window.location.assign(direct);
+        return;
+      }
+    }
+    setOpen(true);
+  }
+
+  /** Asked when the button is approached, so the answer is there by the press. */
+  const warm = () => {
+    if (direct) void candidateSignedIn();
+  };
+
   const sheetLang = lang === "no" ? "no" : "en";
   const w = WORDS[lang === "no" ? "no" : "en"];
 
@@ -177,10 +217,11 @@ export function ApplyGateButton(props: {
     <>
       <button
         type="button"
-        onClick={() => {
-          setOpen(true);
-          countStep(slug, "apply_pressed", fid);
-        }}
+        onClick={() => void press()}
+        onPointerEnter={warm}
+        onTouchStart={warm}
+        onFocus={warm}
+        aria-busy={checking || undefined}
         className={className}
       >
         {label}
@@ -201,7 +242,7 @@ export function ApplyGateButton(props: {
                   </button>
                   {/* Only people aged 18 or older can register (ORDER 189); the profile screen asks the date of birth. */}
                   <p>
-                    <b>{w.adults}</b> {accepted ? "" : w.hint}
+                    <b>{w.adults}</b>
                   </p>
                 </>
               }
