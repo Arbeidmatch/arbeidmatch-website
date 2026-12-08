@@ -19,7 +19,8 @@ import { LANGUAGE_LABELS, splitJobAdvertLanguages } from "@/lib/job-advert-langu
 import { roleWithoutCity } from "@/lib/job-title";
 import { getBoard, jobPageLinks, listFacets } from "@/lib/jobs-facets";
 import { fitDescription, fitTitle } from "@/lib/seo/meta-length";
-import { MARKET_TEXTS } from "@/lib/market-jobs/i18n";
+import { LIST_TEXTS, MARKET_TEXTS } from "@/lib/market-jobs/i18n";
+import { ownPayLine } from "@/lib/market-jobs/pay-line";
 import { candidateRegisterHref } from "@/lib/candidateGate";
 import { CANDIDATE_PORTAL_LOGIN_ABSOLUTE_URL } from "@/lib/candidatePortal";
 
@@ -184,7 +185,7 @@ export default async function StillingPage({ params }: Props) {
   // Every one of these is read off a column: nothing here is inferred from the
   // advert body, which is written by a generator and has been wrong.
   const terms: Array<{ label: string; value: string }> = [
-    { label: "Pay", value: rate ?? "Agreed at interview" },
+    { label: "Pay", value: ownPayLine(rate, LIST_TEXTS.en) },
     { label: "Contract", value: contract ?? "Not stated" },
     { label: "Employer", value: employer ?? "Not stated" },
     { label: "Where", value: where },
@@ -407,7 +408,7 @@ export default async function StillingPage({ params }: Props) {
       {/* Phone: pay and Apply always in reach. */}
       <div className="jobbar">
         <span>
-          {rate ?? "Agreed at interview"}
+          {ownPayLine(rate, LIST_TEXTS.en)}
           <small>{where}</small>
         </span>
         <ApplyGateButton loginHref={loginHref} registerHref={registerHref} slug={slug} jobTitle={job.title} className={applyClass} />

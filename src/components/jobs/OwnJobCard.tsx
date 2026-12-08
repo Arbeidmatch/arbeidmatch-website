@@ -1,6 +1,7 @@
 import { Icon } from "@/components/site/Icon";
 import type { OwnRow } from "@/lib/market-jobs/job-index";
 import { LIST_TEXTS, MARKET_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
+import { ownPayLine } from "@/lib/market-jobs/pay-line";
 import { staffPictureUrl } from "@/lib/market-jobs/pure";
 import { JobShareButton } from "./JobEngagement";
 import { JobNumbers } from "./JobNumbers";
@@ -62,7 +63,7 @@ export function OwnJobCard({ job, lang = "en", staffPicture = false, ats = "" }:
           </span>
         ) : null}
         <span className="jc-f">
-          <span>{rate ?? t.payInAdvert}</span>
+          <span>{ownPayLine(rate, t)}</span>
           <Icon name="arrow" />
         </span>
       </span>

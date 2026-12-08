@@ -899,6 +899,7 @@ export type ListTexts = {
   chooseAlerts: string;
   openPosition: string;
   payInAdvert: string;
+  payAtInterview: string;
   employedByUs: string;
   networkPartner: string;
   /** ORDER 602: the Share button on our own jobs, its window, and the three numbers read aloud. */
@@ -934,6 +935,7 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     chooseAlerts: "Choose your job alerts",
     openPosition: "Open position",
     payInAdvert: "Pay in the advert",
+    payAtInterview: "Agreed at interview",
     employedByUs: "Employed by ArbeidMatch",
     networkPartner: "Network partner",
     share: "Share",
@@ -966,6 +968,7 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     chooseAlerts: "Velg jobbvarsler",
     openPosition: "Ledig stilling",
     payInAdvert: "Lønn står i annonsen",
+    payAtInterview: "Avtales på intervjuet",
     employedByUs: "Ansatt i ArbeidMatch",
     networkPartner: "Nettverkspartner",
     share: "Del",
@@ -998,6 +1001,7 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     chooseAlerts: "Alege alertele de joburi",
     openPosition: "Post disponibil",
     payInAdvert: "Salariul e în anunț",
+    payAtInterview: "Se stabilește la interviu",
     employedByUs: "Angajat de ArbeidMatch",
     networkPartner: "Partener din rețea",
     share: "Distribuie",
