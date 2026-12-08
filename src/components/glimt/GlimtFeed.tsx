@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { ApplyGateButton } from "@/components/jobs/ApplyGateButton";
 import { JobShareButton } from "@/components/jobs/JobEngagement";
 import { groupNb, payInEuro, type GlimtJob, type GlimtPayFacts } from "@/lib/glimt/feed";
 import {
@@ -32,6 +33,11 @@ import {
  * last. Views, hearts and shares go to the same counters the desktop list
  * shows; Save is the candidate's saved-job record, so a visitor gets the
  * sign-in sheet; Apply is the job page's own apply.
+ *
+ * HIS REPORT, 8 December 2026: "butonul de apply nu duce direct unde trebuie ci
+ * baga iar in job". Apply was a link to the job page, where Apply had to be
+ * pressed a second time. It now opens the job page's own apply window here, in
+ * one press: the same button, the same two doors, the same counts.
  */
 
 const HEART = "M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2 0 3.6 1.1 4.4 2.6h2C13.8 6.1 15.4 5 17.4 5 21 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z";
@@ -42,6 +48,28 @@ const FACT_ICON = "M6 3h9l4 4v14H6zM9 12h7M9 16h5";
 const HOUSE = "M3 11l9-7 9 7v10H3zM9 21v-6h6v6";
 
 const REG = "https://www.arbeidmatch.no/candidate-register";
+const LOGIN = "https://www.arbeidmatch.no/candidate-login";
+
+/**
+ * Apply on a job in the feed and on its details screen: the job page's apply
+ * window (ApplyGateButton), with the doors the job page builds (stilling/[slug])
+ * and the five-tap check carried to the registration when it was done.
+ */
+function GlimtApply({ job, check, tall = false }: { job: GlimtJob; check: string | null; tall?: boolean }) {
+  const cls = `gl-btn gl-gold${tall ? " gl-tall" : ""}`;
+  if (!job.slug) {
+    return (
+      <a href={`${job.href}#apply`} className={cls}>
+        Apply
+      </a>
+    );
+  }
+  const next = `/candidate/apply/${job.slug}`;
+  const source = `job:${job.slug}`;
+  const loginHref = `${LOGIN}?${new URLSearchParams({ next, consent: "1", source }).toString()}`;
+  const registerHref = `/candidate-register?${new URLSearchParams({ source, next, ...(check ? { check } : {}) }).toString()}`;
+  return <ApplyGateButton loginHref={loginHref} registerHref={registerHref} slug={job.slug} jobTitle={job.title} label="Apply" className={`gl-unset ${cls}`} />;
+}
 
 /** The mockup's motion and the shared pieces of the feed (Main.dc.html helmet). */
 const GLIMT_CSS = `
@@ -49,6 +77,7 @@ const GLIMT_CSS = `
 .glimt .gl-slide{position:relative;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
 .glimt .gl-unset{all:unset;cursor:pointer;box-sizing:border-box}
 .glimt .gl-btn{flex:1;height:50px;border-radius:16px;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;border:0;box-sizing:border-box}
+.glimt .gl-tall{height:54px}
 .glimt .gl-gold{background:linear-gradient(180deg,#D8B95C,#C9A84C);color:#0D1B2A}
 .glimt .gl-ghost{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);color:#fff;font-weight:700}
 .glimt .gl-glass{background:rgba(13,27,42,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff}
@@ -587,9 +616,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           </div>
           <div style={{ flex: 1, minHeight: 22 }} />
           <div style={{ flex: "none", display: "flex", gap: 10, padding: "0 18px" }}>
-            <a href={`${j.href}#apply`} className="gl-btn gl-gold">
-              Apply
-            </a>
+            <GlimtApply job={j} check={fitAns ? encodeCheck(fitAns) : null} />
             <button type="button" onClick={() => setDetails(j)} className="gl-btn gl-ghost">
               Details
             </button>
@@ -1034,7 +1061,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         </div>
       ) : null}
 
-      {details ? <GlimtDetails job={details} pay={pay} onBack={() => setDetails(null)} onSave={() => setAskSave(true)} liked={Boolean(liked[details.id])} likes={Math.max(0, details.likes + (likeDelta[details.id] ?? 0))} onLike={() => toggleLike(details)} /> : null}
+      {details ? <GlimtDetails job={details} pay={pay} check={fitAns ? encodeCheck(fitAns) : null} onBack={() => setDetails(null)} onSave={() => setAskSave(true)} liked={Boolean(liked[details.id])} likes={Math.max(0, details.likes + (likeDelta[details.id] ?? 0))} onLike={() => toggleLike(details)} /> : null}
     </div>
   );
 }
@@ -1055,7 +1082,7 @@ function Chip({ label, onClear, green = false }: { label: string; onClear: () =>
  * reference at the bottom, Apply fixed at the bottom. Swipe right goes back,
  * swipe left saves. An outside video link loads only when pressed.
  */
-function GlimtDetails({ job, pay, onBack, onSave, liked, likes, onLike }: { job: GlimtJob; pay: GlimtPayFacts; onBack: () => void; onSave: () => void; liked: boolean; likes: number; onLike: () => void }) {
+function GlimtDetails({ job, pay, check, onBack, onSave, liked, likes, onLike }: { job: GlimtJob; pay: GlimtPayFacts; check: string | null; onBack: () => void; onSave: () => void; liked: boolean; likes: number; onLike: () => void }) {
   const [play, setPlay] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const local = payInEuro(job.hourly, pay);
@@ -1178,9 +1205,7 @@ function GlimtDetails({ job, pay, onBack, onSave, liked, likes, onLike }: { job:
         {job.reference ? <p style={{ margin: 0, fontSize: 12, color: "#5B6B7B" }}>Reference: {job.reference}</p> : null}
       </div>
       <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 8, padding: "12px 18px 22px", background: "linear-gradient(180deg, rgba(244,242,238,0), #F4F2EE 30%)" }}>
-        <a href={`${job.href}#apply`} className="gl-btn gl-gold" style={{ height: 54 }}>
-          Apply
-        </a>
+        <GlimtApply job={job} check={check} tall />
       </div>
     </div>
   );
