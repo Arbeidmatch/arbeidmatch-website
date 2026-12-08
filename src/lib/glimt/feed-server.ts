@@ -6,7 +6,7 @@ import "server-only";
  */
 
 import { atsBaseUrl, jobEmployerLabel, jobFacts, jobReference, jobUrl, rateLine, type PublicJob } from "@/lib/jobs-fetch";
-import { applyNextStep } from "@/lib/job-contract";
+import { applyNextStep, hiringModelLabel } from "@/lib/job-contract";
 import type { PayPayload } from "@/lib/pay/types";
 import type { GlimtJobFacts } from "./rules";
 import type { GlimtJob, GlimtPayFacts } from "./feed";
@@ -58,7 +58,7 @@ export function glimtJobOf(job: PublicJob): GlimtJob {
     reference: jobReference(job),
     housing: job.accommodation?.label?.trim() || null,
     rotation: rotation && !/^(no|none|nei|ingen|-)$/i.test(rotation) ? rotation : null,
-    contract: job.engagement === "staffing" ? "Employed by ArbeidMatch" : job.engagement === "recruitment" ? "Employed by the company" : null,
+    contract: job.engagement === "staffing" ? "Employed by ArbeidMatch" : job.engagement === "recruitment" ? hiringModelLabel("recruitment") : null,
     needs: Array.isArray(j.skills_required) ? j.skills_required.map((s) => String(s).trim()).filter(Boolean).slice(0, 8) : [],
     video: j.video_url?.trim() || null,
     videoLink: j.video_link?.trim() || null,

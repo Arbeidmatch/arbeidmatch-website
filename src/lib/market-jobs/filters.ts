@@ -70,7 +70,8 @@ export const EMPTY_FILTERS: FilterState = {
   housing: false,
   apply: [],
   many: false,
-  unit: "year",
+  // His word, 8 December 2026: per hour by default; nearly every advert states its pay per hour.
+  unit: "hour",
   from: null,
   to: null,
   agreed: true,
@@ -154,7 +155,7 @@ export function parseFilters(params: Params): FilterState {
     housing: employment.includes("housing"),
     apply: list(params.apply, ["date", "asap"] as const),
     many: first(params.positions) === "many",
-    unit: unit === "hour" || unit === "month" ? unit : "year",
+    unit: unit === "year" || unit === "month" ? unit : "hour",
     from: amount(params.from),
     to: amount(params.to),
     agreed: first(params.agreed) !== "0",

@@ -147,8 +147,8 @@ describe("pay is a range compared in the unit chosen", () => {
     expect(payMatches(none, s({ from: 500000 }))).toBe(true);
     expect(payMatches(none, s({ from: 500000, agreed: false }))).toBe(false);
     expect(payMatches(none, s({ agreed: false }))).toBe(true);
-    expect(ids(s({ from: 700000, agreed: false }))).toEqual(["M-766"]);
-    expect(ids(s({ from: 700000 }))).toHaveLength(6);
+    expect(ids(s({ unit: "year", from: 700000, agreed: false }))).toEqual(["M-766"]);
+    expect(ids(s({ unit: "year", from: 700000 }))).toHaveLength(6);
   });
 });
 
@@ -166,7 +166,7 @@ describe("the address", () => {
   });
   it("ignores what it does not know", () => {
     const st = parseFilters({ sort: "x", per: "7", page: "-3", unit: "week", from: "abc", language: "klingon", employment: "slave" });
-    expect(st).toMatchObject({ sort: "new", per: 20, page: 1, unit: "year", from: null, language: [], kind: [] });
+    expect(st).toMatchObject({ sort: "new", per: 20, page: 1, unit: "hour", from: null, language: [], kind: [] });
   });
   it("keeps the page's language", () => {
     expect(filtersQuery(s({ trade: ["mechanic"] }), { lang: "no" }).toString()).toBe("trade=mechanic&lang=no");
