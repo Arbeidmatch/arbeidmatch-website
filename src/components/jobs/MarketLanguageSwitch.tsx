@@ -7,7 +7,9 @@ import { MARKET_LANGS, MARKET_LANG_CODE, MARKET_LANG_NAME, MARKET_LANG_TAG, MARK
  * it works before anything has loaded and every choice opens the page at the
  * top (rule 12).
  */
-export function MarketLanguageSwitch({ path, current }: { path: string; current: MarketLang }) {
+export function MarketLanguageSwitch({ path, current, explicit = false }: { path: string; current: MarketLang; explicit?: boolean }) {
+  // A page whose own language is not English names English in the address too.
+  const href = (lang: MarketLang) => (explicit && lang === "en" ? `${path}${path.includes("?") ? "&" : "?"}lang=en` : marketLangHref(path, lang));
   const t = MARKET_TEXTS[current];
   return (
     <details className="mj-lang">
@@ -21,7 +23,7 @@ export function MarketLanguageSwitch({ path, current }: { path: string; current:
       <ul>
         {MARKET_LANGS.map((lang) => (
           <li key={lang}>
-            <a href={marketLangHref(path, lang)} hrefLang={MARKET_LANG_TAG[lang]} lang={MARKET_LANG_TAG[lang]} aria-current={lang === current ? "true" : undefined}>
+            <a href={href(lang)} hrefLang={MARKET_LANG_TAG[lang]} lang={MARKET_LANG_TAG[lang]} aria-current={lang === current ? "true" : undefined}>
               <b>{MARKET_LANG_CODE[lang]}</b> {MARKET_LANG_NAME[lang]}
             </a>
           </li>

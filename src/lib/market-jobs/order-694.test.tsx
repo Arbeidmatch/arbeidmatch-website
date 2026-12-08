@@ -77,13 +77,13 @@ function detail(over: Partial<MarketSiteDetail> = {}): MarketSiteDetail {
 const PAGE = readFileSync(join(process.cwd(), "src/app/jobs/m/[id]/page.tsx"), "utf8");
 
 describe("the order of the blocks (step 2)", () => {
-  it("band, Key facts, the advert, the course box, How we recommend, Where, More jobs, the foot line", () => {
+  it("band, Key facts, the advert with Report this advert under it (8 December 2026), the course box, How we recommend, Where, More jobs", () => {
     const at = (s: string) => {
       const i = PAGE.indexOf(s, PAGE.indexOf('<section className={`dark band'));
       expect(i, s).toBeGreaterThan(0);
       return i;
     };
-    const order = ["<KeyFacts", "<AdvertText", "<NorwegianCourseBox", 'data-key="help"', 'data-key="where"', 'data-key="more"', "t.jobIdFrom(job.id)", "<ReportAdvert"].map(at);
+    const order = ["<KeyFacts", "<AdvertText", "t.jobIdFrom(job.id)", "<ReportAdvert", "<NorwegianCourseBox", 'data-key="help"', 'data-key="where"', 'data-key="more"'].map(at);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 

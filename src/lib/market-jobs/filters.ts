@@ -24,6 +24,9 @@ export function slugify(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+/** Off since 8 December 2026 (the owner removed the pay filter); the matching code stays for a later return. */
+export const PAY_FILTER_READ: boolean = false;
+
 export type PayUnit = "hour" | "month" | "year";
 export type SortKey = "new" | "apply" | "pos";
 export type LanguageOption = "english" | "norwegian";
@@ -156,9 +159,10 @@ export function parseFilters(params: Params): FilterState {
     apply: list(params.apply, ["date", "asap"] as const),
     many: first(params.positions) === "many",
     unit: unit === "year" || unit === "month" ? unit : "hour",
-    from: amount(params.from),
-    to: amount(params.to),
-    agreed: first(params.agreed) !== "0",
+    // 8 December 2026: the pay range is no longer offered, so an address that still carries one filters nothing.
+    from: PAY_FILTER_READ ? amount(params.from) : null,
+    to: PAY_FILTER_READ ? amount(params.to) : null,
+    agreed: PAY_FILTER_READ ? first(params.agreed) !== "0" : true,
     q: first(params.q) || first(params.search),
     where: first(params.where) || first(params.location),
     sort: sort === "apply" || sort === "pos" ? sort : "new",

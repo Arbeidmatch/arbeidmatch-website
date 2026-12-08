@@ -246,6 +246,24 @@ export function fitQuestionShown(q: { text: string; textEn?: string | null; text
   return (lang === "ro" ? (ro ?? en) : en) ?? q.text;
 }
 
+/**
+ * His words, 8 December 2026: Check if I fit asks in the language the advert is
+ * shown in, and never in two languages at once. An English page takes the
+ * English set RecOS sends (fitEn) or the English of every question; when one
+ * question has no English, all of them read as the advert wrote them.
+ */
+export function fitQuestionsShown<Q extends { id: string; text: string; textEn?: string | null; textRo?: string | null }>(
+  job: { fit?: Q[]; fitEn?: Q[] | null },
+  lang: MarketLang,
+): Q[] | undefined {
+  if (lang === "no" || !job.fit) return job.fit?.map((q) => ({ ...q, text: fitQuestionText(q.text, "no") }));
+  const has = (q: Q, key: "textEn" | "textRo") => q.text === NORWEGIAN_QUESTION || Boolean(q[key]?.trim());
+  if (lang === "ro" && job.fit.every((q) => has(q, "textRo"))) return job.fit.map((q) => ({ ...q, text: fitQuestionShown(q, "ro") }));
+  if (job.fit.every((q) => has(q, "textEn"))) return job.fit.map((q) => ({ ...q, text: fitQuestionShown(q, "en") }));
+  if (job.fitEn?.length) return job.fitEn.map((q) => ({ ...q }));
+  return job.fit.map((q) => ({ ...q, text: fitQuestionText(q.text, "no") }));
+}
+
 type Texts = {
   langSwitch: string;
   notFound: string;

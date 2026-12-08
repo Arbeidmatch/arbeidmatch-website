@@ -44,9 +44,11 @@ function render(query: Record<string, string>, lang: "en" | "no" | "ro" = "en") 
 describe("ORDER 689: the list with the filter column", () => {
   it("draws the mockup's groups in its order, with a number beside each option", () => {
     const html = render({});
-    const order = ["Trade", "Where", "Language", "Pay", "Positions"].map((g) => html.indexOf(`<span>${g}</span>`));
+    const order = ["Trade", "Where", "Language", "Positions"].map((g) => html.indexOf(`<span>${g}</span>`));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // 8 December 2026: the pay filter is not offered.
+    expect(html).not.toContain("<span>Pay</span>");
     expect(html).toContain("Clear all");
     expect(html).toMatch(/<span>Narvik<\/span><em>1<\/em>/);
     expect(html).toContain("2 jobs");

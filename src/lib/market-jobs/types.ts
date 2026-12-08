@@ -116,6 +116,8 @@ export type MarketSiteDetail = MarketSiteCard & {
   romanian?: AdvertWords | null;
   /** Check if I fit: one yes-or-no question per requirement. Absent from an ATS that predates it. */
   fit?: FitQuestion[];
+  /** The same check asked from the advert's English, when the two lists do not line up question by question. */
+  fitEn?: FitQuestion[] | null;
   /** Check my pay: the trade's legal minimum, also when the advert names pay. Absent from an ATS that predates it. */
   legalMinimum?: StartingPay | null;
   /**

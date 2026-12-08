@@ -154,7 +154,7 @@ describe("pay is a range compared in the unit chosen", () => {
 
 describe("the address", () => {
   it("round-trips every choice", () => {
-    const state = s({ trade: ["mechanic", "welder"], county: ["nordland"], town: ["bergen"], language: ["english"], experience: true, kind: ["permanent"], fullTime: true, housing: true, apply: ["asap"], many: true, unit: "month", from: 40000, to: 60000, agreed: false, q: "shift", where: "Narvik", sort: "pos", per: 50, page: 2 });
+    const state = s({ trade: ["mechanic", "welder"], county: ["nordland"], town: ["bergen"], language: ["english"], experience: true, kind: ["permanent"], fullTime: true, housing: true, apply: ["asap"], many: true, q: "shift", where: "Narvik", sort: "pos", per: 50, page: 2 });
     const href = filtersHref("/jobs", state);
     const back = parseFilters(Object.fromEntries(new URL(href, "https://x").searchParams));
     expect(back).toEqual(state);

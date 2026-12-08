@@ -30,6 +30,12 @@ import { ListViewSwitch, useListView } from "./ListViewSwitch";
 /** Long groups show their biggest options; "Show all" opens the rest in place. */
 const SHOWN_FIRST = 4;
 
+/**
+ * His word, 8 December 2026: "filtrul de plata sa nu mai fie, ca multe din anunturi nu au plata spusa".
+ * The pay range is not offered; an older link that carries one is read without it (filters.ts).
+ */
+const PAY_FILTER: boolean = false;
+
 type GroupKey = "trade" | "place" | "language" | "qualification" | "pay" | "employment" | "apply" | "positions";
 /** The mockup's first view on a computer: the first five groups open, the last three closed. */
 const DESK_OPEN: Record<GroupKey, boolean> = { trade: true, place: true, language: true, qualification: true, pay: true, employment: false, apply: false, positions: false };
@@ -229,6 +235,7 @@ function Rail({
         </GroupBox>
       ) : null}
 
+      {PAY_FILTER ? (
       <GroupBox title={t.pay} chosen={groupChosen(s, "pay")} open={isOpen("pay")} onToggle={() => onToggle("pay")}>
         <div className="jf-payrow">
           <select className="jf-sel" aria-label={t.payPer} value={s.unit} onChange={(e) => set({ unit: e.target.value as PayUnit })}>
@@ -279,6 +286,7 @@ function Rail({
         </div>
         <Opt label={t.agreedToo} count={agreedCount(facts, s)} checked={s.agreed} onChange={() => set({ agreed: !s.agreed })} />
       </GroupBox>
+      ) : null}
 
       {options.kind.length > 0 || options.fullTime || options.housing ? (
         <GroupBox title={t.employment} chosen={groupChosen(s, "employment")} open={isOpen("employment")} onToggle={() => onToggle("employment")}>
