@@ -378,11 +378,12 @@ export function openMapUrl(p: MapPoint): string {
  *
  * ORDER 688: English by default, every language reads whole, and nothing ever
  * says a translation is on its way.
- *  - a job that asks for Norwegian: the employer's Norwegian on every page;
- *  - English page: the stored English, else the base fields;
- *  - Romanian page: the stored Romanian, else the English, else the base fields;
- *  - Norwegian page: the base fields (the Norwegian, or the English of an
- *    advert the employer wrote in English).
+ * HIS WORD, 8 December 2026: "vreau sa se traduca numai in engleza la noi pe
+ * site si care vrea norvegiana sa intre pe sursa". On every page, whatever its
+ * language, the advert is the stored English, with the translation note and
+ * the link to the employer's own advert at the source; the base fields only
+ * while there is no English to show. No Norwegian rewrite and no Romanian is
+ * made any more, so none is shown.
  * `note` says which line stands above the words: the ORDER 600 translation
  * note only when the words shown were translated from the language the
  * employer wrote in; "own words" only above the employer's own Norwegian;
@@ -409,12 +410,10 @@ type AdvertSource = Pick<MarketSiteDetail, "requirements" | "tasks" | "gives" | 
 
 export type AdvertChoice = { words: AdvertWords; shown: AdvertShown; wordsLang: MarketLang; note: AdvertNote };
 
-export function advertFor(job: AdvertSource, lang: MarketLang): AdvertChoice {
+export function advertFor(job: AdvertSource, _lang?: MarketLang): AdvertChoice {
   const base: AdvertWords = { requirements: job.requirements, tasks: job.tasks, gives: job.gives, ...(job.prose ? { prose: job.prose } : {}) };
   const written: MarketLang = job.advertLanguage === "en" || job.advertLanguage === "other" ? "en" : "no";
   const original: AdvertChoice = { words: base, shown: "original", wordsLang: written, note: written === "no" ? "ownWords" : null };
-  // ORDER 696: a job that asks for Norwegian follows the page's language like any other.
-  if (lang === "no") return original;
   // ORDER 660: a translation made before the advert's running text was read is not the whole advert.
   const wantsProse = advertHasProse(base);
   const usable = (w: AdvertWords | null | undefined): w is AdvertWords => Boolean(w && !isEmptyAdvert(w) && (!wantsProse || w.prose));
@@ -422,7 +421,6 @@ export function advertFor(job: AdvertSource, lang: MarketLang): AdvertChoice {
     wordsLang === written
       ? { words, shown: "original", wordsLang, note: null }
       : { words, shown: "translation", wordsLang, note: written === "no" ? "translation" : "translationOther" };
-  if (lang === "ro" && usable(job.romanian)) return pick(job.romanian, "ro");
   if (usable(job.english)) return pick(job.english, "en");
   return original;
 }

@@ -17,10 +17,11 @@ function escape(s: string): string {
 const render = (j: object, lang: MarketLang) => renderToStaticMarkup(createElement(AdvertText, { job: j as typeof job, lang }));
 
 describe("the advert's words follow the page's one language (ORDER 659)", () => {
-  it("are the stored English on an English page, the stored Romanian on a Romanian page, the original on a Norwegian page", () => {
-    expect(advertFor(job, "en")).toEqual({ words: english, shown: "translation", wordsLang: "en", note: "translation" });
-    expect(advertFor(job, "ro")).toEqual({ words: romanian, shown: "translation", wordsLang: "ro", note: "translation" });
-    expect(advertFor(job, "no")).toEqual({ words: original, shown: "original", wordsLang: "no", note: "ownWords" });
+  it("8 December 2026: the stored English on every page, whatever its language; no Romanian, no Norwegian of ours", () => {
+    const shown = { words: english, shown: "translation", wordsLang: "en", note: "translation" };
+    expect(advertFor(job, "en")).toEqual(shown);
+    expect(advertFor(job, "ro")).toEqual(shown);
+    expect(advertFor(job, "no")).toEqual(shown);
   });
 
   it("ORDER 688: Romanian falls back to the English, then to the employer's words; never a coming state", () => {
@@ -32,8 +33,8 @@ describe("the advert's words follow the page's one language (ORDER 659)", () => 
   it("ORDER 696: a job that asks for Norwegian shows the stored English, the stored Romanian and its own Norwegian", () => {
     const nr = { ...job, norwegianRequired: true };
     expect(advertFor(nr, "en")).toMatchObject({ words: english, wordsLang: "en", note: "translation" });
-    expect(advertFor(nr, "ro")).toMatchObject({ words: romanian, wordsLang: "ro", note: "translation" });
-    expect(advertFor(nr, "no")).toMatchObject({ words: original, wordsLang: "no" });
+    expect(advertFor(nr, "ro")).toMatchObject({ words: english, wordsLang: "en", note: "translation" });
+    expect(advertFor(nr, "no")).toMatchObject({ words: english, wordsLang: "en", note: "translation" });
   });
 });
 
@@ -50,27 +51,29 @@ describe("the advert block", () => {
     expect(html).not.toContain("<button");
   });
 
-  it("Romanian page: the Romanian under the Romanian note and headings", () => {
+  it("Romanian page (8 December 2026): the English under the Romanian note and headings, never the stored Romanian", () => {
     const html = render(job, "ro");
-    expect(html).toContain("Angajatorul oferă locuință gratuită");
+    expect(html).toContain("The employer offers free housing");
+    expect(html).not.toContain("Angajatorul oferă locuință gratuită");
     expect(html).toContain(escape(MARKET_TEXTS.ro.translationNote));
     expect(html).toContain("Ce oferă angajatorul");
     expect(html).toContain("Ce cere angajatorul");
     expect(html).toContain("Munca");
-    expect(html).toContain('lang="ro"');
+    expect(html).toContain('lang="en"');
     expect(html).toContain(job.checkSourceUrl);
   });
 
-  it("Norwegian page: the employer's own words with no line over them (ORDER 694), no translation note", () => {
+  it("Norwegian page (8 December 2026): the English with the translation note and the link to the employer's advert at the source", () => {
     const html = render(job, "no");
-    expect(html).toContain("Vi tilbyr fri bolig");
+    expect(html).toContain("The employer offers free housing");
+    expect(html).not.toContain("Vi tilbyr fri bolig");
     expect(html).not.toContain("Arbeidsgiverens egne ord");
-    expect(html).not.toContain('class="mj-adnote"');
+    expect(html).toContain(escape(MARKET_TEXTS.no.translationNote));
+    expect(html).toContain(job.checkSourceUrl);
     expect(html).toContain("Dette tilbyr arbeidsgiveren");
     expect(html).toContain("Dette ber arbeidsgiveren om");
     expect(html).toContain("Arbeidet");
-    expect(html).not.toContain(escape(MARKET_TEXTS.no.translationNote));
-    expect(html).toContain('lang="nb"');
+    expect(html).toContain('lang="en"');
   });
 
   it("ORDER 688: with no translation stored, the employer's words show with no line over them (ORDER 694), nothing about a translation", () => {
@@ -89,8 +92,8 @@ describe("the advert block", () => {
     expect(stored).toContain("The employer offers free housing");
     expect(stored).toContain("What the employer offers");
     expect(stored).not.toContain("Vi tilbyr");
-    expect(render({ ...job, norwegianRequired: true }, "ro")).toContain("Angajatorul oferă locuință gratuită");
-    expect(render({ ...job, norwegianRequired: true }, "no")).toContain("Vi tilbyr fri bolig");
+    expect(render({ ...job, norwegianRequired: true }, "ro")).toContain("The employer offers free housing");
+    expect(render({ ...job, norwegianRequired: true }, "no")).toContain("The employer offers free housing");
     const en = render({ ...job, norwegianRequired: true, english: null, romanian: null }, "en");
     expect(en).toContain("Vi tilbyr fri bolig");
     expect(en).toContain("What the employer offers");
@@ -108,10 +111,10 @@ describe("the advert block", () => {
       expect(html).toContain('lang="en"');
       expect(html).not.toContain('class="mj-adnote"');
     }
-    // A Romanian translation of an English advert carries the note without "Norwegian" in it.
+    // 8 December 2026: a stored Romanian of an English advert is not shown; the page keeps the employer's English, with no note.
     const ro = render({ ...written, romanian }, "ro");
-    expect(ro).toContain(escape(MARKET_TEXTS.ro.translationNoteOther));
-    expect(ro).not.toContain(escape(MARKET_TEXTS.ro.translationNote));
+    expect(ro).toContain("The employer offers free housing");
+    expect(ro).not.toContain('class="mj-adnote"');
   });
 
   it("ORDER 688: no dictionary entry or rendered advert says a translation is on its way", () => {
