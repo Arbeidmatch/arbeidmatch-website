@@ -21,7 +21,7 @@ import { fetchMarketJob, previewTokenFromCookies } from "@/lib/market-jobs/fetch
 import {
   MARKET_LANG_TAG,
   MARKET_TEXTS,
-  fitQuestionShown,
+  fitQuestionsShown,
   fixedPhrase,
   marketLangHref,
   parseMarketLang,
@@ -56,6 +56,15 @@ import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
  */
 export const dynamic = "force-dynamic";
 
+/**
+ * His words, 8 December 2026: an advert that asks for Norwegian is shown in
+ * Norwegian. A language chosen in the address still wins.
+ */
+function pageLang(asked: string | string[] | undefined, job: { norwegianRequired?: boolean } | null | undefined): MarketLang {
+  const raw = (Array.isArray(asked) ? asked[0] : asked)?.trim();
+  return raw ? parseMarketLang(raw) : job?.norwegianRequired ? "no" : "en";
+}
+
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string | string[]; testphoto?: string | string[] }> };
 
 const NOINDEX: Metadata["robots"] = { index: false, follow: false };
@@ -69,8 +78,9 @@ async function load(id: string) {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
-  const lang = parseMarketLang((await searchParams).lang);
+  const asked = (await searchParams).lang;
   const found = await load(id);
+  const lang = pageLang(asked, found?.job);
   if (!found) return { title: `${MARKET_TEXTS[lang].notFound} | ArbeidMatch`, robots: NOINDEX };
   const { job, staff, token } = found;
   // ORDER 652: a closed job names nothing of the advert, not even its place.
@@ -157,14 +167,14 @@ function SimilarJobs({ job, lang }: { job: MarketSiteDetail; lang: MarketLang })
 export default async function MarketJobPage({ params, searchParams }: Props) {
   const { id } = await params;
   const query = await searchParams;
-  const lang = parseMarketLang(query.lang);
-  const t = MARKET_TEXTS[lang];
   const found = await load(id);
   if (!found) notFound();
   const { job } = found;
+  const lang = pageLang(query.lang, job);
+  const t = MARKET_TEXTS[lang];
   const v = marketCardView(job, false, lang);
   // ORDER 688: Check if I fit asks in the page's language when RecOS sends it; a job that asks for Norwegian keeps its Norwegian.
-  const fit = job.fit?.map((q) => ({ ...q, text: fitQuestionShown(q, lang) }));
+  const fit = fitQuestionsShown(job, lang);
   // ORDER 619: the employer's application page, else the advert; an ATS from before it sends only the advert.
   const applyUrl = job.applyUrl !== undefined ? job.applyUrl : job.checkSourceUrl;
   const pay = v.payStated ? (v.pay ?? t.payAgreed) : t.payAgreed;
@@ -175,7 +185,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
         <Icon name="back" />
         {t.openJobs}
       </Link>
-      <MarketLanguageSwitch path={marketJobPath(job.id)} current={lang} />
+      <MarketLanguageSwitch path={marketJobPath(job.id)} current={lang} explicit={job.norwegianRequired === true} />
     </div>
   );
   // ORDER 688: the trade over the title only when the title does not already say it.
@@ -276,6 +286,12 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
             {/* ORDER 659: the advert, in the language chosen at the top of the page. */}
             <AdvertText job={job} lang={lang} />
 
+            {/* His words, 8 December 2026: Report this advert sits under the advert, not under the similar jobs. */}
+            <p className="mj-foot">
+              <span>{t.jobIdFrom(job.id)}</span>
+              <ReportAdvert id={job.id} lang={lang} />
+            </p>
+
             {/* ORDER 688: a job that asks for Norwegian offers a course recommendation, on request. */}
             <NorwegianCourseBox job={job} lang={lang} />
 
@@ -316,11 +332,6 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
                 </details>
               ) : null}
             </PhoneGroups>
-
-            <p className="mj-foot">
-              <span>{t.jobIdFrom(job.id)}</span>
-              <ReportAdvert id={job.id} lang={lang} />
-            </p>
           </div>
 
           {/* Computer: each action once, in a card that stays on screen. */}
