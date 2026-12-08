@@ -77,49 +77,53 @@ export function JobShareButton({
           </>
         )}
       </button>
-      <Dialog open={open} onClose={() => setOpen(false)} title={t.shareTitle}>
-        <p>{t.shareLead}</p>
-        <div className="mj-share">
-          <button
-            type="button"
-            className="btn ghost"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(url);
-                setCopied(true);
-              } catch {
-                setCopied(false);
-              }
-              shared();
-            }}
-          >
-            {copied ? m.linkCopied : m.copyLink}
-          </button>
-          <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={shared}>
-            WhatsApp
-          </a>
-          <a className="btn ghost" href={`fb-messenger://share/?link=${encodeURIComponent(url)}`} onClick={shared}>
-            Messenger
-          </a>
-          <a
-            className="btn ghost"
-            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={shared}
-          >
-            Facebook
-          </a>
-          <span className="sr-only" role="status">
-            {copied ? m.linkCopied : ""}
-          </span>
-        </div>
-        <div className="mj-dlg-a">
-          <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
-            {m.close}
-          </button>
-        </div>
-      </Dialog>
+      {/* His report, 8 December 2026: in Glimt the window came up as bare text, the four places run together.
+          The window's styles hang on the site's own wrapper, and Glimt is drawn outside it. */}
+      <span className={trigger ? "ams" : undefined} style={{ display: "contents" }}>
+        <Dialog open={open} onClose={() => setOpen(false)} title={t.shareTitle}>
+          <p>{t.shareLead}</p>
+          <div className="mj-share">
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(url);
+                  setCopied(true);
+                } catch {
+                  setCopied(false);
+                }
+                shared();
+              }}
+            >
+              {copied ? m.linkCopied : m.copyLink}
+            </button>
+            <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={shared}>
+              WhatsApp
+            </a>
+            <a className="btn ghost" href={`fb-messenger://share/?link=${encodeURIComponent(url)}`} onClick={shared}>
+              Messenger
+            </a>
+            <a
+              className="btn ghost"
+              href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={shared}
+            >
+              Facebook
+            </a>
+            <span className="sr-only" role="status">
+              {copied ? m.linkCopied : ""}
+            </span>
+          </div>
+          <div className="mj-dlg-a">
+            <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
+              {m.close}
+            </button>
+          </div>
+        </Dialog>
+      </span>
     </>
   );
 }
