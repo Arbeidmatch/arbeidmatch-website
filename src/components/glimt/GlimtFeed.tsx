@@ -95,7 +95,7 @@ const GLIMT_CSS = `
 .glimt .gl-ph{display:none}
 .glimt .gl-head{left:50% !important;right:auto !important;width:min(1560px,calc(100% - 208px));transform:translateX(-50%);padding-left:0 !important;padding-right:0 !important}
 .glimt .gl-body{display:grid !important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr auto;column-gap:clamp(28px,5vw,72px);left:50% !important;right:auto !important;width:min(1560px,calc(100% - 208px));transform:translateX(-50%)}
-.glimt .gl-photo{grid-column:1;grid-row:1 / 5;align-self:center;height:min(74vh,860px) !important}
+.glimt .gl-photo{grid-column:1;grid-row:1 / 5;align-self:center;height:min(74vh,860px) !important;--gl-ph:min(74vh,860px) !important}
 .glimt .gl-info{grid-column:2;grid-row:2;padding:0 !important}
 .glimt .gl-gap{display:none}
 .glimt .gl-acts{grid-column:2;grid-row:3;padding:28px 0 0 !important;gap:12px !important}
@@ -160,7 +160,11 @@ const GLIMT_CSS = `
 .glimt .gl-nudge{animation:glNudge 1.8s ease-in-out infinite}
 .glimt .gl-story{animation:glBar 6s linear both}
 .glimt .gl-fact{animation:glFact .5s cubic-bezier(.2,.8,.2,1) both}
-@media (prefers-reduced-motion: reduce){.glimt *{animation:none!important}}
+.glimt .gl-we{transform-origin:left center;animation:glWeGlow 2.4s ease-in-out infinite}
+.glimt .gl-we i{position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg);animation:glWeSweep 2.4s ease-in-out infinite}
+@keyframes glWeSweep{0%,55%{left:-60%}100%{left:130%}}
+@keyframes glWeGlow{0%,100%{box-shadow:0 0 0 2px rgba(13,27,42,.85),0 0 10px rgba(226,196,114,.45);transform:scale(1)}55%{box-shadow:0 0 0 2px rgba(13,27,42,.85),0 0 30px rgba(246,231,174,.95);transform:scale(1.05)}}
+@media (prefers-reduced-motion: reduce){.glimt *{animation:none!important}.glimt .gl-we i{display:none}}
 `;
 const LAST_VISIT_KEY = "am.glimt.lastVisit";
 
@@ -301,6 +305,33 @@ const LANG_OPTS: Array<{ label: string; v: WorkLanguage }> = [
 ];
 
 type Quiz = { step: number; list?: boolean; search?: string; trade?: string; family?: string | null; years?: Years; here?: boolean; dnr?: boolean };
+
+/**
+ * The sign on a job's picture (ORDER 852), as drawn on the approved phone boards
+ * PhoneOwn and PhoneRecruit: "We employ" is gold and animated where ArbeidMatch is
+ * the employer, "We recruit" is gold on dark and still where the client employs,
+ * and a job whose employer is not known carries nothing. The two words are fixed
+ * English texts in every language of the feed.
+ */
+export function EngagementSign({ engagement }: { engagement: GlimtJob["engagement"] }) {
+  if (engagement === "staffing") {
+    return (
+      <span className="gl-we" data-sign="we-employ" style={{ position: "absolute", left: 12, top: 12, zIndex: 2, height: 36, padding: "0 16px 0 12px", borderRadius: 999, display: "flex", alignItems: "center", gap: 6, overflow: "hidden", background: "linear-gradient(120deg, #F6E7AE 0%, #E2C472 38%, #C9A84C 100%)", color: "#0D1B2A", fontSize: 14, fontWeight: 800, letterSpacing: ".06em", textTransform: "uppercase", boxShadow: "0 0 0 2px rgba(13,27,42,.85), 0 0 22px rgba(226,196,114,.7)" }}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" style={{ flex: "none", width: 16, height: 16, fill: "#0D1B2A" }}><path d="M12 2l2.6 6.9L22 9.6l-5.6 4.7L18.2 22 12 17.9 5.8 22l1.8-7.7L2 9.6l7.4-.7z" /></svg>
+        We employ
+        <i aria-hidden="true" />
+      </span>
+    );
+  }
+  if (engagement === "recruitment") {
+    return (
+      <span data-sign="we-recruit" style={{ position: "absolute", left: 12, top: 12, zIndex: 2, height: 32, padding: "0 14px", borderRadius: 999, display: "flex", alignItems: "center", background: "rgba(13,27,42,.88)", color: "#F1DC9A", fontSize: 13, fontWeight: 800, letterSpacing: ".06em", textTransform: "uppercase", boxShadow: "inset 0 0 0 1.5px #E2C472" }}>
+        We recruit
+      </span>
+    );
+  }
+  return null;
+}
 
 export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Props) {
   const feedRef = useRef<HTMLDivElement>(null);
@@ -609,22 +640,31 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,11,18,.35) 0%, rgba(5,11,18,.15) 40%, rgba(5,11,18,.85) 100%)" }} />
         <div className="gl-body" style={{ position: "absolute", left: 0, right: 0, top: contentTop, bottom: 0, display: "flex", flexDirection: "column", transition: "top .3s" }}>
           {j.video ? (
-            <div className="gl-photo" style={{ flex: 1 }} onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} />
+            <div className="gl-photo" style={{ flex: 1, position: "relative" }} onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))}>
+              {j.engagement === "staffing" ? <div aria-hidden="true" style={{ position: "absolute", inset: "0 18px", borderRadius: 22, boxShadow: "inset 0 0 0 2px #E2C472", pointerEvents: "none" }} /> : null}
+              <EngagementSign engagement={j.engagement} />
+            </div>
           ) : (
-            <div onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} className="gl-photo" style={{ position: "relative", flex: "none", width: "100%", height: Math.max(220, Math.min(340, height - 470)) }}>
+            <div onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} className="gl-photo" style={{ position: "relative", flex: "none", width: "100%", height: Math.max(220, Math.min(340, height - 470)), ["--gl-ph" as string]: `${Math.max(220, Math.min(340, height - 470))}px` }}>
               <div aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: 330, height: 300, margin: "-150px 0 0 -165px", borderRadius: "50%", background: t, filter: "blur(64px)", opacity: 0.7, transition: "background .8s" }} />
               {Math.abs(si - index) <= 2 ? (
-                <img
-                  src={j.photo}
-                  alt={j.title}
+                <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {/* The sign and the frame sit on the picture itself, so the picture is drawn at its own size inside the box. */}
+                  <span style={{ position: "relative", display: "block", maxWidth: "100%", lineHeight: 0 }}>
+                    <img
+                      src={j.photo}
+                      alt={j.title}
 
-                  onLoad={(e) => {
-                    if (tint[j.id]) return;
-                    const c = tintOf(e.currentTarget);
-                    if (c) setTint((m) => ({ ...m, [j.id]: c }));
-                  }}
-                  style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", position: "relative", filter: "drop-shadow(0 18px 40px rgba(0,0,0,.45))" }}
-                />
+                      onLoad={(e) => {
+                        if (tint[j.id]) return;
+                        const c = tintOf(e.currentTarget);
+                        if (c) setTint((m) => ({ ...m, [j.id]: c }));
+                      }}
+                      style={{ width: "auto", height: "auto", maxWidth: "100%", maxHeight: "var(--gl-ph)", display: "block", position: "relative", filter: "drop-shadow(0 18px 40px rgba(0,0,0,.45))", ...(j.engagement === "staffing" ? { borderRadius: 22, outline: "2px solid #E2C472", outlineOffset: -2 } : null) }}
+                    />
+                    <EngagementSign engagement={j.engagement} />
+                  </span>
+                </div>
               ) : null}
               {burst === j.id ? <Svg d={HEART} size={110} stroke="none" fill="#fff" style={{ position: "absolute", left: "50%", top: "50%", animation: "glBurst .8s ease-out both" }} /> : null}
             </div>

@@ -10,6 +10,11 @@
 
 import type { GlimtJobFacts } from "./rules";
 
+/** The sign's own field: only the two answers RecOS gives; anything else is no sign, never a default. */
+export function glimtEngagement(value: unknown): GlimtJob["engagement"] {
+  return value === "staffing" || value === "recruitment" ? value : null;
+}
+
 export type GlimtJob = {
   id: string;
   slug: string;
@@ -32,6 +37,8 @@ export type GlimtJob = {
   housing: string | null;
   rotation: string | null;
   contract: string | null;
+  /** Who employs, as RecOS answers it (engagementFor): the sign on the picture. null = not known, no sign (ORDER 852). */
+  engagement: "staffing" | "recruitment" | null;
   needs: string[];
   video: string | null;
   videoLink: string | null;
