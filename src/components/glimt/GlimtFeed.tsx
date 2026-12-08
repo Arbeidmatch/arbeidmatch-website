@@ -34,7 +34,6 @@ import {
  * sign-in sheet; Apply is the job page's own apply.
  */
 
-const GOLD = "linear-gradient(180deg, #D8B95C, #C9A84C)";
 const HEART = "M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2 0 3.6 1.1 4.4 2.6h2C13.8 6.1 15.4 5 17.4 5 21 5 23 8.6 21.6 11.8 19.5 16.4 12 21 12 21z";
 const PIN = "M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z";
 const BUILDING = "M4 21V5l8-2v18M12 8h8v13M8 8h.01M8 12h.01M8 16h.01M16 12h.01M16 16h.01M2 21h20";
@@ -244,18 +243,24 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   const [count, setCount] = useState<number | null>(null);
   const [payOpen, setPayOpen] = useState(false);
   const [details, setDetails] = useState<GlimtJob | null>(null);
-  const [lastVisit, setLastVisit] = useState<number | null>(null);
+  // NEW: jobs posted since this phone's last visit (the feed is drawn in the browser only, after the gate opens).
+  const [lastVisit] = useState<number | null>(() => {
+    try {
+      const prev = Number(window.localStorage.getItem(LAST_VISIT_KEY));
+      return Number.isFinite(prev) && prev > 0 ? prev : null;
+    } catch {
+      return null;
+    }
+  });
   const [cardsSeen, setCardsSeen] = useState(0);
   const [height, setHeight] = useState(844);
 
-  // NEW: jobs posted since this phone's last visit; the visit's start is kept for the next one.
+  // This visit's start is kept for the next one.
   useEffect(() => {
     try {
-      const prev = Number(window.localStorage.getItem(LAST_VISIT_KEY));
-      setLastVisit(Number.isFinite(prev) && prev > 0 ? prev : null);
       window.localStorage.setItem(LAST_VISIT_KEY, String(Date.now()));
     } catch {
-      setLastVisit(null);
+      // Without storage every job is simply not marked New.
     }
   }, []);
 
@@ -284,7 +289,9 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
 
   // Step 7: one beacon when the visit ends, never during it.
   const visit = useRef({ jobs: 0, cards: 0, stop: 0 });
-  visit.current = { jobs: Object.keys(seen).length, cards: cardsSeen, stop: slots.slice(0, index + 1).filter((s) => s.kind === "job").length };
+  useEffect(() => {
+    visit.current = { jobs: Object.keys(seen).length, cards: cardsSeen, stop: slots.slice(0, index + 1).filter((s) => s.kind === "job").length };
+  }, [seen, cardsSeen, slots, index]);
   useEffect(() => {
     const send = () => {
       const v = visit.current;
@@ -390,13 +397,14 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
 
   // A job brought on screen counts one view (the route counts once per visitor per job per day).
   const counted = useRef<Record<string, true>>({});
+  const [viewed, setViewed] = useState<Record<string, true>>({});
   useEffect(() => {
     const s = slots[index];
     if (s?.kind !== "job") return;
     const j = shown[s.index];
     if (!j || counted.current[j.id]) return;
     counted.current[j.id] = true;
-    void engagement(j.id, "view");
+    void engagement(j.id, "view").then((ok) => ok && setViewed((v) => ({ ...v, [j.id]: true })));
   }, [index, slots, shown]);
 
   const toTop = (smooth = false) => feedRef.current?.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
@@ -793,13 +801,13 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
 
       {cur && index < endIndex ? (
         <div className="gl-rail" style={{ position: "absolute", right: 14, bottom: 136, zIndex: 3, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-          <div role="img" aria-label={`${cur.views + (counted.current[cur.id] ? 1 : 0)} views`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+          <div role="img" aria-label={`${cur.views + (viewed[cur.id] ? 1 : 0)} views`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
             {railBtn(
               <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: 22, height: 22, fill: "none", stroke: "#fff", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }}>
                 <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
                 <circle cx="12" cy="12" r="3" />
               </svg>,
-              cur.views + (counted.current[cur.id] ? 1 : 0),
+              cur.views + (viewed[cur.id] ? 1 : 0),
               { background: "rgba(13,27,42,.55)" },
             )}
           </div>

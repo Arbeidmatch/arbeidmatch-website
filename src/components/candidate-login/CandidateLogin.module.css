@@ -645,3 +645,12 @@
   line-height: 1.45;
   opacity: 0.75;
 }
+
+/* ORDER 820: the company coin in place of the typed letter. */
+.coin {
+  display: block;
+  object-fit: contain;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+}

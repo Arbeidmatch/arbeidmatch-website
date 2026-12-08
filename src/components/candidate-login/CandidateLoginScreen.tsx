@@ -149,9 +149,8 @@ export function CandidateLoginScreen({ initialView }: { initialView: View }) {
       <section className={styles.section}>
         <aside className={styles.aside}>
           <div>
-            <span className={`${styles.mark} ${styles.markLarge}`} aria-hidden>
-              A
-            </span>
+            {/* ORDER 820, board 6: the company coin, never a typed letter (his rule, 6 December 2026). */}
+            <img src="/logo.png" alt="" className={`${styles.mark} ${styles.coin} ${styles.markLarge}`} aria-hidden />
             <p className={styles.brand}>ArbeidMatch</p>
             <p className={styles.tagline}>{t.tagline}</p>
           </div>
@@ -190,9 +189,7 @@ export function CandidateLoginScreen({ initialView }: { initialView: View }) {
 function Head({ title, sub }: { title: string; sub: string }) {
   return (
     <div className={styles.mobileHead}>
-      <span className={`${styles.mark} ${styles.markSmall}`} aria-hidden>
-        A
-      </span>
+      <img src="/logo.png" alt="" className={`${styles.mark} ${styles.coin} ${styles.markSmall}`} aria-hidden />
       <div>
         <h1 className={styles.title}>{title}</h1>
         <p className={styles.sub}>{sub}</p>

@@ -48,7 +48,8 @@ export function GlimtGate({
     } catch {
       chosen = null;
     }
-    if (phone && (chosen === "glimt" || (!chosen && phoneView === "glimt"))) setOpen(true);
+    // After the first paint, so the server's list and the phone's first frame agree.
+    const first = phone && (chosen === "glimt" || (!chosen && phoneView === "glimt")) ? window.setTimeout(() => setOpen(true), 0) : undefined;
     const onOpen = () => {
       try {
         window.localStorage.setItem(VIEW_KEY, "glimt");
@@ -59,6 +60,7 @@ export function GlimtGate({
     };
     window.addEventListener("am-glimt-open", onOpen);
     return () => {
+      window.clearTimeout(first);
       window.removeEventListener("am-glimt-open", onOpen);
       delete document.documentElement.dataset.glimt;
     };
