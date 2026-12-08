@@ -1,0 +1,90 @@
+import "server-only";
+
+/**
+ * GLIMT ROWS FROM THE BOARD'S OWN JOBS (ORDER 820), on the server render of
+ * /jobs: the same list, pay line and employer line the desktop board uses.
+ */
+
+import { atsBaseUrl, jobEmployerLabel, jobFacts, jobReference, jobUrl, rateLine, type PublicJob } from "@/lib/jobs-fetch";
+import type { PayPayload } from "@/lib/pay/types";
+import type { GlimtJobFacts } from "./rules";
+import type { GlimtJob, GlimtPayFacts } from "./feed";
+
+const INDUSTRY_WORDS: Record<string, string> = {
+  construction: "BUILDING AND CIVIL WORKS",
+  automotive: "CAR WORKSHOPS",
+  industry: "INDUSTRY",
+  electrical: "ELECTRICAL",
+};
+
+type JobWithGlimt = PublicJob & {
+  glimt?: GlimtJobFacts | null;
+  video_url?: string | null;
+  video_link?: string | null;
+  skills_required?: string[] | null;
+};
+
+function absolute(url: string | null | undefined): string {
+  const u = String(url ?? "").trim();
+  if (!u) return "/logo.png";
+  return u.startsWith("http") ? u : `${atsBaseUrl()}${u.startsWith("/") ? "" : "/"}${u}`;
+}
+
+export function glimtJobOf(job: PublicJob): GlimtJob {
+  const j = job as JobWithGlimt;
+  const title = (job.title_en ?? job.title ?? "").trim() || "Job";
+  const hourly = typeof job.hourly_rate_offer === "number" && Number.isFinite(job.hourly_rate_offer) ? job.hourly_rate_offer : null;
+  const rotation = (job.rotation ?? "").trim();
+  return {
+    id: job.id,
+    slug: String(job.public_slug ?? ""),
+    href: jobUrl(job) ?? "/jobs",
+    title,
+    industry: INDUSTRY_WORDS[String(job.industry ?? "")] ?? String(job.category ?? "").toUpperCase(),
+    // ORDER 820, DO h: the job page's wording when the advert states no pay (the list still says "Pay in the advert"; ORDER 819).
+    pay: rateLine(job) ?? "Agreed at interview",
+    hourly,
+    city: (job.location ?? "").trim() || "Norway",
+    country: (job.country ?? "").trim() || "Norway",
+    employer: job.employer_label?.trim() || jobEmployerLabel(job),
+    facts: jobFacts(job),
+    photo: absolute(job.image_url),
+    views: Number(job.public_views ?? 0) || 0,
+    likes: Number(job.public_likes ?? 0) || 0,
+    shares: Number(job.public_shares ?? 0) || 0,
+    posted: job.published_at ?? job.created_at ?? null,
+    reference: jobReference(job),
+    housing: job.accommodation?.label?.trim() || null,
+    rotation: rotation && !/^(no|none|nei|ingen|-)$/i.test(rotation) ? rotation : null,
+    contract: job.engagement === "staffing" ? "Employed by ArbeidMatch" : job.engagement === "recruitment" ? "Employed by the company" : null,
+    needs: Array.isArray(j.skills_required) ? j.skills_required.map((s) => String(s).trim()).filter(Boolean).slice(0, 8) : [],
+    video: j.video_url?.trim() || null,
+    videoLink: j.video_link?.trim() || null,
+    fit: j.glimt ?? null,
+  };
+}
+
+/** The pay check's figures per trade, as the approved pay check shows them; a trade without a figure is left out. */
+export function glimtPayFacts(payload: PayPayload | null): GlimtPayFacts {
+  if (!payload) return { trades: {}, tax: null, eurNok: null, monthHours: null };
+  const trades: GlimtPayFacts["trades"] = {};
+  for (const t of payload.trades) {
+    const key = t.jobTradeKey ?? null;
+    if (!key) continue;
+    const legal = (combo: string) => {
+      const r = t.results[combo];
+      return r && r.kind === "legal" && Number.isFinite(r.hourly) ? r.hourly : null;
+    };
+    const month = Object.values(t.results).find((r) => r.month)?.month ?? null;
+    trades[key] = {
+      label: t.labelEn,
+      legalCert: legal("approved|1to5"),
+      legalNoneYear: legal("none|1to5"),
+      legalNoneNew: legal("none|lt1"),
+      month,
+      slug: t.key,
+    };
+  }
+  return { trades, tax: payload.tax ?? null, eurNok: payload.fx?.EUR?.nokPerUnit ?? null, monthHours: payload.monthHours ?? null };
+}
+

@@ -1,0 +1,78 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { VIEW_KEY } from "@/components/jobs/ListViewSwitch";
+import type { GlimtJob, GlimtPayFacts } from "@/lib/glimt/feed";
+import type { GlimtCards, GlimtTrade, PhoneJobView } from "@/lib/glimt/rules";
+import { GlimtFeed } from "./GlimtFeed";
+
+/**
+ * Whether a phone opens the job list in Glimt (ORDER 820, steps 3 and 13).
+ *
+ * On a phone only, never on a computer: the setting in RecOS (Settings,
+ * Website, Job view on phone) says which view a phone opens first, and a
+ * visitor who picked a view keeps his own (the same device memory the
+ * List/Cards/Compact switch writes). Glimt is also the fourth choice of that
+ * switch. The back arrow closes the feed for this visit.
+ */
+const PHONE = "(max-width: 760px)";
+const CSS = `.jv-glimt{display:none}
+@media ${PHONE}{html[data-glimt="1"] .jv-glimt{display:inline-flex;align-items:center;gap:6px;font-weight:800}}
+html[data-glimt-open="1"] body{overflow:hidden}`;
+
+export function GlimtGate({
+  jobs,
+  phoneView,
+  cards,
+  trades,
+  pay,
+  signInHref,
+}: {
+  jobs: GlimtJob[];
+  phoneView: PhoneJobView;
+  cards: GlimtCards;
+  trades: GlimtTrade[];
+  pay: GlimtPayFacts;
+  signInHref: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!jobs.length) return;
+    document.documentElement.dataset.glimt = "1";
+    const phone = window.matchMedia(PHONE).matches;
+    let chosen: string | null = null;
+    try {
+      chosen = window.localStorage.getItem(VIEW_KEY);
+    } catch {
+      chosen = null;
+    }
+    if (phone && (chosen === "glimt" || (!chosen && phoneView === "glimt"))) setOpen(true);
+    const onOpen = () => {
+      try {
+        window.localStorage.setItem(VIEW_KEY, "glimt");
+      } catch {
+        // Opens for this visit anyway.
+      }
+      setOpen(true);
+    };
+    window.addEventListener("am-glimt-open", onOpen);
+    return () => {
+      window.removeEventListener("am-glimt-open", onOpen);
+      delete document.documentElement.dataset.glimt;
+    };
+  }, [jobs.length, phoneView]);
+
+  useEffect(() => {
+    if (open) document.documentElement.dataset.glimtOpen = "1";
+    else delete document.documentElement.dataset.glimtOpen;
+  }, [open]);
+
+  return (
+    <>
+      <style>{CSS}</style>
+      {open ? <GlimtFeed jobs={jobs} cards={cards} trades={trades} pay={pay} signInHref={signInHref} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}

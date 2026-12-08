@@ -28,6 +28,18 @@ export async function POST(request: NextRequest) {
       body = null;
     }
 
+    // ORDER 820: a Glimt visit's three counts, with no visitor hash and no job: nothing in it points at a person.
+    if (body && typeof body === "object" && (body as { kind?: unknown }).kind === "glimt_visit") {
+      const b = body as Record<string, unknown>;
+      const n = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 10000 ? v : null);
+      const counts = { jobs_seen: n(b.jobs_seen), cards_seen: n(b.cards_seen), stop_index: n(b.stop_index) };
+      const host = (request.headers.get("host") ?? "").split(":")[0].toLowerCase();
+      const isBot = /bot|crawl|spider|slurp|headless|lighthouse/i.test(request.headers.get("user-agent") ?? "");
+      if (host && counts.jobs_seen !== null && counts.cards_seen !== null && counts.stop_index !== null) {
+        await atsRelay("glimt_visit", { host, is_bot: isBot, ...counts });
+      }
+      return new NextResponse(null, { status: 204 });
+    }
     if (!body || typeof body !== "object" || (body as { consentVersion?: unknown }).consentVersion !== 2) {
       return new NextResponse(null, { status: 204 });
     }

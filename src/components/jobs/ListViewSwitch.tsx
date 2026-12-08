@@ -82,6 +82,11 @@ export function ListViewSwitch({ view, onChange, lang, className = "" }: { view:
           {t.views[m]}
         </button>
       ))}
+      {/* ORDER 820, board 3: Glimt as the fourth choice, on phones only and only where the feed is on the page (GlimtGate). */}
+      <button type="button" className="jv-glimt" onClick={() => window.dispatchEvent(new Event("am-glimt-open"))}>
+        <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: "#C9A84C", boxShadow: "0 0 8px #C9A84C" }} />
+        Glimt
+      </button>
     </div>
   );
 }

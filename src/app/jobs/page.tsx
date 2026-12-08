@@ -7,6 +7,10 @@ import { fetchMarketJobs, previewTokenFromCookies } from "@/lib/market-jobs/fetc
 import { filtersHref, parseFilters } from "@/lib/market-jobs/filters";
 import { buildJobList } from "@/lib/market-jobs/job-list";
 import { LIST_TEXTS, parseMarketLang, type MarketLang } from "@/lib/market-jobs/i18n";
+import { GlimtGate } from "@/components/glimt/GlimtGate";
+import { glimtJobOf, glimtPayFacts } from "@/lib/glimt/feed-server";
+import { GLIMT_CARD_DEFAULTS } from "@/lib/glimt/rules";
+import { fetchPayCheck } from "@/lib/pay/fetch";
 
 /**
  * Every open job, and the way into the pages that answer a narrower question.
@@ -74,7 +78,9 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 }
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { jobs, totalOpen, ok } = await getBoard();
+  const { jobs, totalOpen, ok, glimt } = await getBoard();
+  // ORDER 820: Glimt draws these same jobs on a phone; the pay check's figures feed its Good to know card.
+  const payCheck = glimt ? await fetchPayCheck(null) : null;
   const facets = await listFacets();
   const params = await searchParams;
   // ORDER 689: every choice is read from the address; ?search=, ?location= and
@@ -109,6 +115,17 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     .slice(0, 16);
 
   return (
+    <>
+    {glimt ? (
+      <GlimtGate
+        jobs={jobs.map(glimtJobOf)}
+        phoneView={glimt.phone_view}
+        cards={glimt.cards ?? GLIMT_CARD_DEFAULTS}
+        trades={glimt.trades ?? []}
+        pay={glimtPayFacts(payCheck)}
+        signInHref="/candidate-login"
+      />
+    ) : null}
     <JobsListing
       ok={ok}
       heading={t.headline}
@@ -131,5 +148,6 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       /* ORDER 693: the frozen test photo on a private test list only (JobsListing also requires marketPrivateTest). */
       testPhoto={params.testphoto === "1"}
     />
+    </>
   );
 }

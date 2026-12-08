@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/site/Icon";
 import { LIST_TEXTS, MARKET_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
@@ -41,6 +41,7 @@ export function JobShareButton({
   lang = "en",
   className = "btn ghost jc-share",
   onCounted,
+  trigger,
 }: {
   id: string;
   title: string;
@@ -49,6 +50,8 @@ export function JobShareButton({
   lang?: MarketLang;
   className?: string;
   onCounted?: () => void;
+  /** ORDER 820: the Glimt rail draws its own round button; the dialog and the counting stay these. */
+  trigger?: ReactNode;
 }) {
   const t = LIST_TEXTS[lang];
   const m = MARKET_TEXTS[lang];
@@ -66,9 +69,13 @@ export function JobShareButton({
   };
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <Icon name="share" />
-        {t.share}
+      <button type="button" className={className} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={trigger ? t.share : undefined}>
+        {trigger ?? (
+          <>
+            <Icon name="share" />
+            {t.share}
+          </>
+        )}
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title={t.shareTitle}>
         <p>{t.shareLead}</p>

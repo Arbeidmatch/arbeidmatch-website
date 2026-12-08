@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { GlimtMeta } from "@/lib/glimt/rules";
+
 /**
  * The open jobs, read from the ATS rather than kept a second time here.
  *
@@ -158,6 +160,8 @@ export type PublicJobsResult = {
   industries: IndustryCount[];
   /** The towns that actually have postings in them, biggest first. */
   locations: LocationCount[];
+  /** ORDER 820: the phone view, the Glimt card placement and the trade list, from RecOS settings; absent before RecOS ships them. */
+  glimt?: GlimtMeta | null;
 };
 
 /** The hourly rate as one line, or null when the posting does not state one. */
@@ -393,7 +397,7 @@ export async function fetchPublicJobs(revalidateSeconds?: number): Promise<Publi
     if (!res.ok) return EMPTY_RESULT;
     const body = (await res.json()) as {
       data?: PublicJob[];
-      meta?: { total_open_positions?: number; industries?: IndustryCount[]; locations?: LocationCount[] };
+      meta?: { total_open_positions?: number; industries?: IndustryCount[]; locations?: LocationCount[]; glimt?: GlimtMeta };
     };
     const jobs = (body.data ?? []).filter((j) => Boolean(j.public_slug)).map(withOwnLocation);
     return {
@@ -406,6 +410,7 @@ export async function fetchPublicJobs(revalidateSeconds?: number): Promise<Publi
       industries: body.meta?.industries ?? industryCountsFrom(jobs),
       // The office counted as the base location, the way the cards show it (see ownJobLocation).
       locations: body.meta?.locations ? ownLocationCounts(body.meta.locations) : locationCountsFrom(jobs),
+      glimt: body.meta?.glimt ?? null,
     };
   } catch {
     return EMPTY_RESULT;

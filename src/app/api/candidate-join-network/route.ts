@@ -195,7 +195,17 @@ export async function POST(request: NextRequest) {
     if (wait) return refuse(429, "too_soon", "Please wait one minute before sending another request.", { retry_after_sec: wait });
 
     const gate = await postGate(
-      { email, citizenship, date_of_birth, consent: true, consent_text_version, source, ...(ticket ? { ticket } : {}) },
+      {
+        email,
+        citizenship,
+        date_of_birth,
+        consent: true,
+        consent_text_version,
+        source,
+        ...(ticket ? { ticket } : {}),
+        // ORDER 820: the Glimt answers ride with the source to the profile.
+        ...(parsed.data.prescreen ? { prescreen: parsed.data.prescreen } : {}),
+      },
       visitorIp(request.headers),
     );
     const refused = await gateRefusal(gate, "/api/candidate-join-network (gate)");

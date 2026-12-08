@@ -16,6 +16,7 @@ import {
 import { HANDOVER_ACTION, TEXTS, errorText, langFrom, refusalText, safeNext, signInStartHref, type LoginLang } from "./candidateLoginRules";
 import { BirthDateSelects } from "./BirthDateSelects";
 import styles from "./CandidateLogin.module.css";
+import { answerPills, decodeCheck, prescreenForGate } from "@/lib/glimt/rules";
 
 /**
  * THE CANDIDATE'S SIGN-IN ON THE SITE (ORDER 426, 20 November 2026). His words:
@@ -648,6 +649,8 @@ export function CreateProfile({
   const next = safeNext(params?.get("next"));
   const fromParams = gateSourceFrom(params ?? new URLSearchParams());
   const source = fromParams === "site" && proven?.source ? gateSourceFrom(new URLSearchParams({ source: proven.source })) : fromParams;
+  // ORDER 820: the five answers of the Glimt check ride on the address beside the source (?check=); shown, then sent with the request.
+  const check = decodeCheck(params?.get("check"));
 
   function cooldown(seconds: number) {
     window.localStorage.setItem(GATE_COOLDOWN_KEY, String(Date.now() + seconds * 1000));
@@ -706,6 +709,7 @@ export function CreateProfile({
         website,
         ...(proven ? { ticket: proven.ticket } : {}),
         ...(next ? { next } : {}),
+        ...(check ? { prescreen: prescreenForGate(check) } : {}),
         lang,
       }),
     }).catch(() => null);
@@ -741,6 +745,17 @@ export function CreateProfile({
         </div>
       ) : (
         <form className={styles.form} onSubmit={submit} noValidate>
+          {check ? (
+            <div className={styles.fromCheck} aria-label="From your check">
+              <span className={styles.fromCheckHead}>FROM YOUR CHECK</span>
+              <div className={styles.fromCheckPills}>
+                {answerPills(check).map((p) => (
+                  <span key={p}>{p}</span>
+                ))}
+              </div>
+              <span className={styles.fromCheckNote}>Saved to your profile when you create it.</span>
+            </div>
+          ) : null}
           <fieldset className={styles.field} style={{ border: 0, margin: 0, padding: 0 }}>
             <legend className={styles.label} style={{ marginBottom: "0.5rem" }}>
               {t.citizenshipQ}

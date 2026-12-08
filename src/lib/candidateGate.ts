@@ -115,6 +115,16 @@ export const candidateGateBodySchema = z.object({
   /** Where finishing the profile lands, and in which language (ORDER 672, F8). */
   next: z.string().max(400).optional(),
   lang: z.enum(["en", "no"]).optional(),
+  /** ORDER 820: the five Glimt answers, written on the profile when it is created; RecOS keeps only offered values. */
+  prescreen: z
+    .object({
+      trade: z.string().trim().min(2).max(80),
+      years: z.enum(["lt1", "1to3", "gt3"]),
+      in_norway: z.boolean(),
+      d_number: z.boolean(),
+      language: z.enum(["english", "norwegian", "both", "neither"]),
+    })
+    .optional(),
 });
 
 export type CandidateGateBody = z.infer<typeof candidateGateBodySchema>;
