@@ -73,11 +73,16 @@ function GlimtApply({ job, check, tall = false }: { job: GlimtJob; check: string
 
 /** The mockup's motion and the shared pieces of the feed (Main.dc.html helmet). */
 const GLIMT_CSS = `
+/* His report, 8 December 2026: on a computer the phone feed was stretched over the whole screen, its
+   buttons as wide as the window. Until the computer layout he approved that day is built (frozen on
+   mockups/glimt-desktop-2026-12-08), a wide window shows the feed as one phone-wide column in the
+   middle. The transform also keeps the details screen's fixed bars inside the column. */
+@media (min-width:761px){.glimt{left:50% !important;right:auto !important;width:430px;transform:translateX(-50%);box-shadow:0 0 0 100vmax #050B12}}
 .glimt .gl-feed::-webkit-scrollbar{display:none}
-.glimt .gl-slide{position:relative;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+.glimt .gl-slide{position:relative;height:100%;flex:none;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
 .glimt .gl-unset{all:unset;cursor:pointer;box-sizing:border-box}
 .glimt .gl-btn{flex:1;height:50px;border-radius:16px;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;border:0;box-sizing:border-box}
-.glimt .gl-tall{height:54px}
+.glimt .gl-tall{height:54px;width:100%}
 .glimt .gl-gold{background:linear-gradient(180deg,#D8B95C,#C9A84C);color:#0D1B2A}
 .glimt .gl-ghost{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);color:#fff;font-weight:700}
 .glimt .gl-glass{background:rgba(13,27,42,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff}
@@ -296,10 +301,20 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   useEffect(() => {
     const el = feedRef.current;
     if (!el) return;
+    // His report, 8 December 2026: "ca sa vad un job tre sa dau scroll de 2 ori in sus". The slides
+    // were given a height in pixels measured once; a phone browser changes the feed's height when its
+    // address bar hides or shows, without a window resize, so a slide no longer filled the screen and
+    // one swipe stopped between two jobs. A slide is now the feed's own height in CSS (gl-slide), and
+    // this figure, used only for what is drawn inside a slide, follows the feed's box.
     const measure = () => setHeight(el.clientHeight || 844);
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    const watch = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    watch?.observe(el);
+    return () => {
+      window.removeEventListener("resize", measure);
+      watch?.disconnect();
+    };
   }, []);
 
   const shown = useMemo(
@@ -413,7 +428,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   const onScroll = () => {
     const el = feedRef.current;
     if (!el) return;
-    const i = Math.round(el.scrollTop / (height || 1));
+    const i = Math.round(el.scrollTop / (el.clientHeight || height || 1));
     if (i === index) return;
     const prev = slots[index];
     if (prev?.kind === "job") {
@@ -536,7 +551,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     const next = shown[(slots[si] as { index: number }).index + 1];
     const t = tint[j.id] ?? "#9A8A74";
     return (
-      <section key={`j-${j.id}`} className="gl-slide" style={{ height }}>
+      <section key={`j-${j.id}`} className="gl-slide">
         {j.video ? (
           <video src={j.video} muted playsInline loop autoPlay={si === index} preload={Math.abs(si - index) <= 2 ? "metadata" : "none"} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
         ) : Math.abs(si - index) <= 2 ? (
@@ -633,7 +648,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   };
 
   const fitSection = (i: number) => (
-    <section key={`fit-${i}`} className="gl-slide" style={{ height, background: "radial-gradient(110% 60% at 50% 30%, #1E3A5C 0%, #050B12 72%)", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 26px", boxSizing: "border-box" }}>
+    <section key={`fit-${i}`} className="gl-slide" style={{ background: "radial-gradient(110% 60% at 50% 30%, #1E3A5C 0%, #050B12 72%)", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 26px", boxSizing: "border-box" }}>
       <span style={{ position: "absolute", left: 18, top: 78, fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#9FB0C1" }}>FROM GLIMT</span>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 26 }}>
         {shown.slice(0, 3).map((pk) => (
@@ -669,7 +684,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     const bg = ["#3A3020", "#1E3A5C", "#2D2A44", "#1F3D33", "#3A2A24", "#2A3446", "#2E2A3C"][pg] ?? "#1E3A5C";
     const active = slots[index] && slotKey(slots[index], index) === `facts-${i}`;
     return (
-      <section key={`facts-${i}`} className="gl-slide" style={{ height, background: `radial-gradient(110% 60% at 50% 30%, ${bg} 0%, #050B12 72%)`, transition: "background .6s" }}>
+      <section key={`facts-${i}`} className="gl-slide" style={{ background: `radial-gradient(110% 60% at 50% 30%, ${bg} 0%, #050B12 72%)`, transition: "background .6s" }}>
         <div style={{ position: "absolute", left: 16, right: 16, top: 64, display: "flex", gap: 4 }}>
           {Array.from({ length: total }, (_, k) => (
             <span key={k} style={{ flex: 1, height: 3, borderRadius: 3, background: "rgba(255,255,255,.22)", overflow: "hidden" }}>
@@ -800,12 +815,12 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
       >
         {slots.map((s, i) => {
           // Pages of 20 ahead of the swipe: what lies further down is drawn when the person gets near it.
-          if (i > index + 20) return <section key={slotKey(s, i)} className="gl-slide" style={{ height }} aria-hidden="true" />;
+          if (i > index + 20) return <section key={slotKey(s, i)} className="gl-slide" aria-hidden="true" />;
           if (s.kind === "job") return shown[s.index] ? jobSection(shown[s.index], i) : null;
           if (s.kind === "fit") return fitSection(i);
           return factsSection(s.afterJob, i);
         })}
-        <section className="gl-slide" style={{ height, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 30px", boxSizing: "border-box", textAlign: "center", background: `radial-gradient(120% 70% at 50% 35%, ${tint[shown[shown.length - 1]?.id ?? ""] ?? "#0D1B2A"} 0%, #050B12 70%)` }}>
+        <section className="gl-slide" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 30px", boxSizing: "border-box", textAlign: "center", background: `radial-gradient(120% 70% at 50% 35%, ${tint[shown[shown.length - 1]?.id ?? ""] ?? "#0D1B2A"} 0%, #050B12 70%)` }}>
           <span style={{ width: 72, height: 72, borderRadius: "50%", background: "rgba(95,211,154,.16)", boxShadow: "inset 0 0 0 1.5px #5FD39A", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Svg d="M5 12l5 5L19 7" size={34} stroke="#5FD39A" width={2.6} />
           </span>
