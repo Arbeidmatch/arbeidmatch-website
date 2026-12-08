@@ -73,11 +73,36 @@ function GlimtApply({ job, check, tall = false }: { job: GlimtJob; check: string
 
 /** The mockup's motion and the shared pieces of the feed (Main.dc.html helmet). */
 const GLIMT_CSS = `
-/* His report, 8 December 2026: on a computer the phone feed was stretched over the whole screen, its
-   buttons as wide as the window. Until the computer layout he approved that day is built (frozen on
-   mockups/glimt-desktop-2026-12-08), a wide window shows the feed as one phone-wide column in the
-   middle. The transform also keeps the details screen's fixed bars inside the column. */
-@media (min-width:761px){.glimt{left:50% !important;right:auto !important;width:430px;transform:translateX(-50%);box-shadow:0 0 0 100vmax #050B12}}
+/* His reports, 8 December 2026: on a computer the phone feed was first stretched over the whole
+   screen ("butoanele cat tot ecranul"), then shown as one phone-wide column ("nu mi place cum se vede,
+   asa strans"). Until the computer layout he approved that day is built (frozen on
+   mockups/glimt-desktop-2026-12-08, ORDER 857), a wide window uses its width: the picture on the left,
+   the facts and the two buttons on the right, the counters at the edge, and every sheet a window in
+   the middle. Buttons keep one size and are never as wide as the screen. */
+.glimt .gl-pc{display:none}
+@media (min-width:761px){
+.glimt .gl-pc{display:inline}
+.glimt .gl-ph{display:none}
+.glimt .gl-head{left:50% !important;right:auto !important;width:min(1560px,calc(100% - 208px));transform:translateX(-50%);padding-left:0 !important;padding-right:0 !important}
+.glimt .gl-body{display:grid !important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr auto;column-gap:clamp(28px,5vw,72px);left:50% !important;right:auto !important;width:min(1560px,calc(100% - 208px));transform:translateX(-50%)}
+.glimt .gl-photo{grid-column:1;grid-row:1 / 5;align-self:center;height:min(74vh,860px) !important}
+.glimt .gl-info{grid-column:2;grid-row:2;padding:0 !important}
+.glimt .gl-gap{display:none}
+.glimt .gl-acts{grid-column:2;grid-row:3;padding:28px 0 0 !important;gap:12px !important}
+.glimt .gl-foot{grid-column:1 / -1;grid-row:5}
+.glimt .gl-foot svg{transform:rotate(180deg)}
+.glimt .gl-title{font-size:clamp(30px,3vw,56px) !important}
+.glimt .gl-pay{font-size:clamp(24px,1.6vw,32px) !important}
+.glimt .gl-btn{flex:none !important;width:auto !important;min-width:160px !important;height:44px !important;padding:0 24px !important;align-self:center !important;margin-left:0;margin-right:0}
+.glimt .gl-acts .gl-btn{align-self:auto !important}
+.glimt .gl-rail{right:max(30px,calc(50% - 850px)) !important;top:50%;bottom:auto !important;transform:translateY(-50%)}
+.glimt .gl-pad{padding-left:calc(50% - 240px) !important;padding-right:calc(50% - 240px) !important}
+.glimt .gl-fx{left:calc(50% - 240px) !important;right:calc(50% - 240px) !important}
+.glimt .gl-fxl{left:calc(50% - 240px) !important}
+.glimt .gl-sheet{left:50% !important;right:auto !important;top:50%;bottom:auto !important;width:480px;max-height:82% !important;border-radius:28px !important;transform:translate(-50%,-50%);animation:glIn .25s ease-out both !important}
+.glimt .gl-details{left:50% !important;right:auto !important;width:600px;transform:translateX(-50%);box-shadow:0 0 0 100vmax rgba(5,11,18,.72)}
+}
+@keyframes glIn{0%{opacity:0;transform:translate(-50%,-47%)}100%{opacity:1;transform:translate(-50%,-50%)}}
 .glimt .gl-feed::-webkit-scrollbar{display:none}
 .glimt .gl-slide{position:relative;height:100%;flex:none;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
 .glimt .gl-unset{all:unset;cursor:pointer;box-sizing:border-box}
@@ -558,11 +583,11 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           <img src={j.photo} alt="" style={{ position: "absolute", left: -80, top: -80, width: "calc(100% + 160px)", height: "calc(100% + 160px)", objectFit: "cover", filter: "blur(34px) brightness(.55) saturate(1.35)" }} />
         ) : null}
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,11,18,.35) 0%, rgba(5,11,18,.15) 40%, rgba(5,11,18,.85) 100%)" }} />
-        <div style={{ position: "absolute", left: 0, right: 0, top: contentTop, bottom: 0, display: "flex", flexDirection: "column", transition: "top .3s" }}>
+        <div className="gl-body" style={{ position: "absolute", left: 0, right: 0, top: contentTop, bottom: 0, display: "flex", flexDirection: "column", transition: "top .3s" }}>
           {j.video ? (
-            <div style={{ flex: 1 }} onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} />
+            <div className="gl-photo" style={{ flex: 1 }} onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} />
           ) : (
-            <div onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} style={{ position: "relative", flex: "none", width: "100%", height: Math.max(220, Math.min(340, height - 470)) }}>
+            <div onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} className="gl-photo" style={{ position: "relative", flex: "none", width: "100%", height: Math.max(220, Math.min(340, height - 470)) }}>
               <div aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: 330, height: 300, margin: "-150px 0 0 -165px", borderRadius: "50%", background: t, filter: "blur(64px)", opacity: 0.7, transition: "background .8s" }} />
               {Math.abs(si - index) <= 2 ? (
                 <img
@@ -580,7 +605,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
               {burst === j.id ? <Svg d={HEART} size={110} stroke="none" fill="#fff" style={{ position: "absolute", left: "50%", top: "50%", animation: "glBurst .8s ease-out both" }} /> : null}
             </div>
           )}
-          <div style={{ flex: "none", display: "flex", gap: 10, padding: "14px 70px 0 18px" }}>
+          <div className="gl-info" style={{ flex: "none", display: "flex", gap: 10, padding: "14px 70px 0 18px" }}>
             <div className="gl-txt" style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <button type="button" onClick={() => setQp("industry")} aria-label="Choose another category" className="gl-unset" style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#E2C472" }}>
@@ -590,14 +615,14 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                 {isNew ? <span style={{ height: 18, padding: "0 7px", borderRadius: 999, background: "#5FD39A", color: "#0D1B2A", fontSize: 10, fontWeight: 800, letterSpacing: ".08em", display: "flex", alignItems: "center" }}>NEW</span> : null}
               </div>
               <button type="button" onClick={() => setQp("role")} aria-label="Choose another role" className="gl-unset" style={{ textAlign: "left" }}>
-                <h2 style={{ margin: 0, fontSize: 24, lineHeight: 1.14, fontWeight: 800, letterSpacing: "-.02em" }}>
+                <h2 className="gl-title" style={{ margin: 0, fontSize: 24, lineHeight: 1.14, fontWeight: 800, letterSpacing: "-.02em" }}>
                   {j.title}
                   <span style={{ display: "inline-flex", verticalAlign: "middle", marginLeft: 6, width: 22, height: 22, borderRadius: "50%", background: "rgba(226,196,114,.18)", alignItems: "center", justifyContent: "center" }}>
                     <Svg d={CHEVRON} size={14} width={2.8} />
                   </span>
                 </h2>
               </button>
-              <p style={{ margin: "2px 0 0", fontSize: 19, fontWeight: 800, color: "#E2C472" }}>{j.pay}</p>
+              <p className="gl-pay" style={{ margin: "2px 0 0", fontSize: 19, fontWeight: 800, color: "#E2C472" }}>{j.pay}</p>
               {local ? <span style={{ fontSize: 12, fontWeight: 600, color: "#B9C6D3" }}>{local}</span> : null}
               <button type="button" onClick={() => setQuiz({ step: 0 })} className="gl-unset" style={{ alignSelf: "flex-start", marginTop: 4, display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#DDE5EE" }}>
                 <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E2C472" }} />
@@ -629,17 +654,21 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
               </div>
             </div>
           </div>
-          <div style={{ flex: 1, minHeight: 22 }} />
-          <div style={{ flex: "none", display: "flex", gap: 10, padding: "0 18px" }}>
+          <div className="gl-gap" style={{ flex: 1, minHeight: 22 }} />
+          <div className="gl-acts" style={{ flex: "none", display: "flex", gap: 10, padding: "0 18px" }}>
             <GlimtApply job={j} check={fitAns ? encodeCheck(fitAns) : null} />
             <button type="button" onClick={() => setDetails(j)} className="gl-btn gl-ghost">
               Details
             </button>
           </div>
-          <div style={{ flex: "none", height: 64, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div className="gl-foot" style={{ flex: "none", height: 64, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <span className="gl-nudge" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "#DDE5EE" }}>
               <Svg d="M6 15l6-6 6 6" size={16} width={3} />
-              {next ? `Swipe up · Next: ${next.title.split(" (")[0]}` : "Swipe up · End of the list"}
+              <span>
+                <span className="gl-ph">Swipe up</span>
+                <span className="gl-pc">Scroll down</span>
+                {next ? ` · Next: ${next.title.split(" (")[0]}` : " · End of the list"}
+              </span>
             </span>
           </div>
         </div>
@@ -648,7 +677,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   };
 
   const fitSection = (i: number) => (
-    <section key={`fit-${i}`} className="gl-slide" style={{ background: "radial-gradient(110% 60% at 50% 30%, #1E3A5C 0%, #050B12 72%)", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 26px", boxSizing: "border-box" }}>
+    <section key={`fit-${i}`} className="gl-slide gl-pad" style={{ background: "radial-gradient(110% 60% at 50% 30%, #1E3A5C 0%, #050B12 72%)", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 26px", boxSizing: "border-box" }}>
       <span style={{ position: "absolute", left: 18, top: 78, fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#9FB0C1" }}>FROM GLIMT</span>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 26 }}>
         {shown.slice(0, 3).map((pk) => (
@@ -685,7 +714,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     const active = slots[index] && slotKey(slots[index], index) === `facts-${i}`;
     return (
       <section key={`facts-${i}`} className="gl-slide" style={{ background: `radial-gradient(110% 60% at 50% 30%, ${bg} 0%, #050B12 72%)`, transition: "background .6s" }}>
-        <div style={{ position: "absolute", left: 16, right: 16, top: 64, display: "flex", gap: 4 }}>
+        <div className="gl-fx" style={{ position: "absolute", left: 16, right: 16, top: 64, display: "flex", gap: 4 }}>
           {Array.from({ length: total }, (_, k) => (
             <span key={k} style={{ flex: 1, height: 3, borderRadius: 3, background: "rgba(255,255,255,.22)", overflow: "hidden" }}>
               <span className={k === pg && active ? "gl-story" : ""} style={{ display: "block", height: "100%", width: k < pg ? "100%" : 0, background: "#fff" }} />
@@ -699,8 +728,8 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
             <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,11,18,.25) 0%, rgba(5,11,18,0) 30%, rgba(5,11,18,.75) 52%, #050B12 72%)" }} />
           </>
         ) : null}
-        <span style={{ position: "absolute", left: 18, top: 78, zIndex: 1, fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#DDE5EE" }}>FROM GLIMT · GOOD TO KNOW</span>
-        <div key={pg} style={{ position: "absolute", left: 26, right: 26, top: 120, bottom: 160, display: "flex", flexDirection: "column", justifyContent: isPay ? "flex-end" : "center" }}>
+        <span className="gl-fxl" style={{ position: "absolute", left: 18, top: 78, zIndex: 1, fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#DDE5EE" }}>FROM GLIMT · GOOD TO KNOW</span>
+        <div key={pg} className="gl-fx" style={{ position: "absolute", left: 26, right: 26, top: 120, bottom: 160, display: "flex", flexDirection: "column", justifyContent: isPay ? "flex-end" : "center" }}>
           {isPay && story.legal ? (
             <>
               <span className="gl-fact" style={{ fontSize: 12, fontWeight: 800, letterSpacing: ".14em", color: "#E2C472" }}>
@@ -756,7 +785,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         </div>
         <button type="button" aria-label="Previous" onClick={() => (window.clearInterval(timers.current.page), setPage((p) => Math.max(0, p - 1)))} className="gl-unset" style={{ position: "absolute", left: 0, top: 100, width: "35%", bottom: 170 }} />
         <button type="button" aria-label="Next" onClick={() => (window.clearInterval(timers.current.page), setPage((p) => Math.min(total - 1, p + 1)))} className="gl-unset" style={{ position: "absolute", right: 0, top: 100, width: "65%", bottom: 170 }} />
-        <div style={{ position: "absolute", left: 26, right: 26, bottom: 70, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <div className="gl-fx" style={{ position: "absolute", left: 26, right: 26, bottom: 70, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <button type="button" onClick={() => (window.clearInterval(timers.current.page), setPayOpen(true))} className="gl-unset gl-btn gl-gold" style={{ alignSelf: "stretch", height: 54, flex: "none" }}>
             Check my pay
           </button>
@@ -820,7 +849,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           if (s.kind === "fit") return fitSection(i);
           return factsSection(s.afterJob, i);
         })}
-        <section className="gl-slide" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 30px", boxSizing: "border-box", textAlign: "center", background: `radial-gradient(120% 70% at 50% 35%, ${tint[shown[shown.length - 1]?.id ?? ""] ?? "#0D1B2A"} 0%, #050B12 70%)` }}>
+        <section className="gl-slide gl-pad" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 30px", boxSizing: "border-box", textAlign: "center", background: `radial-gradient(120% 70% at 50% 35%, ${tint[shown[shown.length - 1]?.id ?? ""] ?? "#0D1B2A"} 0%, #050B12 70%)` }}>
           <span style={{ width: 72, height: 72, borderRadius: "50%", background: "rgba(95,211,154,.16)", boxShadow: "inset 0 0 0 1.5px #5FD39A", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Svg d="M5 12l5 5L19 7" size={34} stroke="#5FD39A" width={2.6} />
           </span>
@@ -878,7 +907,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         </div>
       ) : null}
 
-      <header style={{ position: "absolute", left: 0, right: 0, top: 0, padding: "18px 16px 0", display: "flex", flexDirection: "column", gap: 12, pointerEvents: "none", zIndex: 4 }}>
+      <header className="gl-head" style={{ position: "absolute", left: 0, right: 0, top: 0, padding: "18px 16px 0", display: "flex", flexDirection: "column", gap: 12, pointerEvents: "none", zIndex: 4 }}>
         <div style={{ height: 3, borderRadius: 3, background: "rgba(255,255,255,.22)", overflow: "hidden" }}>
           <div style={{ height: "100%", width: `${shown.length ? (Math.min(jobsUpTo, shown.length) / shown.length) * 100 : 0}%`, background: "#E2C472", transition: "width .4s" }} />
         </div>
@@ -1145,6 +1174,7 @@ function GlimtDetails({ job, pay, check, onBack, onSave, liked, likes, onLike }:
           else onSave();
         }
       }}
+      className="gl-details"
       style={{ position: "absolute", inset: 0, zIndex: 7, background: "#F4F2EE", color: "#0D1B2A", overflowY: "auto" }}
     >
       <div style={{ position: "relative", height: 300, background: "#050B12", overflow: "hidden" }}>
