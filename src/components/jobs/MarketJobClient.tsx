@@ -302,12 +302,12 @@ export function ApplyDirectButton({ id, url, lang = "en" }: { id: string; url: s
  * confirms the e-mail, the onboarding follows, and RecOS saves the request for
  * this job with the profile (rule 20), so nobody leaves the page to register.
  */
-function RegisterHere({ id, lang }: { id: string; lang: MarketLang }) {
+function RegisterHere({ id, lang, check = null }: { id: string; lang: MarketLang; check?: string | null }) {
   return (
     <>
       <p className="mj-reg-lead">{MARKET_TEXTS[lang].registerLead}</p>
       {/* The one entry gate speaks English and Norwegian; a Romanian page opens it in English. */}
-      <CreateProfile lang={lang === "no" ? "no" : "en"} params={new URLSearchParams({ job: id })} onSignIn={() => window.location.assign(marketSignInPath(id))} embedded />
+      <CreateProfile lang={lang === "no" ? "no" : "en"} params={new URLSearchParams({ job: id, ...(check ? { check } : {}) })} onSignIn={() => window.location.assign(marketSignInPath(id))} embedded />
     </>
   );
 }
@@ -321,7 +321,7 @@ type FitState = "idle" | "busy" | "failed" | FitAnswer;
  * spot, register and add it; anything else, Jobs that fit me and no
  * recommendation for this job.
  */
-function FitDialog({ id, questions, open, onClose, lang }: { id: string; questions: FitQuestion[]; open: boolean; onClose: () => void; lang: MarketLang }) {
+function FitDialog({ id, questions, open, onClose, lang, glimtCheck = null }: { id: string; questions: FitQuestion[]; open: boolean; onClose: () => void; lang: MarketLang; glimtCheck?: string | null }) {
   const t = MARKET_TEXTS[lang];
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const [state, setState] = useState<FitState>("idle");
@@ -373,7 +373,7 @@ function FitDialog({ id, questions, open, onClose, lang }: { id: string; questio
   if (registering) {
     return (
       <Dialog open={open} onClose={onClose} title={t.registerFree}>
-        <RegisterHere id={id} lang={lang} />
+        <RegisterHere id={id} lang={lang} check={glimtCheck} />
         <div className="mj-dlg-a">
           <button type="button" className="btn ghost" onClick={() => setRegistering(false)}>
             {t.back}
@@ -452,12 +452,15 @@ export function RecommendButton({
   className = "btn gold",
   label,
   lang = "en",
+  check = null,
 }: {
   id: string;
   fit?: FitQuestion[];
   className?: string;
   label?: string;
   lang?: MarketLang;
+  /** ORDER 860: the five answers of the Glimt check (encodeCheck), carried to the registration when given. */
+  check?: string | null;
 }) {
   const t = MARKET_TEXTS[lang];
   const text = label ?? t.recommendMe;
@@ -477,7 +480,7 @@ export function RecommendButton({
         </button>
         {open ? (
           <Dialog open={open} onClose={() => setOpen(false)} title={t.registerFree}>
-            <RegisterHere id={id} lang={lang} />
+            <RegisterHere id={id} lang={lang} check={check} />
           </Dialog>
         ) : null}
       </>
@@ -488,7 +491,7 @@ export function RecommendButton({
       <button type="button" className={className} onClick={() => setOpen(true)}>
         {text}
       </button>
-      {open ? <FitDialog id={id} questions={fit} open={open} onClose={() => setOpen(false)} lang={lang} /> : null}
+      {open ? <FitDialog id={id} questions={fit} open={open} onClose={() => setOpen(false)} lang={lang} glimtCheck={check} /> : null}
     </>
   );
 }
@@ -610,7 +613,7 @@ export function ReportAdvert({ id, lang = "en" }: { id: string; lang?: MarketLan
   );
 }
 
-function ShareLinks({ id, title, onShare, lang }: { id: string; title: string; onShare: () => void; lang: MarketLang }) {
+export function ShareLinks({ id, title, onShare, lang }: { id: string; title: string; onShare: () => void; lang: MarketLang }) {
   const t = MARKET_TEXTS[lang];
   const [copied, setCopied] = useState(false);
   const url = `${SITE}${marketLangHref(marketJobPath(id), lang)}`;

@@ -9,6 +9,7 @@ import { buildJobList } from "@/lib/market-jobs/job-list";
 import { LIST_TEXTS, parseMarketLang, type MarketLang } from "@/lib/market-jobs/i18n";
 import { GlimtGate } from "@/components/glimt/GlimtGate";
 import { glimtJobOf, glimtPayFacts } from "@/lib/glimt/feed-server";
+import { glimtFeedJobs } from "@/lib/glimt/public-advert";
 import { GLIMT_CARD_DEFAULTS } from "@/lib/glimt/rules";
 import { fetchPayCheck } from "@/lib/pay/fetch";
 
@@ -118,7 +119,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     <>
     {glimt ? (
       <GlimtGate
-        jobs={jobs.map(glimtJobOf)}
+        /* ORDER 860: our own jobs first, then the public adverts the list shows, so the counter counts both. */
+        jobs={glimtFeedJobs(jobs.map(glimtJobOf), market.jobs, glimt.trades ?? [])}
         phoneView={glimt.phone_view}
         cards={glimt.cards ?? GLIMT_CARD_DEFAULTS}
         trades={glimt.trades ?? []}

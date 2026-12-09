@@ -1,0 +1,126 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { GlimtFeed } from "@/components/glimt/GlimtFeed";
+import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
+import type { GlimtJob } from "./feed";
+import { glimtMarketAdvertOf } from "./market-advert";
+import { glimtFeedJobs, glimtPublicOf, publicFitFacts } from "./public-advert";
+import { GLIMT_CARD_DEFAULTS, mightFit, type GlimtAnswers } from "./rules";
+
+function card(over: Partial<MarketSiteCard> = {}): MarketSiteCard {
+  return {
+    id: "M-1001",
+    kind: "market",
+    state: "open",
+    privateTest: false,
+    trade: { key: "carpenter", en: "carpenter", no: "tømrer" },
+    title: "Carpenter",
+    place: "Bergen",
+    zone: null,
+    employer: "local employer",
+    pay: null,
+    perks: [],
+    englishWorks: true,
+    experienceInsteadOfCertificate: false,
+    newToday: false,
+    positions: 1,
+    applyBy: null,
+    postedAt: "2026-12-07T08:00:00Z",
+    recruitmentOnly: false,
+    views: 12,
+    hearts: 3,
+    shares: 1,
+    ...over,
+  };
+}
+
+function own(id: string, engagement: GlimtJob["engagement"] = "staffing"): GlimtJob {
+  return {
+    ...glimtPublicOf(card({ id }), []),
+    id,
+    slug: `own-${id}`,
+    href: `/stilling/own-${id}`,
+    title: "Plasterer",
+    photo: "/x.jpg",
+    engagement,
+    advert: undefined,
+  };
+}
+
+const ANSWERS: GlimtAnswers = { trade: "Carpenter", family: null, years: "gt3", in_norway: false, d_number: false, language: "english" };
+
+describe("Glimt feed with the public adverts (ORDER 860)", () => {
+  it("holds our own jobs first, then the open public adverts newest first", () => {
+    const feed = glimtFeedJobs(
+      [own("a"), own("b")],
+      [card({ id: "M-1", postedAt: "2026-12-01T00:00:00Z" }), card({ id: "M-2", postedAt: "2026-12-05T00:00:00Z" })],
+      [],
+    );
+    expect(feed.map((j) => j.id)).toEqual(["a", "b", "M-2", "M-1"]);
+    expect(feed.slice(2).every((j) => j.advert)).toBe(true);
+    expect(feed.slice(0, 2).every((j) => !j.advert)).toBe(true);
+  });
+
+  it("leaves out an advert that closed at the source", () => {
+    const feed = glimtFeedJobs([own("a")], [card({ id: "M-1" }), card({ id: "M-2", state: "closed" })], []);
+    expect(feed.map((j) => j.id)).toEqual(["a", "M-1"]);
+  });
+
+  it("the counter counts both kinds", () => {
+    const jobs = glimtFeedJobs([own("a")], [card({ id: "M-1" }), card({ id: "M-2" })], []);
+    const html = renderToStaticMarkup(<GlimtFeed jobs={jobs} cards={GLIMT_CARD_DEFAULTS} trades={[]} pay={{ trades: {}, tax: null, eurNok: null, monthHours: null }} signInHref="/candidate-login" onClose={() => undefined} />);
+    expect(html).toContain("1 of 3");
+  });
+
+  it("a public advert never gets our sign or our logo, and its button is Recommend me", () => {
+    const jobs = glimtFeedJobs([], [card()], []);
+    expect(jobs[0].engagement).toBeNull();
+    const html = renderToStaticMarkup(<GlimtFeed jobs={jobs} cards={GLIMT_CARD_DEFAULTS} trades={[]} pay={{ trades: {}, tax: null, eurNok: null, monthHours: null }} signInHref="/candidate-login" onClose={() => undefined} />);
+    expect(html).toContain("Public advert");
+    expect(html).toContain("Recommend me");
+    expect(html).not.toContain("We employ");
+    expect(html).not.toContain("We recruit");
+    expect(html).not.toMatch(/logo/i);
+    expect(html).not.toContain(">Apply<");
+  });
+
+  it("shows the pay as the advert states it, else the market page's line, and the employer as the page names it", () => {
+    expect(glimtPublicOf(card({ pay: "250 NOK/hour" }), []).pay).toContain("250");
+    expect(glimtPublicOf(card({ pay: null }), []).pay).toBe("Agreed with the employer");
+    expect(glimtPublicOf(card(), []).employer).toBe("Local employer");
+    expect(glimtPublicOf(card(), []).photo).toBe("");
+  });
+
+  it("the check gives no verdict where the advert's trade or language cannot be read", () => {
+    expect(publicFitFacts(card({ englishWorks: false, norwegianRequired: undefined }), [])).toBeNull();
+    expect(publicFitFacts(card({ trade: { key: "", en: "", no: "" } }), [])).toBeNull();
+    const facts = publicFitFacts(card(), [{ label: "Carpenter", family: "wood" }]);
+    expect(facts).toMatchObject({ trade_label: "Carpenter", trade_family: "wood", language: "english" });
+    expect(mightFit(ANSWERS, facts!)).toBe(true);
+    expect(publicFitFacts(card({ englishWorks: false, norwegianRequired: true }), [])?.language).toBe("norwegian");
+  });
+
+  it("Details of an advert that closed since the feed was read keeps nothing of the advert", () => {
+    const detail = {
+      ...card({ state: "closed" }),
+      requirements: ["Trade certificate"],
+      tasks: ["Framing"],
+      gives: ["Good pay"],
+      hours: "Full time",
+      housing: { text: "Not stated", usual: null },
+      travelToWork: "Not stated",
+      travelToNorway: { text: "Not stated", usual: null },
+      start: "As agreed",
+      checkSourceUrl: "https://example.invalid/a",
+      fit: [{ id: "q1", text: "Har du fagbrev?", textEn: "Do you have a trade certificate?", addable: null }],
+      similar: [],
+    } as MarketSiteDetail;
+    const closed = glimtMarketAdvertOf(detail);
+    expect(closed).toMatchObject({ state: "closed", fit: [], facts: [], sections: [], applyUrl: null });
+    const open = glimtMarketAdvertOf({ ...detail, state: "open" });
+    expect(open.fit[0].text).toBe("Do you have a trade certificate?");
+    expect(open.sections.map((s) => s.items).flat()).toEqual(expect.arrayContaining(["Framing", "Trade certificate", "Good pay"]));
+  });
+});

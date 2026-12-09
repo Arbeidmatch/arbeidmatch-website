@@ -25,8 +25,10 @@ describe("register in the same window on a market job", () => {
   it("draws the one entry gate inside the window with the job as the source", () => {
     // Loaded on demand, so its stylesheet does not block the job lists (ORDER 713).
     expect(client).toMatch(/const CreateProfile = dynamic\(\(\) => import\("@\/components\/candidate-login\/CandidateLoginScreen"\)\.then\(\(m\) => m\.CreateProfile\)/);
-    expect(client).toMatch(/<CreateProfile lang=\{lang === "no" \? "no" : "en"\} params=\{new URLSearchParams\(\{ job: id \}\)\}[^\n]*embedded \/>/);
+    expect(client).toMatch(/<CreateProfile lang=\{lang === "no" \? "no" : "en"\} params=\{new URLSearchParams\(\{ job: id, \.\.\.\(check \? \{ check \} : \{\}\) \}\)\}[^\n]*embedded \/>/);
     expect(gateSourceFrom(new URLSearchParams({ job: "M-12" }))).toBe("job:M-12");
+    // ORDER 860: from Glimt the five answers of its check ride along; the source stays the job.
+    expect(gateSourceFrom(new URLSearchParams({ job: "M-12", check: "Carpenter~gt3~0~0~english" }))).toBe("job:M-12");
   });
 
   it("opens it from Recommend me and Register free, never before the check", () => {

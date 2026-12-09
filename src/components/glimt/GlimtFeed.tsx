@@ -4,9 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 
 import { ApplyGateButton } from "@/components/jobs/ApplyGateButton";
 import { JobShareButton } from "@/components/jobs/JobEngagement";
+import { Dialog, RecommendButton, ShareLinks } from "@/components/jobs/MarketJobClient";
 import { LANGUAGE_LABELS } from "@/lib/job-advert-languages";
 import { loadGlimtAdvert } from "@/lib/glimt/advert-action";
-import { countryName, groupNb, payInEuro, type GlimtAdvert, type GlimtJob, type GlimtPayFacts } from "@/lib/glimt/feed";
+import { countryName, groupNb, payInEuro, POSTER_TONES, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
+import { loadGlimtMarketAdvert } from "@/lib/glimt/market-action";
+import type { GlimtMarketAdvert } from "@/lib/glimt/market-advert";
+import { MARKET_TEXTS } from "@/lib/market-jobs/i18n";
+import type { MarketEventKind } from "@/lib/market-jobs/types";
 import {
   FIT_TAG_TEXT,
   answerPills,
@@ -155,6 +160,8 @@ const GLIMT_CSS = `
 .glimt .gl-btn{flex:1;height:50px;border-radius:16px;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;border:0;box-sizing:border-box}
 .glimt .gl-tall{height:54px;width:100%}
 .glimt .gl-gold{background:linear-gradient(180deg,#D8B95C,#C9A84C);color:#0D1B2A}
+.glimt .gl-white{background:#fff;color:#0D1B2A}
+.glimt .gl-navy{background:#0D1B2A;color:#fff}
 .glimt .gl-ghost{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);color:#fff;font-weight:700}
 .glimt .gl-glass{background:rgba(13,27,42,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff}
 .glimt .gl-railbtn{display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .15s;color:#fff}
@@ -249,6 +256,132 @@ function engagement(id: string, action: "view" | "like" | "unlike"): Promise<boo
   })
     .then((r) => r.ok)
     .catch(() => false);
+}
+
+/**
+ * ORDER 860, DO 7: a public advert's view, heart, keep and share go where its market job page sends
+ * them (this site's /api/market-jobs/<id>/event, which adds the anonymous visitor id and the secret).
+ */
+function marketEvent(id: string, kind: Extract<MarketEventKind, "view" | "interested" | "keep" | "send" | "check_source">): Promise<boolean> {
+  return fetch(`/api/market-jobs/${encodeURIComponent(id)}/event`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind }),
+    keepalive: true,
+  })
+    .then((r) => r.ok)
+    .catch(() => false);
+}
+
+/** "Public advert" on a market advert's poster (board PhonePublic): discreet, never our sign or logo. */
+export function PublicSign() {
+  return (
+    <span data-sign="public-advert" style={{ position: "absolute", left: 12, top: 12, zIndex: 2, height: 28, padding: "0 12px", borderRadius: 999, display: "flex", alignItems: "center", background: "rgba(13,27,42,.82)", color: "#fff", fontSize: 13, fontWeight: 700, boxShadow: "inset 0 0 0 1px rgba(255,255,255,.18)" }}>
+      Public advert
+    </span>
+  );
+}
+
+const STRIPES = "repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 1px, transparent 1px 22px)";
+
+/**
+ * The poster a public advert has in place of a photo (board PhonePublic): drawn from its own words,
+ * the trade in large letters and the place under it, on its category's colour. No person, no logo.
+ */
+function Poster({ advert, radius = 22, small = false }: { advert: GlimtPublicAdvert; radius?: number; small?: boolean }) {
+  const tone = POSTER_TONES[advert.tone];
+  const long = advert.trade.length > 12;
+  return (
+    <div className="gl-poster" style={{ position: "relative", width: "100%", height: "100%", borderRadius: radius, overflow: "hidden", background: `radial-gradient(90% 70% at 80% 18%, ${tone.glow} 0%, ${tone.ground} 70%), ${tone.ground}`, boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14)" }}>
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: STRIPES }} />
+      {small ? null : (
+        <div style={{ position: "absolute", left: 24, right: 20, bottom: "14%", display: "flex", flexDirection: "column", gap: 6 }}>
+          <span style={{ fontSize: long ? 40 : 56, lineHeight: 1, fontWeight: 800, letterSpacing: "-.03em", color: "#fff", overflowWrap: "anywhere" }}>{advert.trade}</span>
+          {advert.place ? <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: ".12em", textTransform: "uppercase", color: "rgba(255,255,255,.72)" }}>{advert.place}</span> : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A job's small picture in the lists inside Glimt: the photo, or the poster's colours for a public advert. */
+function Thumb({ job, size }: { job: GlimtJob; size: number }) {
+  if (job.advert) {
+    return (
+      <span aria-hidden="true" style={{ flex: "none", width: size, height: size }}>
+        <Poster advert={job.advert} radius={Math.round(size / 4.4)} small />
+      </span>
+    );
+  }
+  return <img src={job.photo} alt="" style={{ flex: "none", width: size, height: size, borderRadius: Math.round(size / 4.4), objectFit: "cover" }} />;
+}
+
+/** The public adverts already read in this visit, by id: Recommend me and Details read each once. */
+const MARKET_ADVERTS = new Map<string, GlimtMarketAdvert | "missing">();
+
+/**
+ * Recommend me on a public advert (DO 5): the market job page's own button (RecommendButton), so one
+ * press does here what it does there: Check if I fit when the advert has questions, else the
+ * registration with the job named; the five answers of the Glimt check go with it when given. The
+ * advert's questions are read when it comes on screen; a press made before they arrive is kept and
+ * carried out when they do.
+ */
+function GlimtRecommend({ id, advert, check, className }: { id: string; advert: GlimtMarketAdvert | "missing" | undefined; check: string | null; className: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const pressed = useRef(false);
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (!pressed.current || advert === undefined) return;
+    pressed.current = false;
+    box.current?.querySelector("button")?.click();
+  }, [advert]);
+  if (advert === undefined) {
+    return (
+      <button type="button" className={className} aria-busy={waiting} onClick={() => ((pressed.current = true), setWaiting(true))}>
+        Recommend me
+      </button>
+    );
+  }
+  return (
+    <span ref={box} className="ams" style={{ display: "contents" }}>
+      <RecommendButton id={id} fit={advert === "missing" ? [] : advert.fit} check={check} className={className} label="Recommend me" />
+    </span>
+  );
+}
+
+/** Share on a public advert: the market job page's four places, counted as its Send (once a visit). */
+function GlimtMarketShare({ job, className, trigger, onCounted }: { job: GlimtJob; className: string; trigger: ReactNode; onCounted?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const sent = useRef(false);
+  const t = MARKET_TEXTS.en;
+  const id = job.advert?.id ?? job.id;
+  return (
+    <>
+      <button type="button" className={className} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t.send}>
+        {trigger}
+      </button>
+      <span className="ams" style={{ display: "contents" }}>
+        <Dialog open={open} onClose={() => setOpen(false)} title={t.sendTitle}>
+          <p>{t.sendLead}</p>
+          <ShareLinks
+            lang="en"
+            id={id}
+            title={job.title}
+            onShare={() => {
+              if (sent.current) return;
+              sent.current = true;
+              void marketEvent(id, "send").then((ok) => ok && onCounted?.());
+            }}
+          />
+          <div className="mj-dlg-a">
+            <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
+              {t.close}
+            </button>
+          </div>
+        </Dialog>
+      </span>
+    </>
+  );
 }
 
 /** Good to know: the facts every newcomer needs, each with its source written out (mockup FACTS). */
@@ -384,6 +517,10 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   const [count, setCount] = useState<number | null>(null);
   const [payOpen, setPayOpen] = useState(false);
   const [details, setDetails] = useState<GlimtJob | null>(null);
+  // ORDER 860: the public adverts read in this visit (questions, facts, text) and the ones kept with Save.
+  const [adverts, setAdverts] = useState<Record<string, GlimtMarketAdvert | "missing">>(() => Object.fromEntries(MARKET_ADVERTS));
+  const [kept, setKept] = useState<Record<string, true>>({});
+  const hearted = useRef<Record<string, true>>({});
   // NEW: jobs posted since this phone's last visit (the feed is drawn in the browser only, after the gate opens).
   const [lastVisit] = useState<number | null>(() => {
     try {
@@ -556,8 +693,41 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     const j = shown[s.index];
     if (!j || counted.current[j.id]) return;
     counted.current[j.id] = true;
-    void engagement(j.id, "view").then((ok) => ok && setViewed((v) => ({ ...v, [j.id]: true })));
+    // A public advert's view is the one its market job page counts (DO 7).
+    void (j.advert ? marketEvent(j.advert.id, "view") : engagement(j.id, "view")).then((ok) => ok && setViewed((v) => ({ ...v, [j.id]: true })));
   }, [index, slots, shown]);
+
+  const loading = useRef<Record<string, true>>({});
+  // ORDER 860: a public advert's own record (Check if I fit, key facts, text) is read when it comes on
+  // screen or is next, once a visit; the feed itself stays as light as the list it is made from.
+  useEffect(() => {
+    const near = [index - 1, index, index + 1]
+      .map((i) => slots[i])
+      .map((s) => (s?.kind === "job" ? shown[s.index] : undefined))
+      .filter((j): j is GlimtJob => Boolean(j?.advert));
+    for (const j of near) {
+      const id = j.advert!.id;
+      if (MARKET_ADVERTS.has(id) || loading.current[id]) continue;
+      loading.current[id] = true;
+      loadGlimtMarketAdvert(id)
+        .then((a) => a ?? ("missing" as const))
+        .catch(() => "missing" as const)
+        .then((a) => {
+          MARKET_ADVERTS.set(id, a);
+          setAdverts((m) => ({ ...m, [id]: a }));
+        });
+    }
+  }, [index, slots, shown]);
+
+  /** Save on a public advert is its market page's Keep: no account is needed for it. */
+  const keepAdvert = (j: GlimtJob) => {
+    if (!j.advert || kept[j.id]) return;
+    navigator.vibrate?.(12);
+    setKept((k) => ({ ...k, [j.id]: true }));
+    void marketEvent(j.advert.id, "keep").then((ok) => {
+      if (!ok) setKept(({ [j.id]: _gone, ...rest }) => (void _gone, rest));
+    });
+  };
 
   const toTop = (smooth = false) => feedRef.current?.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
 
@@ -567,6 +737,14 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     navigator.vibrate?.(12);
     setLiked((l) => ({ ...l, [j.id]: next }));
     setLikeDelta((d) => ({ ...d, [j.id]: (d[j.id] ?? 0) + (next ? 1 : -1) }));
+    if (j.advert) {
+      // A public advert's heart is its market page's Interested, which RecOS counts once a day and
+      // has no taking back: the first heart of the visit is sent, taking it back changes this screen only.
+      if (!next || hearted.current[j.id]) return;
+      hearted.current[j.id] = true;
+      void marketEvent(j.advert.id, "interested");
+      return;
+    }
     void engagement(j.id, next ? "like" : "unlike").then((ok) => {
       if (ok) return;
       setLiked((l) => ({ ...l, [j.id]: !next }));
@@ -581,6 +759,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     const j = shown[s.index];
     if (!j) return;
     if (dx < 0) setDetails(j);
+    else if (j.advert) keepAdvert(j);
     else {
       navigator.vibrate?.(12);
       setAskSave(true);
@@ -608,7 +787,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     const seenLabel = new Set<string>();
     const out: GlimtTrade[] = [];
     for (const j of jobs) {
-      const label = j.fit?.trade_label?.trim();
+      const label = (j.fit?.trade_label ?? j.advert?.trade)?.trim();
       if (!label || seenLabel.has(label.toLowerCase())) continue;
       seenLabel.add(label.toLowerCase());
       out.push({ label, family: j.fit?.trade_family ?? null });
@@ -624,16 +803,17 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   };
   const result = useMemo(() => {
     if (!quiz || quiz.step !== 5 || !fitAns) return null;
-    const rows = jobs.map((j) => ({ j, tag: j.fit ? fitTag(fitAns, j.fit) : ("other_trade" as const) }));
+    // ORDER 860, DO 6: a public advert whose trade or language cannot be read gets no verdict at all.
+    const rows = jobs.map((j) => ({ j, tag: j.fit ? fitTag(fitAns, j.fit) : j.advert ? null : ("other_trade" as const) }));
     const n = rows.filter((r) => r.tag === "fits").length;
-    const hasTrade = rows.some((r) => r.tag !== "other_trade");
+    const hasTrade = rows.some((r) => r.tag !== null && r.tag !== "other_trade");
     return { rows, n, hasTrade };
   }, [quiz, fitAns, jobs]);
 
   const QS = ["What is your trade?", "How many years have you worked in it?", "Are you in Norway now?", "Do you have a D-number?", "Which language can you work in?"];
 
   // ---------------------------------------------------------------- render pieces
-  const ring = cur ? (tint[cur.id] ?? "#9A8A74") : "#9A8A74";
+  const ring = cur ? (tint[cur.id] ?? (cur.advert ? POSTER_TONES[cur.advert.tone].glow : "#9A8A74")) : "#9A8A74";
   const railBtn = (child: ReactNode, label: string | number, extra: CSSProperties = {}) => (
     <>
       <span className="gl-rb" style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(255,255,255,.14)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: `inset 0 0 0 1.5px ${ring}`, transition: "box-shadow .8s", ...extra }}>{child}</span>
@@ -669,6 +849,9 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
       <section key={`j-${j.id}`} className="gl-slide">
         {j.video ? (
           <video src={j.video} muted playsInline loop autoPlay={si === index} preload={Math.abs(si - index) <= 2 ? "metadata" : "none"} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+        ) : j.advert ? (
+          // A public advert has no photo: the screen takes its poster's colour (board PhonePublic).
+          <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 60% at 70% 20%, ${POSTER_TONES[j.advert.tone].glow} 0%, ${POSTER_TONES[j.advert.tone].ground} 55%, #050B12 100%)`, opacity: 0.75 }} />
         ) : Math.abs(si - index) <= 2 ? (
           <img src={j.photo} alt="" style={{ position: "absolute", left: -80, top: -80, width: "calc(100% + 160px)", height: "calc(100% + 160px)", objectFit: "cover", filter: "blur(34px) brightness(.55) saturate(1.35)" }} />
         ) : null}
@@ -678,6 +861,14 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
             <div className="gl-photo gl-vid" style={{ flex: 1, position: "relative" }} onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))}>
               {j.engagement === "staffing" ? <div aria-hidden="true" style={{ position: "absolute", inset: "0 18px", borderRadius: 22, boxShadow: "inset 0 0 0 2px #E2C472", pointerEvents: "none" }} /> : null}
               <EngagementSign engagement={j.engagement} />
+            </div>
+          ) : j.advert ? (
+            <div onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} className="gl-photo gl-pub" style={{ position: "relative", flex: "0 1 auto", minHeight: 180, width: "100%", height: cardH, ["--gl-ph" as string]: `${cardH}px` }}>
+              <div style={{ position: "relative", width: "100%", height: "100%" }}>
+                <Poster advert={j.advert} />
+                <PublicSign />
+              </div>
+              {burst === j.id ? <Svg d={HEART} size={110} stroke="none" fill="#fff" style={{ position: "absolute", left: "50%", top: "50%", animation: "glBurst .8s ease-out both" }} /> : null}
             </div>
           ) : (
             <div onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} className="gl-photo" style={{ position: "relative", flex: "0 1 auto", minHeight: 180, width: "100%", height: cardH, ["--gl-ph" as string]: `${cardH}px` }}>
@@ -756,7 +947,11 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           </div>
           <div className="gl-gap" style={{ flex: 1, minHeight: 22 }} />
           <div className="gl-acts" style={{ flex: "none", display: "flex", gap: 10, padding: "0 18px" }}>
-            <GlimtApply job={j} check={fitAns ? encodeCheck(fitAns) : null} />
+            {j.advert ? (
+              <GlimtRecommend id={j.advert.id} advert={adverts[j.advert.id]} check={fitAns ? encodeCheck(fitAns) : null} className="gl-unset gl-btn gl-white" />
+            ) : (
+              <GlimtApply job={j} check={fitAns ? encodeCheck(fitAns) : null} />
+            )}
             <button type="button" onClick={() => setDetails(j)} className="gl-btn gl-ghost">
               Details
             </button>
@@ -781,7 +976,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 26 }}>
         {shown.slice(0, 3).map((pk) => (
           <button key={pk.id} type="button" onClick={() => setQuiz({ step: 0 })} aria-label={`Check if ${pk.title} fits you`} className="gl-unset gl-peek">
-            <img src={pk.photo} alt="" style={{ flex: "none", width: 52, height: 52, borderRadius: 12, objectFit: "cover" }} />
+            <Thumb job={pk} size={52} />
             <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 800, lineHeight: 1.25 }}>{pk.title.split(" (")[0]}</span>
             <span style={{ flex: "none", height: 26, padding: "0 10px", borderRadius: 999, background: "rgba(226,196,114,.16)", color: "#E2C472", fontSize: 12, fontWeight: 800, display: "flex", alignItems: "center" }}>Fit: ?</span>
           </button>
@@ -820,7 +1015,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
             </span>
           ))}
         </div>
-        {isPay && j ? (
+        {isPay && j?.photo ? (
           <>
             <img src={j.photo} alt="" style={{ position: "absolute", left: -80, top: -80, width: "calc(100% + 160px)", height: 700, objectFit: "cover", filter: "blur(34px) brightness(.55) saturate(1.3)" }} />
             <img className="gl-media" src={j.photo} alt={j.title} style={{ position: "absolute", left: 0, top: 104, width: "100%", height: 270, objectFit: "contain", filter: "drop-shadow(0 18px 40px rgba(0,0,0,.45))" }} />
@@ -984,13 +1179,8 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           <button type="button" aria-label="Like" aria-pressed={Boolean(liked[cur.id])} className={`gl-unset gl-railbtn ${liked[cur.id] ? "gl-on" : ""}`} onClick={() => toggleLike(cur)}>
             {railBtn(<Svg d={HEART} size={23} stroke={liked[cur.id] ? "#FF4D6D" : "#fff"} fill={liked[cur.id] ? "#FF4D6D" : "none"} width={1.8} />, Math.max(0, cur.likes + (likeDelta[cur.id] ?? 0)))}
           </button>
-          <JobShareButton
-            id={cur.id}
-            title={cur.title}
-            path={cur.href}
-            className="gl-unset gl-railbtn"
-            onCounted={() => setShareDelta((d) => ({ ...d, [cur.id]: (d[cur.id] ?? 0) + 1 }))}
-            trigger={railBtn(
+          {(() => {
+            const trigger = railBtn(
               <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: 21, height: 21, fill: "none", stroke: "#fff", strokeWidth: 2, strokeLinecap: "round" }}>
                 <circle cx="18" cy="5" r="3" />
                 <circle cx="6" cy="12" r="3" />
@@ -998,11 +1188,24 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                 <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
               </svg>,
               cur.shares + (shareDelta[cur.id] ?? 0),
-            )}
-          />
-          <button type="button" aria-label="Save" className="gl-unset gl-railbtn" onClick={() => (navigator.vibrate?.(12), setAskSave(true))}>
-            {railBtn(<Svg d="M6 3h12v18l-6-4.5L6 21z" size={21} stroke="#fff" />, "Save")}
-          </button>
+            );
+            const onCounted = () => setShareDelta((d) => ({ ...d, [cur.id]: (d[cur.id] ?? 0) + 1 }));
+            return cur.advert ? (
+              <GlimtMarketShare key={`s-${cur.id}`} job={cur} className="gl-unset gl-railbtn" onCounted={onCounted} trigger={trigger} />
+            ) : (
+              <JobShareButton id={cur.id} title={cur.title} path={cur.href} className="gl-unset gl-railbtn" onCounted={onCounted} trigger={trigger} />
+            );
+          })()}
+          {cur.advert ? (
+            // Save on a public advert is its market page's Keep, which needs no account.
+            <button type="button" aria-label={kept[cur.id] ? "Saved" : "Save"} aria-pressed={Boolean(kept[cur.id])} className="gl-unset gl-railbtn" onClick={() => keepAdvert(cur)}>
+              {railBtn(<Svg d="M6 3h12v18l-6-4.5L6 21z" size={21} stroke="#fff" fill={kept[cur.id] ? "#fff" : "none"} />, kept[cur.id] ? "Saved" : "Save")}
+            </button>
+          ) : (
+            <button type="button" aria-label="Save" className="gl-unset gl-railbtn" onClick={() => (navigator.vibrate?.(12), setAskSave(true))}>
+              {railBtn(<Svg d="M6 3h12v18l-6-4.5L6 21z" size={21} stroke="#fff" />, "Save")}
+            </button>
+          )}
         </div>
       ) : null}
 
@@ -1178,8 +1381,9 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {result.rows.map(({ j, tag }) => (
                       <div key={j.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: 8, borderRadius: 14, background: "#fff", boxShadow: "0 0 0 1px rgba(13,27,42,.06)" }}>
-                        <img src={j.photo} alt="" style={{ flex: "none", width: 44, height: 44, borderRadius: 10, objectFit: "cover" }} />
+                        <Thumb job={j} size={44} />
                         <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 800 }}>{j.title.split(" (")[0]}</span>
+                        {tag === null ? null : (
                         <span
                           style={{
                             flex: "none",
@@ -1196,6 +1400,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                         >
                           {FIT_TAG_TEXT[tag]}
                         </span>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -1244,7 +1449,19 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         </div>
       ) : null}
 
-      {details ? <GlimtDetails job={details} pay={pay} check={fitAns ? encodeCheck(fitAns) : null} onBack={() => setDetails(null)} onSave={() => setAskSave(true)} liked={Boolean(liked[details.id])} likes={Math.max(0, details.likes + (likeDelta[details.id] ?? 0))} onLike={() => toggleLike(details)} /> : null}
+      {details?.advert ? (
+        <GlimtPublicDetails
+          job={details}
+          advert={adverts[details.advert.id]}
+          check={fitAns ? encodeCheck(fitAns) : null}
+          onBack={() => setDetails(null)}
+          onSave={() => keepAdvert(details)}
+          saved={Boolean(kept[details.id])}
+          liked={Boolean(liked[details.id])}
+          likes={Math.max(0, details.likes + (likeDelta[details.id] ?? 0))}
+          onLike={() => toggleLike(details)}
+        />
+      ) : details ? <GlimtDetails job={details} pay={pay} check={fitAns ? encodeCheck(fitAns) : null} onBack={() => setDetails(null)} onSave={() => setAskSave(true)} liked={Boolean(liked[details.id])} likes={Math.max(0, details.likes + (likeDelta[details.id] ?? 0))} onLike={() => toggleLike(details)} /> : null}
     </div>
   );
 }
@@ -1491,6 +1708,211 @@ function GlimtDetails({ job, pay, check, onBack, onSave, liked, likes, onLike }:
         <div className="gl-dbar" style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 2, padding: "12px 18px 22px", background: "linear-gradient(180deg, rgba(244,242,238,0), #F4F2EE 30%)" }}>
           <GlimtApply job={job} check={check} tall />
         </div>
+      </div>
+    </>
+  );
+}
+
+/**
+ * ORDER 860, DO 5: Details of a public advert, in Glimt and complete, without a second screen. The
+ * same panel as our own jobs' Details, with what the market job page shows for the advert: its pay,
+ * where, the employer as the page names it, the Key facts rows, and the advert's words in English
+ * (the stored translation, with its note and the link to the source), then Recommend me. The
+ * record is read once in the visit (loadGlimtMarketAdvert); until it arrives the panel says so.
+ */
+function GlimtPublicDetails({
+  job,
+  advert,
+  check,
+  onBack,
+  onSave,
+  saved,
+  liked,
+  likes,
+  onLike,
+}: {
+  job: GlimtJob;
+  advert: GlimtMarketAdvert | "missing" | undefined;
+  check: string | null;
+  onBack: () => void;
+  onSave: () => void;
+  saved: boolean;
+  liked: boolean;
+  likes: number;
+  onLike: () => void;
+}) {
+  const t = MARKET_TEXTS.en;
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const pub = job.advert!;
+  const full = advert && advert !== "missing" ? advert : null;
+  const closed = full?.state === "closed";
+  const where = job.city === "Norway" ? "Norway" : `${job.city}, Norway`;
+  const rows: Array<[string, ReactNode, string[]]> = [
+    [t.pay, full?.pay ?? job.pay, []],
+    [
+      "Where",
+      <>
+        {where}
+        <a href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(where)}`} target="_blank" rel="noopener noreferrer" style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#8A6D1E" }}>
+          Open the map
+        </a>
+      </>,
+      [],
+    ],
+    ["Employer", job.employer, []],
+    ...(full?.facts ?? []).map((r): [string, ReactNode, string[]] => [r.label, r.value, r.notes]),
+  ];
+  return (
+    <>
+      <div className="gl-dscrim" aria-hidden="true" onClick={onBack} style={{ position: "absolute", inset: 0, zIndex: 7, background: "rgba(5,11,18,.72)" }} />
+      <div
+        role="dialog"
+        aria-label={job.title}
+        onTouchStart={(e) => {
+          const p = e.touches[0];
+          touch.current = p ? { x: p.clientX, y: p.clientY } : null;
+        }}
+        onTouchEnd={(e) => {
+          const p = e.changedTouches[0];
+          const from = touch.current;
+          touch.current = null;
+          if (!p || !from) return;
+          const dx = from.x - p.clientX;
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(from.y - p.clientY) * 1.5) {
+            if (dx < 0) onBack();
+            else onSave();
+          }
+        }}
+        className="gl-details"
+        style={{ position: "absolute", inset: 0, zIndex: 7, background: "#F4F2EE", color: "#0D1B2A", display: "flex", flexDirection: "column", overflow: "hidden" }}
+      >
+        <div className="gl-dscroll" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+          <div className="gl-dhead" style={{ position: "relative", flex: "none", height: 300, background: "#050B12", overflow: "hidden" }}>
+            <Poster advert={pub} radius={0} small />
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,11,18,.1), rgba(5,11,18,.7))" }} />
+            <button type="button" onClick={onBack} aria-label="Back to the feed" className="gl-unset gl-glass" style={{ position: "absolute", left: 16, top: 18, width: 40, height: 40, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Svg d="M15 18l-6-6 6-6" size={22} stroke="#fff" width={2.2} />
+            </button>
+            <div className="gl-dtitle" style={{ position: "absolute", left: 18, right: 80, bottom: 16, color: "#fff" }}>
+              <span data-sign="public-advert" style={{ display: "inline-flex", alignItems: "center", height: 24, padding: "0 10px", marginBottom: 8, borderRadius: 999, background: "rgba(13,27,42,.82)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.18)", fontSize: 12, fontWeight: 700 }}>
+                Public advert
+              </span>
+              <span style={{ display: "block", fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#E2C472" }}>{job.industry}</span>
+              <h2 style={{ margin: "4px 0 0", fontSize: 24, lineHeight: 1.15, fontWeight: 800 }}>{job.title}</h2>
+              {job.tradeNo && job.tradeNo.toLowerCase() !== pub.trade.toLowerCase() ? (
+                <p style={{ margin: "4px 0 0", fontSize: 13, fontWeight: 600, color: "#C5D0DB" }}>
+                  Norwegian: <span lang="nb">{job.tradeNo}</span>
+                </p>
+              ) : null}
+              {job.norwegianRequired ? <span style={{ display: "inline-flex", alignItems: "center", marginTop: 6, height: 22, padding: "0 9px", borderRadius: 999, background: "#E2C472", color: "#0D1B2A", fontSize: 12, fontWeight: 800 }}>{t.norwegianRequired}</span> : null}
+            </div>
+          </div>
+          <div className="gl-dbody" style={{ padding: "18px 70px 110px 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+            {closed ? (
+              <p role="status" style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
+                {t.closed}
+              </p>
+            ) : (
+              <section className="gl-card">
+                {rows
+                  .filter(([, v]) => v != null && v !== "")
+                  .map(([k, v, notes]) => (
+                    <div key={k} className="gl-row">
+                      <span style={{ color: "#5B6B7B", fontWeight: 600 }}>{k}</span>
+                      <span style={{ fontWeight: 800, textAlign: "right" }}>
+                        {v}
+                        {notes.map((n) => (
+                          <span key={n} style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#5B6B7B" }}>
+                            {n}
+                          </span>
+                        ))}
+                      </span>
+                    </div>
+                  ))}
+              </section>
+            )}
+            {advert === undefined ? (
+              <p role="status" style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "#5B6B7B" }}>
+                Loading the advert
+              </p>
+            ) : full && full.sections.length ? (
+              <section>
+                {full.translated ? (
+                  <p style={{ margin: "0 0 10px", fontSize: 13, lineHeight: 1.45, color: "#5B6B7B" }}>
+                    {t.translationNote}
+                    {full.sourceUrl ? (
+                      <>
+                        {" "}
+                        <a href={full.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: "#8A6D1E" }}>
+                          {t.checkSource}
+                        </a>
+                      </>
+                    ) : null}
+                  </p>
+                ) : null}
+                <div lang={full.wordsLang} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                  {full.sections.map((sec) => (
+                    <div key={sec.title}>
+                      <h3 className="gl-h3" lang="en">
+                        {sec.title}
+                      </h3>
+                      <div className="gl-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10, fontSize: 15, lineHeight: 1.5 }}>
+                        {sec.paragraphs.map((p, i) => (
+                          <p key={`${i}-${p.slice(0, 24)}`} style={{ margin: 0 }}>
+                            {p}
+                          </p>
+                        ))}
+                        {sec.items.length ? (
+                          <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
+                            {sec.items.map((x) => (
+                              <li key={x}>{x}</li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : advert === "missing" ? (
+              // Only when the advert could not be read here: its market job page still holds it.
+              <section>
+                <h3 className="gl-h3">About the job</h3>
+                <a href={job.href} style={{ fontSize: 15, fontWeight: 700, color: "#8A6D1E" }}>
+                  Read the whole advert
+                </a>
+              </section>
+            ) : null}
+            {full?.applyUrl ? (
+              <a href={full.applyUrl} target="_blank" rel="noopener noreferrer" lang="nb" onClick={() => void marketEvent(pub.id, "check_source")} style={{ alignSelf: "flex-start", fontSize: 14, fontWeight: 700, color: "#8A6D1E" }}>
+                {t.applyDirect}
+              </a>
+            ) : null}
+            <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "#5B6B7B" }}>{t.jobIdFrom(pub.id)}</p>
+          </div>
+        </div>
+        <div className="gl-drail" style={{ position: "absolute", right: 14, top: 170, zIndex: 2, display: "flex", flexDirection: "column", gap: 10, alignItems: "center", color: "#fff" }}>
+          <span role="img" aria-label={`${job.views} views`} className="gl-dround">
+            <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: 20, height: 20, fill: "none", stroke: "#fff", strokeWidth: 2 }}>
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <small>{job.views}</small>
+          </span>
+          <button type="button" aria-label="Like" aria-pressed={liked} onClick={onLike} className="gl-unset gl-dround">
+            <Svg d={HEART} size={20} stroke={liked ? "#FF4D6D" : "#fff"} fill={liked ? "#FF4D6D" : "none"} width={1.8} />
+            <small>{likes}</small>
+          </button>
+          <GlimtMarketShare job={job} className="gl-unset gl-dround" trigger={<Svg d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" size={20} stroke="#fff" />} />
+          <button type="button" aria-label={saved ? "Saved" : "Save"} aria-pressed={saved} onClick={onSave} className="gl-unset gl-dround">
+            <Svg d="M6 3h12v18l-6-4.5L6 21z" size={20} stroke="#fff" fill={saved ? "#fff" : "none"} />
+          </button>
+        </div>
+        {closed ? null : (
+          <div className="gl-dbar" style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 2, padding: "12px 18px 22px", background: "linear-gradient(180deg, rgba(244,242,238,0), #F4F2EE 30%)" }}>
+            <GlimtRecommend id={pub.id} advert={advert} check={check} className="gl-unset gl-btn gl-navy gl-tall" />
+          </div>
+        )}
       </div>
     </>
   );

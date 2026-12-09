@@ -54,6 +54,36 @@ export type GlimtJob = {
   certificate: string;
   /** What happens after Apply, which depends on who employs (applyNextStep). */
   nextStep: string;
+  /**
+   * ORDER 860: set only on a public advert from the market (board PhonePublic), never on our own
+   * jobs. Such an item is drawn with the sign "Public advert", a poster made of its own words in
+   * place of a photo, and the button Recommend me; its presses go where the market job page sends them.
+   */
+  advert?: GlimtPublicAdvert;
+};
+
+/** The parts of a public advert that only its own card draws (ORDER 860, board PhonePublic). */
+export type GlimtPublicAdvert = {
+  /** The market job's id (M-...), the one its page and its counters go by. */
+  id: string;
+  /** The trade in large letters on the poster, in English. */
+  trade: string;
+  /** The place under it, as the advert names it; empty when it names none. */
+  place: string;
+  /** The category the poster takes its colour from (POSTER_TONES). */
+  tone: GlimtTone;
+};
+
+export type GlimtTone = "building" | "electrical" | "industry" | "car" | "transport" | "cleaning";
+
+/** The poster's two colours per category, the glow and the ground (board PhonePublic: gold on dark for building). */
+export const POSTER_TONES: Record<GlimtTone, { glow: string; ground: string }> = {
+  building: { glow: "#9C8040", ground: "#3A3020" },
+  electrical: { glow: "#4C7BB0", ground: "#1C2E44" },
+  industry: { glow: "#7C8794", ground: "#262D36" },
+  car: { glow: "#A0583E", ground: "#3A2420" },
+  transport: { glow: "#4E9474", ground: "#1C3A2E" },
+  cleaning: { glow: "#4A9AA0", ground: "#1A3638" },
 };
 
 /**
