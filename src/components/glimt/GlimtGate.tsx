@@ -15,10 +15,15 @@ import { GlimtFeed } from "./GlimtFeed";
  * visitor who picked a view keeps his own (the same device memory the
  * List/Cards/Compact switch writes). Glimt is also the fourth choice of that
  * switch. The back arrow closes the feed for this visit.
+ *
+ * ORDER 857: on a computer the Glimt choice is shown too, so a visitor can
+ * open Glimt there (the computer layout of the boards of 8 December) and
+ * leave it with Job list. Whether a computer opens in Glimt by itself is not
+ * decided: a computer still opens the list.
  */
 const PHONE = "(max-width: 760px)";
-const CSS = `.jv-glimt{display:none}
-@media ${PHONE}{html[data-glimt="1"] .jv-glimt{display:inline-flex;align-items:center;gap:6px;font-weight:800}}
+export const GATE_CSS = `.jv-glimt{display:none}
+html[data-glimt="1"] .jv-glimt{display:inline-flex;align-items:center;gap:6px;font-weight:800}
 html[data-glimt-open="1"],html[data-glimt-open="1"] body{overflow:hidden}
 html[data-glimt-open="1"] .ams.sheet-host .scrim{z-index:1100}
 html[data-glimt-open="1"] .ams.sheet-host .sheet{z-index:1101}`;
@@ -75,7 +80,7 @@ export function GlimtGate({
 
   return (
     <>
-      <style>{CSS}</style>
+      <style>{GATE_CSS}</style>
       {open ? <GlimtFeed jobs={jobs} cards={cards} trades={trades} pay={pay} signInHref={signInHref} onClose={() => setOpen(false)} /> : null}
     </>
   );

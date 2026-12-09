@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GLIMT_CARD_DEFAULTS, answerPills, fitTag, parseAnswers, placeCards, type GlimtAnswers, type GlimtJobFacts } from "./rules";
+import { GLIMT_CARD_DEFAULTS, answerPills, fitTag, parseAnswers, parsePerPage, placeCards, screensFor, type GlimtAnswers, type GlimtJobFacts } from "./rules";
 
 const job = (over: Partial<GlimtJobFacts> = {}): GlimtJobFacts => ({
   trade_label: "Tiler",
@@ -107,5 +107,45 @@ describe("8 December 2026: the role decides, not the family", () => {
   });
   it("the same stem in another family is another trade", () => {
     expect(fitTag(ans({ trade: "Painter", family: "Painter" }), j("Paint line operator", "Industry"))).toBe("other_trade");
+  });
+});
+
+describe("screensFor: jobs per page on a computer (ORDER 857, boards Main, Two, Four, Video)", () => {
+  const NOVID = [false, false, false, false, false, false];
+  it("one per page keeps the feed's order, a job a screen, cards in place", () => {
+    const slots = placeCards(6, { fit_after: 2, facts_after: 99, facts_every: 15, max_cards: 4 }, true);
+    expect(screensFor(slots, NOVID, 1)).toEqual([
+      { kind: "jobs", items: [0] },
+      { kind: "jobs", items: [1] },
+      { kind: "fit" },
+      { kind: "jobs", items: [2] },
+      { kind: "jobs", items: [3] },
+      { kind: "jobs", items: [4] },
+      { kind: "jobs", items: [5] },
+    ]);
+  });
+  it("two and four per page group the jobs as drawn", () => {
+    const slots = placeCards(6, GLIMT_CARD_DEFAULTS, false);
+    expect(screensFor(slots, NOVID, 2).map((s) => (s.kind === "jobs" ? s.items : s.kind))).toEqual([[0, 1], [2, 3], [4, 5]]);
+    expect(screensFor(slots, NOVID, 4).map((s) => (s.kind === "jobs" ? s.items : s.kind))).toEqual([[0, 1, 2, 3], [4, 5]]);
+  });
+  it("a video job stands alone, comes first, and one follows every grid while there are any", () => {
+    const slots = placeCards(7, GLIMT_CARD_DEFAULTS, false);
+    const video = [false, true, false, false, true, false, false];
+    expect(screensFor(slots, video, 2).map((s) => (s.kind === "jobs" ? s.items : s.kind))).toEqual([[1], [0, 2], [4], [3, 5], [6]]);
+    expect(screensFor(slots, video, 4).map((s) => (s.kind === "jobs" ? s.items : s.kind))).toEqual([[1], [0, 2, 3, 5], [4], [6]]);
+  });
+  it("no job is skipped and the cards keep the whole screen, never two in a row", () => {
+    const slots = placeCards(10, { fit_after: 4, facts_after: 6, facts_every: 15, max_cards: 4 }, true);
+    const screens = screensFor(slots, Array(10).fill(false), 4);
+    expect(screens.flatMap((s) => (s.kind === "jobs" ? s.items : [])).sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(screens.map((s) => s.kind)).toEqual(["jobs", "fit", "jobs", "facts", "jobs"]);
+    for (let i = 1; i < screens.length; i++) expect(screens[i].kind === "jobs" || screens[i - 1].kind === "jobs").toBe(true);
+  });
+  it("per page is read safely from the device", () => {
+    expect(parsePerPage("2")).toBe(2);
+    expect(parsePerPage("4")).toBe(4);
+    expect(parsePerPage("3")).toBe(1);
+    expect(parsePerPage(null)).toBe(1);
   });
 });

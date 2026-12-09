@@ -138,6 +138,56 @@ export function placeCards(jobCount: number, cards: GlimtCards, show: boolean): 
   return out;
 }
 
+/** How many jobs a computer shows on one screen (ORDER 857, boards Main, Two and Four). */
+export type PerPage = 1 | 2 | 4;
+export const PER_PAGE_KEY = "am.glimt.perPage";
+
+export function parsePerPage(raw: unknown): PerPage {
+  const n = Number(raw);
+  return n === 2 || n === 4 ? n : 1;
+}
+
+/** One screen of the feed: one or more jobs side by side (indexes into the shown jobs), or a Glimt card. */
+export type Screen = { kind: "jobs"; items: number[] } | { kind: "fit" } | { kind: "facts"; afterJob: number };
+
+/**
+ * The feed cut into screens (ORDER 857). One per page keeps the feed's own order, a job a
+ * screen, as on the phone. Two or four per page, as boards Two, Four and Video draw it: a job
+ * with a video always stands alone and comes first, then a screen of 2 or 4 jobs with a picture
+ * (or a public advert's poster), then the next video job, as long as there are any; no job is
+ * skipped. A Glimt card keeps the whole screen and comes after the screen in which its job count
+ * is reached, never two cards in a row.
+ */
+export function screensFor(slots: Slot[], isVideo: readonly boolean[], perPage: PerPage): Screen[] {
+  if (perPage === 1) return slots.map((s): Screen => (s.kind === "job" ? { kind: "jobs", items: [s.index] } : s));
+  const order: number[] = [];
+  const cards: Array<{ at: number; card: Exclude<Slot, { kind: "job" }> }> = [];
+  for (const s of slots) {
+    if (s.kind === "job") order.push(s.index);
+    else cards.push({ at: order.length, card: s });
+  }
+  const videos = order.filter((i) => isVideo[i]);
+  const pictures = order.filter((i) => !isVideo[i]);
+  const out: Screen[] = [];
+  let v = 0;
+  let p = 0;
+  let seen = 0;
+  let c = 0;
+  const push = (items: number[]) => {
+    out.push({ kind: "jobs", items });
+    seen += items.length;
+    if (c < cards.length && cards[c].at <= seen) out.push(cards[c++].card);
+  };
+  while (v < videos.length || p < pictures.length) {
+    if (v < videos.length) push([videos[v++]]);
+    if (p < pictures.length) {
+      push(pictures.slice(p, p + perPage));
+      p += perPage;
+    }
+  }
+  return out;
+}
+
 /** The answers as RecOS's registration gate takes them (glimt-prescreen.ts). */
 export function prescreenForGate(a: GlimtAnswers): Record<string, unknown> {
   return { trade: a.trade, years: a.years, in_norway: a.in_norway, d_number: a.d_number, language: a.language };
