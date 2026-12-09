@@ -6,6 +6,7 @@ import { Icon } from "@/components/site/Icon";
 import { LIST_TEXTS, MARKET_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
 import { Dialog } from "./MarketJobClient";
 import { JobNumbers } from "./JobNumbers";
+import { shareNatively, useTouchDevice } from "./native-share";
 
 /** The address a shared job carries: the public site, the same on the server and in the browser. */
 const SITE = "https://www.arbeidmatch.no";
@@ -58,6 +59,7 @@ export function JobShareButton({
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const sent = useRef(false);
+  const touch = useTouchDevice();
   const url = `${SITE}${path}`;
   const text = `${title}: ${url}`;
   const shared = () => {
@@ -69,7 +71,18 @@ export function JobShareButton({
   };
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={trigger ? t.share : undefined}>
+      <button
+        type="button"
+        className={className}
+        onClick={async () => {
+          // On a phone: the phone's own share sheet. Our window only where there is none.
+          const result = await shareNatively({ title, url });
+          if (result === "shared") shared();
+          if (result === "unavailable") setOpen(true);
+        }}
+        aria-haspopup="dialog"
+        aria-label={trigger ? t.share : undefined}
+      >
         {trigger ?? (
           <>
             <Icon name="share" />
@@ -101,9 +114,12 @@ export function JobShareButton({
             <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={shared}>
               WhatsApp
             </a>
-            <a className="btn ghost" href={`fb-messenger://share/?link=${encodeURIComponent(url)}`} onClick={shared}>
-              Messenger
-            </a>
+            {/* The Messenger link opens the app, and only a phone has it. */}
+            {touch ? (
+              <a className="btn ghost" href={`fb-messenger://share/?link=${encodeURIComponent(url)}`} onClick={shared}>
+                Messenger
+              </a>
+            ) : null}
             <a
               className="btn ghost"
               href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 
 import { ApplyGateButton } from "@/components/jobs/ApplyGateButton";
 import { JobShareButton } from "@/components/jobs/JobEngagement";
-import { Dialog, RecommendButton, ShareLinks } from "@/components/jobs/MarketJobClient";
+import { Dialog, marketShareUrl, RecommendButton, ShareLinks } from "@/components/jobs/MarketJobClient";
+import { shareNatively } from "@/components/jobs/native-share";
 import { LANGUAGE_LABELS } from "@/lib/job-advert-languages";
 import { loadGlimtAdvert } from "@/lib/glimt/advert-action";
 import { countryName, groupNb, payInEuro, POSTER_TONES, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
@@ -391,9 +392,25 @@ function GlimtMarketShare({ job, className, trigger, onCounted }: { job: GlimtJo
   const sent = useRef(false);
   const t = MARKET_TEXTS.en;
   const id = job.advert?.id ?? job.id;
+  const countSend = () => {
+    if (sent.current) return;
+    sent.current = true;
+    void marketEvent(id, "send").then((ok) => ok && onCounted?.());
+  };
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t.send}>
+      <button
+        type="button"
+        className={className}
+        onClick={async () => {
+          // On a phone: the phone's own share sheet. Our window only where there is none.
+          const result = await shareNatively({ title: job.title, url: marketShareUrl(id, "en") });
+          if (result === "shared") countSend();
+          if (result === "unavailable") setOpen(true);
+        }}
+        aria-haspopup="dialog"
+        aria-label={t.send}
+      >
         {trigger}
       </button>
       <span className="ams" style={{ display: "contents" }}>
@@ -403,11 +420,7 @@ function GlimtMarketShare({ job, className, trigger, onCounted }: { job: GlimtJo
             lang="en"
             id={id}
             title={job.title}
-            onShare={() => {
-              if (sent.current) return;
-              sent.current = true;
-              void marketEvent(id, "send").then((ok) => ok && onCounted?.());
-            }}
+            onShare={countSend}
           />
           <div className="mj-dlg-a">
             <button type="button" className="btn ghost" onClick={() => setOpen(false)}>

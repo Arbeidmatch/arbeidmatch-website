@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/site/Icon";
 import { MARKET_TEXTS, fitQuestionText, floorSourceText, marketLangHref, type MarketLang } from "@/lib/market-jobs/i18n";
 import { marketCardView, marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayAnswer, type PayWeek } from "@/lib/market-jobs/pure";
+import { shareNatively, useTouchDevice } from "./native-share";
 import type { FitAnswer, FitQuestion, StartingPay } from "@/lib/market-jobs/types";
 
 /**
@@ -20,6 +21,11 @@ const CreateProfile = dynamic(() => import("@/components/candidate-login/Candida
 
 /** The address a shared job carries: the public site, the same on the server and in the browser. */
 const SITE = "https://www.arbeidmatch.no";
+
+/** The address a shared market job carries, in the reader's language. */
+export function marketShareUrl(id: string, lang: MarketLang): string {
+  return `${SITE}${marketLangHref(marketJobPath(id), lang)}`;
+}
 
 /**
  * The parts of a market job page that a visitor presses (ORDER 514, boards 3
@@ -616,7 +622,8 @@ export function ReportAdvert({ id, lang = "en" }: { id: string; lang?: MarketLan
 export function ShareLinks({ id, title, onShare, lang }: { id: string; title: string; onShare: () => void; lang: MarketLang }) {
   const t = MARKET_TEXTS[lang];
   const [copied, setCopied] = useState(false);
-  const url = `${SITE}${marketLangHref(marketJobPath(id), lang)}`;
+  const touch = useTouchDevice();
+  const url = marketShareUrl(id, lang);
   const text = `${title}: ${url}`;
   return (
     <div className="mj-share">
@@ -638,9 +645,12 @@ export function ShareLinks({ id, title, onShare, lang }: { id: string; title: st
       <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={onShare}>
         WhatsApp
       </a>
-      <a className="btn ghost" href={`fb-messenger://share/?link=${encodeURIComponent(url)}`} onClick={onShare}>
-        Messenger
-      </a>
+      {/* The Messenger link opens the app, and only a phone has it. */}
+      {touch ? (
+        <a className="btn ghost" href={`fb-messenger://share/?link=${encodeURIComponent(url)}`} onClick={onShare}>
+          Messenger
+        </a>
+      ) : null}
       <a className="btn ghost" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`} onClick={onShare}>
         {t.email}
       </a>
@@ -693,6 +703,12 @@ export function MarketReactions({
   const [sharedNow, setSharedNow] = useState(false);
   const [dialog, setDialog] = useState<"pass" | "send" | null>(null);
   const shared = useRef(false);
+  const countSend = () => {
+    if (shared.current) return;
+    shared.current = true;
+    setSharedNow(true);
+    void postEvent(id, { kind: "send" });
+  };
   const heartCount = count(hearts);
   const shareCount = count(shares);
   // The visitor's own press counts at once; RecOS counts it once a day.
@@ -741,7 +757,12 @@ export function MarketReactions({
           type="button"
           className="mj-ract"
           aria-label={sharesShown === null ? t.send : `${t.send}, ${t.sharesLabel(sharesShown)}`}
-          onClick={() => setDialog("send")}
+          onClick={async () => {
+            // On a phone: the phone's own share sheet. Our window only where there is none.
+            const result = await shareNatively({ title, url: marketShareUrl(id, lang) });
+            if (result === "shared") countSend();
+            if (result === "unavailable") setDialog("send");
+          }}
         >
           <span className="mj-ri">
             <Icon name="share" />
@@ -774,12 +795,7 @@ export function MarketReactions({
           lang={lang}
           id={id}
           title={title}
-          onShare={() => {
-            if (shared.current) return;
-            shared.current = true;
-            setSharedNow(true);
-            void postEvent(id, { kind: "send" });
-          }}
+          onShare={countSend}
         />
         <div className="mj-dlg-a">
           <button type="button" className="btn ghost" onClick={() => setDialog(null)}>
