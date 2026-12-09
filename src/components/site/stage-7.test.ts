@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
  * are gone.
  */
 const root = process.cwd();
-const read = (p: string) => readFileSync(join(root, p), "utf8");
+// A Windows checkout writes the files with CRLF; the checks below are written against LF.
+const read = (p: string) => readFileSync(join(root, p), "utf8").replace(/\r\n/g, "\n");
 
 describe("the phone bar for the header action", () => {
   it("renders the page's action a second time in the fab, not on a client's portal pages", () => {
