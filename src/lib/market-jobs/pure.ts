@@ -322,7 +322,8 @@ export function spacedNumber(n: number): string {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
-const FIT_ID = /^(r[1-9]|lang)$/;
+// ORDER 865: the English page's own set (er1, er2 ...) is answered too.
+const FIT_ID = /^(e?r[1-9]|lang)$/;
 
 /** The answers of Check if I fit: only known question ids, only true or false; anything else is dropped. */
 export function cleanFitAnswers(body: unknown): Record<string, boolean> {

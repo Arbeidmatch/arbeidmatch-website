@@ -192,6 +192,9 @@ describe("cleanFitAnswers", () => {
   it("keeps only known ids with true or false", () => {
     expect(cleanFitAnswers({ answers: { r1: true, r2: false, lang: true, r9: "yes", x: true, __proto__: true } })).toEqual({ r1: true, r2: false, lang: true });
   });
+  it("keeps the answers to the English page's own set (ORDER 865)", () => {
+    expect(cleanFitAnswers({ answers: { er1: true, er2: false, lang: true, ex1: true } })).toEqual({ er1: true, er2: false, lang: true });
+  });
   it("answers nothing for a bad body", () => {
     expect(cleanFitAnswers(null)).toEqual({});
     expect(cleanFitAnswers({ answers: [true] })).toEqual({});
