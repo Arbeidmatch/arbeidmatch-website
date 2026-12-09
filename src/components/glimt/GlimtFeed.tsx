@@ -1182,6 +1182,13 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     // The job first on screen stays on screen after the change.
     keepFirst.current = jobsIn(screens[index])[0]?.id ?? null;
     setPerPageState(n);
+    // On a Glimt card there is no job to keep: the regrouped feed starts again at its first screen.
+    if (keepFirst.current == null) {
+      clearTimers();
+      setLock(0);
+      setIndex(0);
+      feedRef.current?.scrollTo({ top: 0 });
+    }
   };
   useEffect(() => {
     const id = keepFirst.current;
@@ -1223,6 +1230,8 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     let moved = 0;
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      // A window opened from a job (Share is a dialog inside the feed) scrolls itself; the feed stays put.
+      if ((e.target as Element | null)?.closest?.('dialog, [role="dialog"], [aria-modal="true"]')) return;
       e.preventDefault();
       const now = Date.now();
       const fresh = now - last > 250;
