@@ -62,6 +62,7 @@ const SHARE = "M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 2
 const BOOKMARK = "M6 3h12v18l-6-4.5L6 21z";
 const GLOBE = "M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z";
 const SPEECH = "M4 5h16v11H9l-5 4zM8 9h8M8 12h5";
+const CALENDAR = "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4";
 
 const REG = "https://www.arbeidmatch.no/candidate-register";
 const LOGIN = "https://www.arbeidmatch.no/candidate-login";
@@ -310,13 +311,26 @@ const STRIPES = "repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 1px, 
  * The poster a public advert has in place of a photo (board PhonePublic): drawn from its own words,
  * the trade in large letters and the place under it, on its category's colour. No person, no logo.
  */
-function Poster({ advert, radius = 22, small = false }: { advert: GlimtPublicAdvert; radius?: number; small?: boolean }) {
+/** The poster's trade size on a computer, in hundredths of its width: as drawn, smaller only so its longest word fits. */
+export function deskTradeSize(trade: string): number {
+  const word = Math.max(1, ...trade.split(/\s+/).map((w) => w.length));
+  const size = Math.min(trade.length > 12 ? 12 : 16.5, 145 / word);
+  return Math.round(size * 10) / 10;
+}
+
+export function Poster({ advert, radius = 22, small = false, desk = false }: { advert: GlimtPublicAdvert; radius?: number; small?: boolean; desk?: boolean }) {
   const tone = POSTER_TONES[advert.tone];
   const long = advert.trade.length > 12;
   return (
-    <div className="gl-poster" style={{ position: "relative", width: "100%", height: "100%", borderRadius: radius, overflow: "hidden", background: `radial-gradient(90% 70% at 80% 18%, ${tone.glow} 0%, ${tone.ground} 70%), ${tone.ground}`, boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14)" }}>
+    <div className="gl-poster" style={{ position: "relative", width: "100%", height: "100%", borderRadius: radius, overflow: "hidden", background: `radial-gradient(90% 70% at 80% 18%, ${tone.glow} 0%, ${tone.ground} 70%), ${tone.ground}`, boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14)", containerType: desk ? "inline-size" : undefined }}>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: STRIPES }} />
-      {small ? null : (
+      {small ? null : desk ? (
+        // Boards Mix and MixOne: the same words at the poster's own scale (34 px on 200, 92 px on 560).
+        <div style={{ position: "absolute", left: "7cqw", right: "6cqw", bottom: "7cqw", display: "flex", flexDirection: "column", gap: "3.3cqw" }}>
+          <span style={{ fontSize: `${deskTradeSize(advert.trade)}cqw`, lineHeight: 1, fontWeight: 800, letterSpacing: "-.03em", color: "#fff" }}>{advert.trade}</span>
+          {advert.place ? <span style={{ fontSize: "5.3cqw", fontWeight: 800, letterSpacing: ".14em", textTransform: "uppercase", color: "rgba(255,255,255,.8)" }}>{advert.place}</span> : null}
+        </div>
+      ) : (
         <div style={{ position: "absolute", left: 24, right: 20, bottom: "14%", display: "flex", flexDirection: "column", gap: 6 }}>
           <span style={{ fontSize: long ? 40 : 56, lineHeight: 1, fontWeight: 800, letterSpacing: "-.03em", color: "#fff", overflowWrap: "anywhere" }}>{advert.trade}</span>
           {advert.place ? <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: ".12em", textTransform: "uppercase", color: "rgba(255,255,255,.72)" }}>{advert.place}</span> : null}
@@ -1365,15 +1379,36 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
       size,
     );
   /** The lines after the employer on boards Main and Two: who may apply, the language, then the job's own facts. */
-  const moreLines = (j: GlimtJob, size = 15) => (
+  const moreLines = (j: GlimtJob, size = 15) => (j.advert ? publicLines(j, size) : (
     <>
-      {j.advert ? null : line(GLOBE, "EU/EEA citizens", size)}
+      {line(GLOBE, "EU/EEA citizens", size)}
       {j.fit?.language ? line(SPEECH, `Language: ${j.fit.language === "norwegian" ? "Norwegian" : "English"}`, size) : null}
       {j.facts.map((f) => (
         <span key={f}>{line(/accommodation|housing/i.test(f) ? HOUSE : FACT_ICON, f, size)}</span>
       ))}
     </>
-  );
+  ));
+  /**
+   * Board MixOne: a public advert's lines after the employer, each only as its own record states it
+   * (read once when it comes near): the first thing the employer asks for, the language, the start.
+   */
+  const publicLines = (j: GlimtJob, size: number) => {
+    const a = j.advert ? adverts[j.advert.id] : undefined;
+    const t = MARKET_TEXTS.en;
+    if (!a || a === "missing" || a.state !== "open") {
+      return j.fit?.language ? line(SPEECH, `Language: ${j.fit.language === "norwegian" ? "Norwegian" : "English"}`, size) : null;
+    }
+    const asks = a.sections.find((s) => s.title === t.employerAsks)?.items[0]?.trim();
+    const language = a.facts.find((r) => r.label === t.language)?.value;
+    const start = a.facts.find((r) => r.label === t.start)?.value;
+    return (
+      <>
+        {asks ? line(GLOBE, <span lang={a.wordsLang === "nb" ? "nb" : undefined}>{asks}</span>, size) : null}
+        {language ? line(SPEECH, `Language: ${language}`, size) : null}
+        {start ? line(CALENDAR, `Start: ${start}`, size) : null}
+      </>
+    );
+  };
   const isNewJob = (j: GlimtJob) => lastVisit != null && j.posted != null && Date.parse(j.posted) > lastVisit;
   const newTag = (big: boolean) => (
     <span style={{ height: big ? 20 : 18, padding: big ? "0 8px" : "0 7px", borderRadius: 999, background: "#5FD39A", color: "#0D1B2A", fontSize: big ? 11 : 10, fontWeight: 800, letterSpacing: ".08em", display: "flex", alignItems: "center" }}>NEW</span>
@@ -1383,7 +1418,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   const gridPic = (j: GlimtJob, radius: number, near: boolean) =>
     j.advert ? (
       <div style={{ position: "relative", width: "100%", height: "100%" }}>
-        <Poster advert={j.advert} radius={radius} small={radius < 20} />
+        <Poster advert={j.advert} radius={radius} desk />
         <PublicSign />
       </div>
     ) : (
@@ -1459,7 +1494,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
               deskVideo(j)
             ) : j.advert ? (
               <div onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} style={{ position: "relative", width: "100%", height: "100%" }}>
-                <Poster advert={j.advert} radius={24} />
+                <Poster advert={j.advert} radius={24} desk />
                 <PublicSign />
               </div>
             ) : near ? (

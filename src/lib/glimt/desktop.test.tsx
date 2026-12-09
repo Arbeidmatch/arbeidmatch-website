@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { GlimtRail, PerPageSwitch, VISITOR_RAIL } from "@/components/glimt/GlimtFeed";
+import { GlimtRail, PerPageSwitch, Poster, VISITOR_RAIL, deskTradeSize } from "@/components/glimt/GlimtFeed";
 import { GATE_CSS } from "@/components/glimt/GlimtGate";
 
 const noop = () => undefined;
@@ -33,5 +33,20 @@ describe("Glimt on a computer (ORDER 857, boards Main and Menu)", () => {
     expect(shown).toBeDefined();
     expect(shown).toContain("display:inline-flex");
     expect(shown).not.toContain("@media");
+  });
+
+  it("a public advert's poster on a computer carries its trade and place at the poster's own scale (boards Mix, MixOne)", () => {
+    const html = renderToStaticMarkup(<Poster advert={{ id: "M-1", trade: "Carpenter", place: "Bergen", tone: "building" }} radius={16} desk />);
+    expect(html).toContain(">Carpenter<");
+    expect(html).toContain(">Bergen<");
+    expect(html).toContain("container-type:inline-size");
+    expect(html).toContain("font-size:16.1cqw");
+    // As drawn for a short trade; a long word is made smaller so it never runs off the poster.
+    expect(deskTradeSize("Welder")).toBe(16.5);
+    expect(deskTradeSize("Electrician")).toBeLessThan(16.5);
+    expect(deskTradeSize("Warehouse worker")).toBe(12);
+    expect(html).not.toMatch(/<img|ArbeidMatch/);
+    // The small thumbs keep only the colours.
+    expect(renderToStaticMarkup(<Poster advert={{ id: "M-1", trade: "Carpenter", place: "Bergen", tone: "building" }} small />)).not.toContain("Carpenter");
   });
 });
