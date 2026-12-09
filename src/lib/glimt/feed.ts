@@ -101,6 +101,22 @@ export function payInEuro(hourly: number | null, pay: GlimtPayFacts): string | n
   return `≈ ${groupNb(eur)} EUR/month before tax`;
 }
 
+/**
+ * The country by its name, as the phone boards of 8 December draw it ("Trondheim, Norway"):
+ * a two-letter code from the job ("NO") becomes its English name; a name stays as written,
+ * and a code nobody knows is shown as it came.
+ */
+export function countryName(country: string): string {
+  const c = country.trim();
+  if (!/^[A-Za-z]{2}$/.test(c)) return c;
+  try {
+    const name = new Intl.DisplayNames(["en"], { type: "region" }).of(c.toUpperCase());
+    return name && name.toUpperCase() !== c.toUpperCase() && !/^unknown/i.test(name) ? name : c;
+  } catch {
+    return c;
+  }
+}
+
 /** 48 710 with a non-breaking space, so a figure never splits over two lines. */
 export function groupNb(n: number): string {
   return Math.round(n)
