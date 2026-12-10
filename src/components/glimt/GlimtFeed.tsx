@@ -63,7 +63,9 @@ const SHARE = "M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 2
 const BOOKMARK = "M6 3h12v18l-6-4.5L6 21z";
 const GLOBE = "M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z";
 const SPEECH = "M4 5h16v11H9l-5 4zM8 9h8M8 12h5";
-const CALENDAR = "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4";
+const LOG_IN = "M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3";
+const USER_PLUS = "M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM19 8v6M22 11h-6";
+const CALENDAR ="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4";
 
 const REG = "https://www.arbeidmatch.no/candidate-register";
 const LOGIN = "https://www.arbeidmatch.no/candidate-login";
@@ -2091,12 +2093,17 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                 </span>
                 <span style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.25 }}>Sign in to save this job to your profile</span>
               </div>
-              <a href={signInHref} className="gl-btn" style={{ background: "#0D1B2A", color: "#fff", height: 52 }}>
-                Sign in
-              </a>
-              <a href={`${REG}?source=glimt${fitAns ? `&check=${encodeURIComponent(encodeCheck(fitAns))}` : ""}`} className="gl-btn" style={{ background: "#fff", boxShadow: "inset 0 0 0 1.5px #0D1B2A", color: "#0D1B2A", height: 52 }}>
-                Create a profile
-              </a>
+              {/* His report, 10 December 2026: the two doors are the page's own buttons (160 x 44, gold and navy, an icon each), not bars stretched over the window. */}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: wide ? "center" : "flex-end", marginTop: 4 }}>
+                <a href={`${REG}?source=glimt${fitAns ? `&check=${encodeURIComponent(encodeCheck(fitAns))}` : ""}`} className="gl-btn" style={{ flex: "none", width: 160, height: 44, borderRadius: 14, fontSize: 15, gap: 8, background: "#fff", boxShadow: "inset 0 0 0 1.5px #0D1B2A", color: "#0D1B2A" }}>
+                  <Svg d={USER_PLUS} size={18} stroke="#0D1B2A" />
+                  Create a profile
+                </a>
+                <a href={signInHref} className="gl-btn gl-gold" style={{ flex: "none", width: 160, height: 44, borderRadius: 14, fontSize: 15, gap: 8, boxShadow: "0 10px 26px rgba(201,168,76,.35)" }}>
+                  <Svg d={LOG_IN} size={18} stroke="#0D1B2A" />
+                  Sign in
+                </a>
+              </div>
               <button type="button" onClick={() => setAskSave(false)} className="gl-unset" style={{ alignSelf: "center", fontSize: 14, fontWeight: 700, color: "#5B6B7B", padding: 6 }}>
                 Not now
               </button>
