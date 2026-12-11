@@ -99,20 +99,6 @@ export function AdvertText({
 
   return (
     <div className="card mj-advert">
-      {note === "translation" || note === "translationOther" ? (
-        <p className="mj-adnote">
-          {note === "translation" ? t.translationNote : t.translationNoteOther}
-          {job.checkSourceUrl ? (
-            <>
-              {" "}
-              <a href={job.checkSourceUrl} target="_blank" rel="noopener noreferrer">
-                {t.checkSource}
-              </a>
-            </>
-          ) : null}
-        </p>
-      ) : null}
-
       <PhoneGroups className="mj-adbody" defaultOpen={first} lang={textLang}>
         {sections.map((s, i) => (
           <details key={s.key} className="mj-grp" data-key={s.key} open>
@@ -134,6 +120,20 @@ export function AdvertText({
           </details>
         ))}
       </PhoneGroups>
+      {/* His rule, 11 December 2026: a notice like this never at the top of a page, always at the bottom. */}
+      {note === "translation" || note === "translationOther" ? (
+        <p className="mj-adnote">
+          {note === "translation" ? t.translationNote : t.translationNoteOther}
+          {job.checkSourceUrl ? (
+            <>
+              {" "}
+              <a href={job.checkSourceUrl} target="_blank" rel="noopener noreferrer">
+                {t.checkSource}
+              </a>
+            </>
+          ) : null}
+        </p>
+      ) : null}
     </div>
   );
 }

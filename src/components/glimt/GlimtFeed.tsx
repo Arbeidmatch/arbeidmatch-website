@@ -2694,19 +2694,6 @@ function GlimtPublicDetails({
               </p>
             ) : full && full.sections.length ? (
               <section>
-                {full.translated ? (
-                  <p style={{ margin: "0 0 10px", fontSize: 13, lineHeight: 1.45, color: "#5B6B7B" }}>
-                    {t.translationNote}
-                    {full.sourceUrl ? (
-                      <>
-                        {" "}
-                        <a href={full.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: "#8A6D1E" }}>
-                          {t.checkSource}
-                        </a>
-                      </>
-                    ) : null}
-                  </p>
-                ) : null}
                 <div lang={full.wordsLang} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                   {full.sections.map((sec) => (
                     <div key={sec.title}>
@@ -2730,6 +2717,20 @@ function GlimtPublicDetails({
                     </div>
                   ))}
                 </div>
+                {/* His rule, 11 December 2026: notices like this at the bottom, never at the top. */}
+                {full.translated ? (
+                  <p style={{ margin: "10px 0 0", fontSize: 13, lineHeight: 1.45, color: "#5B6B7B" }}>
+                    {t.translationNote}
+                    {full.sourceUrl ? (
+                      <>
+                        {" "}
+                        <a href={full.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: "#8A6D1E" }}>
+                          {t.checkSource}
+                        </a>
+                      </>
+                    ) : null}
+                  </p>
+                ) : null}
               </section>
             ) : advert === "missing" ? (
               // Only when the advert could not be read here: its market job page still holds it.
@@ -3132,19 +3133,6 @@ function GlimtDeskPublicDetails({ job, advert, check, onBack, onSave, saved, lik
       </p>
     ) : full && full.sections.length ? (
       <>
-        {full.translated ? (
-          <p style={{ margin: "0 4px", fontSize: 13, lineHeight: 1.45, color: "#5B6B7B" }}>
-            {t.translationNote}
-            {full.sourceUrl ? (
-              <>
-                {" "}
-                <a href={full.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: "#8A6D1E" }}>
-                  {t.checkSource}
-                </a>
-              </>
-            ) : null}
-          </p>
-        ) : null}
         {full.sections.map((sec) => (
           <section key={sec.title} className="gd-sec" lang={full.wordsLang}>
             <h2 lang="en">{sec.title}</h2>
@@ -3164,6 +3152,20 @@ function GlimtDeskPublicDetails({ job, advert, check, onBack, onSave, saved, lik
             </div>
           </section>
         ))}
+        {/* His rule, 11 December 2026: notices like this at the bottom, never at the top. */}
+        {full.translated ? (
+          <p style={{ margin: "0 4px", fontSize: 13, lineHeight: 1.45, color: "#5B6B7B" }}>
+            {t.translationNote}
+            {full.sourceUrl ? (
+              <>
+                {" "}
+                <a href={full.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: "#8A6D1E" }}>
+                  {t.checkSource}
+                </a>
+              </>
+            ) : null}
+          </p>
+        ) : null}
       </>
     ) : advert === "missing" ? (
       <section className="gd-sec">
