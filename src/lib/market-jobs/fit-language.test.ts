@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitQuestionsShown } from "./i18n";
+import { fitQuestionsShown, fitWindowLang } from "./i18n";
 
 const LANG = "Do you speak Norwegian or another Scandinavian language?";
 
@@ -26,5 +26,14 @@ describe("Check if I fit asks in one language (8 December 2026)", () => {
 
   it("asks a Norwegian page as the advert wrote it", () => {
     expect(fitQuestionsShown({ fit }, "no")?.[0].text).toBe("Fagbrev");
+  });
+
+  it("the window speaks the language of its questions: Norwegian questions get Norwegian Yes and No (11 December 2026)", () => {
+    const shown = fitQuestionsShown({ fit }, "en") ?? [];
+    expect(fitWindowLang(shown, "en")).toBe("no");
+    const all = [{ ...fit[0] }, { ...fit[1], textEn: "Good physical fitness" }, fit[2]];
+    expect(fitWindowLang(fitQuestionsShown({ fit: all }, "en") ?? [], "no")).toBe("en");
+    expect(fitWindowLang(fitQuestionsShown({ fit, fitEn: [{ id: "er1", text: "Trade certificate" }] }, "en") ?? [], "en")).toBe("en");
+    expect(fitWindowLang([], "ro")).toBe("ro");
   });
 });

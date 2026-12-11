@@ -147,6 +147,14 @@ export type PassReason = "pay" | "place" | "trade" | "language" | "housing" | "o
 export type ReportReason = "fee" | "fraud" | "unavailable" | "wrong_info" | "below_minimum" | "discrimination" | "other";
 
 /** ORDER 688: textEn and textRo, when RecOS sends them, are the same question in English and Romanian. */
-export type FitQuestion = { id: string; text: string; textEn?: string | null; textRo?: string | null; addable: "certificate" | "language" | null };
+export type FitQuestion = {
+  id: string;
+  text: string;
+  textEn?: string | null;
+  textRo?: string | null;
+  addable: "certificate" | "language" | null;
+  /** His rule, 11 December 2026: the language the question is shown in; the whole window (title, Yes, No, result) speaks it too. */
+  lang?: "en" | "no" | "ro";
+};
 export type FitVerdict = { state: "fits" | "add" | "jobs_that_fit" | "unanswered"; met: number; total: number; toAdd: string[] };
 export type FitAnswer = { verdict: FitVerdict; jobsThatFit: MarketSiteCard[] };

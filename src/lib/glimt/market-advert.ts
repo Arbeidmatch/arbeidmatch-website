@@ -2,14 +2,14 @@
  * A PUBLIC ADVERT FOR GLIMT'S DETAILS AND ITS RECOMMEND ME (ORDER 860).
  *
  * The market job page's own rules, in English, from the same record: Check if I
- * fit with the questions as the English page asks them (fitQuestionShown), the
+ * fit with the questions as the English page asks them (fitQuestionsShown), the
  * key facts as its Key facts card lists them (keyFactRows), and the advert's
  * words as its advert block chooses them (advertFor: the stored English, else
  * the employer's own words). Nothing worked out from the text, nothing added.
  * Pure.
  */
 
-import { MARKET_TEXTS, fitQuestionShown } from "@/lib/market-jobs/i18n";
+import { MARKET_TEXTS, fitQuestionsShown } from "@/lib/market-jobs/i18n";
 import { advertFor, keyFactRows, marketCardView, type AboutRow } from "@/lib/market-jobs/pure";
 import type { FitQuestion, MarketSiteDetail } from "@/lib/market-jobs/types";
 
@@ -45,7 +45,7 @@ export function glimtMarketAdvertOf(job: MarketSiteDetail): GlimtMarketAdvert {
   const open = job.state === "open";
   return {
     state: open ? "open" : "closed",
-    fit: open ? (job.fit ?? []).map((q) => ({ ...q, text: fitQuestionShown(q, "en") })) : [],
+    fit: open ? (fitQuestionsShown(job, "en") ?? []) : [],
     pay: v.payStated && v.pay ? v.pay : t.payAgreed,
     facts: open ? keyFactRows(job, "en") : [],
     // ORDER 652: nothing of the advert stays once it closed at the source.

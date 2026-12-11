@@ -255,13 +255,21 @@ export function fitQuestionShown(q: { text: string; textEn?: string | null; text
 export function fitQuestionsShown<Q extends { id: string; text: string; textEn?: string | null; textRo?: string | null }>(
   job: { fit?: Q[]; fitEn?: Q[] | null },
   lang: MarketLang,
-): Q[] | undefined {
-  if (lang === "no" || !job.fit) return job.fit?.map((q) => ({ ...q, text: fitQuestionText(q.text, "no") }));
+): (Q & { lang: MarketLang })[] | undefined {
+  // His rule, 11 December 2026: every question carries the language it is shown in, so the window around it
+  // (title, Yes, No, the result) is never in another one.
+  const norwegian = () => job.fit?.map((q) => ({ ...q, text: fitQuestionText(q.text, "no"), lang: "no" as MarketLang }));
+  if (lang === "no" || !job.fit) return norwegian();
   const has = (q: Q, key: "textEn" | "textRo") => q.text === NORWEGIAN_QUESTION || Boolean(q[key]?.trim());
-  if (lang === "ro" && job.fit.every((q) => has(q, "textRo"))) return job.fit.map((q) => ({ ...q, text: fitQuestionShown(q, "ro") }));
-  if (job.fit.every((q) => has(q, "textEn"))) return job.fit.map((q) => ({ ...q, text: fitQuestionShown(q, "en") }));
-  if (job.fitEn?.length) return job.fitEn.map((q) => ({ ...q }));
-  return job.fit.map((q) => ({ ...q, text: fitQuestionText(q.text, "no") }));
+  if (lang === "ro" && job.fit.every((q) => has(q, "textRo"))) return job.fit.map((q) => ({ ...q, text: fitQuestionShown(q, "ro"), lang: "ro" as MarketLang }));
+  if (job.fit.every((q) => has(q, "textEn"))) return job.fit.map((q) => ({ ...q, text: fitQuestionShown(q, "en"), lang: "en" as MarketLang }));
+  if (job.fitEn?.length) return job.fitEn.map((q) => ({ ...q, lang: "en" as MarketLang }));
+  return norwegian();
+}
+
+/** The language a Check if I fit window speaks: the one its questions are shown in, else the page's. */
+export function fitWindowLang(questions: readonly { lang?: MarketLang }[], pageLang: MarketLang): MarketLang {
+  return questions.find((q) => q.lang)?.lang ?? pageLang;
 }
 
 type Texts = {

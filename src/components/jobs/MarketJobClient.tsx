@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/site/Icon";
-import { MARKET_TEXTS, fitQuestionText, floorSourceText, marketLangHref, type MarketLang } from "@/lib/market-jobs/i18n";
+import { MARKET_TEXTS, fitQuestionText, fitWindowLang, floorSourceText, marketLangHref, type MarketLang } from "@/lib/market-jobs/i18n";
 import { marketCardView, marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayAnswer, type PayWeek } from "@/lib/market-jobs/pure";
 import { shareNatively, useTouchDevice } from "./native-share";
 import type { FitAnswer, FitQuestion, StartingPay } from "@/lib/market-jobs/types";
@@ -327,7 +327,9 @@ type FitState = "idle" | "busy" | "failed" | FitAnswer;
  * spot, register and add it; anything else, Jobs that fit me and no
  * recommendation for this job.
  */
-function FitDialog({ id, questions, open, onClose, lang, glimtCheck = null }: { id: string; questions: FitQuestion[]; open: boolean; onClose: () => void; lang: MarketLang; glimtCheck?: string | null }) {
+function FitDialog({ id, questions, open, onClose, lang: pageLang, glimtCheck = null }: { id: string; questions: FitQuestion[]; open: boolean; onClose: () => void; lang: MarketLang; glimtCheck?: string | null }) {
+  // His rule, 11 December 2026: the window speaks the language of its questions, never Yes and No over Norwegian.
+  const lang = fitWindowLang(questions, pageLang);
   const t = MARKET_TEXTS[lang];
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const [state, setState] = useState<FitState>("idle");
