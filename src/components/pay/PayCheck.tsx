@@ -70,6 +70,8 @@ export default function PayCheck(props: PayCheckProps) {
   const givenTrade = props.given ? payload.trades.find((t) => t.key === props.given) ?? null : null;
   const [s, setS] = useState<FlowState>(() => props.initial ?? initialState(payload, givenTrade));
   const [counting, setCounting] = useState<number | null>(null);
+  // Each last answer starts one count; the animation is keyed on it, never on its own frames.
+  const [countRun, setCountRun] = useState(0);
   const [reveal, setReveal] = useState(false);
   const topRef = useRef<HTMLDivElement | null>(null);
   const viewKey = `${s.step}|${s.q}`;
@@ -82,7 +84,7 @@ export default function PayCheck(props: PayCheckProps) {
 
   // After the last answer the figure counts up once from zero.
   useEffect(() => {
-    if (counting !== 0 || !atResult) return;
+    if (countRun === 0 || !atResult) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const id = requestAnimationFrame(() => setCounting(null));
       return () => cancelAnimationFrame(id);
@@ -97,7 +99,7 @@ export default function PayCheck(props: PayCheckProps) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [counting === 0, atResult, target]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [countRun]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A new screen starts at the top of the tool.
   useEffect(() => {
@@ -128,6 +130,7 @@ export default function PayCheck(props: PayCheckProps) {
     setS(next);
     if (showsFigure(next)) {
       setCounting(0);
+      setCountRun((n) => n + 1);
       setReveal(true);
     }
   };

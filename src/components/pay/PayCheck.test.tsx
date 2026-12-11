@@ -130,3 +130,13 @@ describe("what the page sends", () => {
     expect(calls[1].init.headers).toEqual({ "x-market-preview": "tok.en-123456" });
   });
 });
+
+describe("the figure's count-up", () => {
+  // Live 11 Dec 2026: keyed on its own frames (counting === 0), the first frame cancelled the
+  // animation and the figure froze at 1. It must be keyed on the run each last answer starts.
+  it("is keyed on the run, never on its own frames", () => {
+    const src = readFileSync(path.join(__dirname, "PayCheck.tsx"), "utf8");
+    expect(src).toContain("}, [countRun]);");
+    expect(src).not.toMatch(/\[counting === 0/);
+  });
+});
