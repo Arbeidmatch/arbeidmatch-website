@@ -6,6 +6,7 @@ import { LIST_TEXTS, MARKET_LANG_TAG, MARKET_TEXTS, facetPillLabel, type ListTex
 import { FILTER_TEXTS } from "@/lib/market-jobs/filter-texts";
 import { filtersQuery, withChange, type FilterState } from "@/lib/market-jobs/filters";
 import { marketRow, newsletterHref, ownRow, type JobList } from "@/lib/market-jobs/job-list";
+import { ListExitMemory } from "./JobBack";
 import { JobFilters } from "./JobFilters";
 import { OwnJobCard } from "./OwnJobCard";
 import { MarketLanguageSwitch } from "./MarketLanguageSwitch";
@@ -118,6 +119,7 @@ export function JobsListing({
   const keep = [...filtersQuery(withChange(state, { q: "", where: "" }), { lang: langParam }).entries()];
   return (
     <main className="ams page" lang={MARKET_LANG_TAG[lang]}>
+      <ListExitMemory />
       <section className="dark band">
         <div className="w">
           {langSwitchPath ? (

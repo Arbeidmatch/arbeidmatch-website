@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JobPostingJsonLd } from "@/components/seo/JobPostingJsonLd";
+import { JobBackLink } from "@/components/jobs/JobBack";
 import { ApplyGateButton } from "@/components/jobs/ApplyGateButton";
 import { JobPageEngagement } from "@/components/jobs/JobEngagement";
 import { Icon } from "@/components/site/Icon";
@@ -227,10 +228,10 @@ export default async function StillingPage({ params }: Props) {
 
       <section className="dark band">
         <div className="w">
-          <Link className="crumb" href="/jobs">
+          <JobBackLink className="crumb" href="/jobs">
             <Icon name="back" />
             Open jobs
-          </Link>
+          </JobBackLink>
           <div className="band-g">
             <div>
               <span className="eb">{[company, trade].filter(Boolean).join(" · ") || "Open position"}</span>

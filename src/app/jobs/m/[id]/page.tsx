@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { fitDescription, fitTitle } from "@/lib/seo/meta-length";
 
 import { AdvertText } from "@/components/jobs/AdvertText";
+import { JobBackLink } from "@/components/jobs/JobBack";
 import { MarketJobCard } from "@/components/jobs/MarketJobCard";
 import { KeyFacts, NorwegianCourseBox } from "@/components/jobs/MarketJobParts";
 import { MarketLanguageSwitch } from "@/components/jobs/MarketLanguageSwitch";
@@ -181,10 +182,10 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
   const tag = MARKET_LANG_TAG[lang];
   const top = (
     <div className="mj-top">
-      <Link className="crumb" href={marketLangHref("/jobs", lang)}>
+      <JobBackLink className="crumb" href={marketLangHref("/jobs", lang)}>
         <Icon name="back" />
         {t.openJobs}
-      </Link>
+      </JobBackLink>
       <MarketLanguageSwitch path={marketJobPath(job.id)} current={lang} explicit={job.norwegianRequired === true} />
     </div>
   );

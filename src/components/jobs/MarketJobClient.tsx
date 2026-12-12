@@ -162,6 +162,25 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const opener = useRef<Element | null>(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+  // ORDER 1023: the dialog is a step of its own, so the browser's Back closes it and leaves the job where it is.
+  useEffect(() => {
+    if (!open) return;
+    let ours = true;
+    window.history.pushState(window.history.state, "");
+    const onPop = () => {
+      ours = false;
+      closeRef.current();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (ours) window.history.back();
+    };
+  }, [open]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
