@@ -8,6 +8,9 @@
 
 export type PortalDialog = "tilgang" | "logg-inn";
 
+/** The event PortalDialogs listens for when the hash was changed without a navigation. */
+export const PORTAL_DIALOG_CHANGED = "am-portal-dialog";
+
 export const PORTAL_DIALOGS: readonly PortalDialog[] = ["tilgang", "logg-inn"];
 
 /**

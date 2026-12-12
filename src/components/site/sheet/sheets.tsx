@@ -1,10 +1,11 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { COOKIE_SHEET_EVENT, saveChoice, storedChoice } from "@/components/site/cookieChoice";
 import { Icon, type IconName } from "@/components/site/Icon";
-import { SITE_PATHS } from "@/components/site/siteNav";
+import { SITE_PATHS, pageSide } from "@/components/site/siteNav";
 
 import { Done, Group, Hint, InputRow, LinkRow, NavRow, OptionRow, PrivacySwitch, SwitchRow } from "./rows";
 import type { SheetProps } from "./SheetHost";
@@ -20,35 +21,44 @@ function CloseFoot({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 
-/** "Logg inn": the three doors in, in the order the page's audience needs them. */
+/**
+ * "Logg inn" (ORDER 1028): firms and candidates each have their own way in. A
+ * firm page offers the firm doors only, a candidate page the candidate door
+ * only, and a page of neither side two named groups, the page language's
+ * audience first. Min side opens the sign-in form at once, as Forsprang does.
+ */
 export function LoginSheet({ lang, open, close }: SheetProps) {
-  const rows =
-    lang === "no"
-      ? [
-          { href: SITE_PATHS.minSide, icon: "building" as const, label: "Min side for kunder" },
-          { href: SITE_PATHS.forsprangLogin, icon: "pin" as const, label: "Forsprang" },
-          { href: SITE_PATHS.candidateLogin, icon: "user" as const, label: "Kandidat eller ansatt" },
-        ]
-      : [
-          { href: SITE_PATHS.candidateLogin, icon: "user" as const, label: "Candidate or employee" },
-          { href: SITE_PATHS.minSide, icon: "building" as const, label: "Min side for clients" },
-          { href: SITE_PATHS.forsprangLogin, icon: "pin" as const, label: "Forsprang" },
-        ];
+  const no = lang === "no";
+  const side = pageSide(usePathname());
+  const firms = {
+    label: "For bedrifter",
+    rows: [
+      { href: SITE_PATHS.minSideLogin, icon: "building" as const, label: no ? "Min side for bedrifter" : "Min side for Bedrift" },
+      { href: SITE_PATHS.forsprangLogin, icon: "pin" as const, label: "Forsprang" },
+    ],
+  };
+  const candidates = {
+    label: no ? "For kandidater" : "For candidates",
+    rows: [{ href: SITE_PATHS.candidateLogin, icon: "user" as const, label: no ? "Kandidat eller ansatt" : "Candidate or employee" }],
+  };
+  const groups = side === "firm" ? [firms] : side === "candidate" ? [candidates] : no ? [firms, candidates] : [candidates, firms];
   return (
     <SheetFrame
       open={open}
       lang={lang}
-      title={lang === "no" ? "Logg inn" : "Log in"}
+      title={no ? "Logg inn" : "Log in"}
       sub={null}
       onBack={() => {}}
       onClose={close}
-      footer={<CloseFoot label={lang === "no" ? "Lukk" : "Close"} onClick={close} />}
+      footer={<CloseFoot label={no ? "Lukk" : "Close"} onClick={close} />}
     >
-      <Group>
-        {rows.map((r) => (
-          <LinkRow key={r.label} href={r.href} icon={r.icon} label={r.label} onNavigate={close} />
-        ))}
-      </Group>
+      {groups.map((g) => (
+        <Group key={g.label} label={side === "neither" ? g.label : undefined}>
+          {g.rows.map((r) => (
+            <LinkRow key={r.label} href={r.href} icon={r.icon} label={r.label} onNavigate={close} />
+          ))}
+        </Group>
+      ))}
     </SheetFrame>
   );
 }
@@ -56,6 +66,7 @@ export function LoginSheet({ lang, open, close }: SheetProps) {
 /** The phone menu: the four entries, the candidate pages, and the way in. */
 export function MenuSheet({ lang, open, close, openSheet }: SheetProps) {
   const no = lang === "no";
+  const candidatePage = pageSide(usePathname()) === "candidate";
   return (
     <SheetFrame
       open={open}
@@ -81,7 +92,11 @@ export function MenuSheet({ lang, open, close, openSheet }: SheetProps) {
         <LinkRow href={SITE_PATHS.support} icon="msg" label="Support" onNavigate={close} />
       </Group>
       <Group>
-        <NavRow icon="lock" label={no ? "Logg inn" : "Log in"} onClick={() => openSheet("login")} />
+        {candidatePage ? (
+          <LinkRow href={SITE_PATHS.candidateLogin} icon="lock" label={no ? "Logg inn" : "Log in"} onNavigate={close} />
+        ) : (
+          <NavRow icon="lock" label={no ? "Logg inn" : "Log in"} onClick={() => openSheet("login")} />
+        )}
       </Group>
     </SheetFrame>
   );

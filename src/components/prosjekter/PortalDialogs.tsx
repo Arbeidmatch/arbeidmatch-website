@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { OPEN_SHEET_EVENT } from "@/components/site/sheet/SheetHost";
-import { DIALOG_META, dialogForLink, dialogFromHash, hashFor, type PortalDialog } from "@/lib/prosjekter/dialogs";
+import { DIALOG_META, PORTAL_DIALOG_CHANGED, dialogForLink, dialogFromHash, hashFor, type PortalDialog } from "@/lib/prosjekter/dialogs";
 
 /**
  * The portal's forms, reachable from any page by a hash: a link to #tilgang
@@ -21,7 +21,7 @@ const Loading = () => <p style={{ margin: 0, color: "#8792a6", fontSize: 14 }}>L
 const PortalModal = dynamic(() => import("@/components/prosjekter/PortalModal"), { ssr: false });
 const LoginForm = dynamic(() => import("@/components/prosjekter/LoginForm"), { ssr: false, loading: Loading });
 
-const CHANGED = "am-portal-dialog";
+const CHANGED = PORTAL_DIALOG_CHANGED;
 
 function subscribe(onChange: () => void) {
   window.addEventListener("hashchange", onChange);

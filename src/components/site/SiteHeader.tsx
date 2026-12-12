@@ -189,10 +189,18 @@ export default function SiteHeader() {
             </>
           ) : (
             <>
-              <button type="button" className="login" onClick={() => open("login")}>
-                <Icon name="user" />
-                {no ? "Logg inn" : "Log in"}
-              </button>
+              {/* ORDER 1028: a candidate page has one way in, so there is no window to choose in. */}
+              {isCandidatePath(pathname) ? (
+                <Link href={SITE_PATHS.candidateLogin} className="login">
+                  <Icon name="user" />
+                  {no ? "Logg inn" : "Log in"}
+                </Link>
+              ) : (
+                <button type="button" className="login" onClick={() => open("login")}>
+                  <Icon name="user" />
+                  {no ? "Logg inn" : "Log in"}
+                </button>
+              )}
               {action ? <ActionButton action={action} style={{ height: 42 }} /> : null}
             </>
           )}

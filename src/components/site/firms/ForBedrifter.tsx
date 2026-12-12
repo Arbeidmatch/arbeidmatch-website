@@ -151,7 +151,7 @@ export default function ForBedrifter() {
             <span className="eb">Digitale verktøy</span>
             <h2 className="h2">Følg med selv</h2>
             <div className="rows wide">
-              <a className="prow" href={SITE_PATHS.minSide} data-sheet="login">
+              <a className="prow" href={SITE_PATHS.minSideLogin} aria-haspopup="dialog">
                 <RowIcon name="lock" />
                 <span className="rl">
                   <b>

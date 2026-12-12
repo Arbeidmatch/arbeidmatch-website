@@ -33,6 +33,8 @@ export const SITE_PATHS = {
   legal: "/legal",
   flislegger: "/flislegger",
   minSide: "/min-side",
+  /** Min side for bedrifter signs in through the portal's own dialog: the form opens at once, with no page in between (ORDER 1028). */
+  minSideLogin: "#logg-inn",
   /** Opens the project portal's own log-in dialog over any page (PortalDialogs). */
   forsprangLogin: "#logg-inn",
   /** Opens the project portal's own invitation dialog over any page (PortalDialogs). */
@@ -81,6 +83,33 @@ export function isCandidatePath(rawPath: string | null | undefined): boolean {
     p.startsWith("/jobs/") ||
     p.startsWith("/stilling/")
   );
+}
+
+export type SiteSide = "candidate" | "firm" | "neither";
+
+/**
+ * Which way in a page belongs to (ORDER 1028): the candidates', the firms', or
+ * neither (the front page, contact, about, the policies). The header's Log in
+ * and the sign-in entries of the menu follow it.
+ */
+export function pageSide(rawPath: string | null | undefined): SiteSide {
+  if (isCandidatePath(rawPath)) return "candidate";
+  const p = clean(rawPath);
+  const under = (base: string) => p === base || p.startsWith(`${base}/`);
+  if (
+    under(SITE_PATHS.firms) ||
+    under(SITE_PATHS.forsprang) ||
+    under("/prosjekt") ||
+    under(SITE_PATHS.minSide) ||
+    under(SITE_PATHS.request) ||
+    p === "/for-staffing-agencies" ||
+    p === "/welding-specialists" ||
+    p.startsWith("/bemanning-") ||
+    p.startsWith("/bemanningsbyr")
+  ) {
+    return "firm";
+  }
+  return "neither";
 }
 
 /** Which tab of the candidate row is the page the visitor is on. */
