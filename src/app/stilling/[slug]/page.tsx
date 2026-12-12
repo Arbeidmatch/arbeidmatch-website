@@ -18,7 +18,7 @@ import { applyNextStep, contractLabel, hiringModelLabel, type HiringModel } from
 import { LANGUAGE_LABELS, splitJobAdvertLanguages } from "@/lib/job-advert-languages";
 import { roleWithoutCity } from "@/lib/job-title";
 import { getBoard, jobPageLinks, listFacets } from "@/lib/jobs-facets";
-import { fitDescription, fitTitle } from "@/lib/seo/meta-length";
+import { advertOpening, fitDescription, fitTitle } from "@/lib/seo/meta-length";
 import { LIST_TEXTS, MARKET_TEXTS } from "@/lib/market-jobs/i18n";
 import { ownPayLine } from "@/lib/market-jobs/pay-line";
 import { candidateRegisterHref } from "@/lib/candidateGate";
@@ -117,8 +117,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // 16 October 2026): the role, the place and the rate once, then what applies
   // to every advert on the board.
   const rate = rateLine(job);
+  // The advert's own opening and its rate, when the job has no search text of its own.
+  const opening = advertOpening(job.description);
   const description = fitDescription(
     ownDescription ||
+    (opening ? [opening, rate ? `${rate}.` : ""].filter(Boolean).join(" ") : "") ||
     `${[where ? `${role} in ${where}, Norway` : `${role} in Norway`, rate].filter(Boolean).join(", ")}. Open position for EU/EEA tradespeople with a trade certificate or proven experience. Apply online.`,
   );
   const url = `${SITE}/stilling/${encodeURIComponent(slug)}`;
@@ -129,8 +132,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { absolute: title },
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: "article", images: [jobImage(job)] },
-    twitter: { card: "summary_large_image", title, description, images: [jobImage(job)] },
+    openGraph: { title, description, url, type: "article", siteName: "ArbeidMatch", images: [{ url: jobImage(job), type: "image/jpeg", alt: title }] },
+    twitter: { card: "summary_large_image", title, description, images: [{ url: jobImage(job), alt: title }] },
   };
 }
 

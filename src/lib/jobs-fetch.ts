@@ -268,6 +268,8 @@ export function jobUrl(job: PublicJob): string | null {
 
 /** One advert, in full, for the page that shows it. */
 export type PublicJobDetail = PublicJob & {
+  /** The advert as written, plain text: its opening is the shared text when no search text was written (12 December 2026). */
+  description?: string | null;
   description_html?: string | null;
   employment_type?: string | null;
   start_date_text?: string | null;

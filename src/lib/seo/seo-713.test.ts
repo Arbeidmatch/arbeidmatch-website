@@ -181,3 +181,15 @@ describe("search-result lengths", () => {
     expect(d.endsWith(".")).toBe(true);
   });
 });
+
+describe("the shared text of an advert (12 December 2026)", () => {
+  it("is the advert's own opening, before its lists", async () => {
+    const { advertOpening } = await import("./meta-length");
+    expect(advertOpening("We are looking for 6 plumbers for a project in Fyresdal, Telemark. Start 15-16 January 2027.\n\nThe employer offers:\n- Permanent employment")).toBe(
+      "We are looking for 6 plumbers for a project in Fyresdal, Telemark. Start 15-16 January 2027.",
+    );
+    expect(advertOpening("**Flislegger** in Trondheim\nlong project\n- item")).toBe("Flislegger in Trondheim long project");
+    expect(advertOpening("The employer offers:\n- a")).toBe("");
+    expect(advertOpening(null)).toBe("");
+  });
+});

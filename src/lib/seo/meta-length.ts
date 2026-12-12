@@ -31,3 +31,23 @@ function cutAtWord(text: string, max: number): string {
   const space = head.lastIndexOf(" ");
   return (space > max / 2 ? head.slice(0, space) : text.slice(0, max)).replace(/[\s,;:(-]+$/, "");
 }
+
+/**
+ * The advert's own opening, as plain text: the lines before its first blank
+ * line or list, without markdown marks. His words, 12 December 2026: a shared
+ * job read "Open position for EU/EEA tradespeople..." on every advert, "nu avem
+ * un text reprezentativ". The opening says what this job is.
+ */
+export function advertOpening(description: string | null | undefined): string {
+  const lines: string[] = [];
+  for (const raw of String(description ?? "").split(/\r?\n/)) {
+    const line = raw.replace(/[*_#>`]/g, "").trim();
+    if (!line) {
+      if (lines.length) break;
+      continue;
+    }
+    if (/^[-\u2022]\s/.test(line) || /:$/.test(line)) break;
+    lines.push(line);
+  }
+  return lines.join(" ").replace(/\s+/g, " ").trim();
+}
