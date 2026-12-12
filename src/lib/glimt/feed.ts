@@ -15,11 +15,59 @@ export function glimtEngagement(value: unknown): GlimtJob["engagement"] {
   return value === "staffing" || value === "recruitment" ? value : null;
 }
 
+/**
+ * A job's role when its source names no trade: the title cut before the town, at the first
+ * " - ", " (" or spaced en or em dash. Nothing is guessed; a title without a town stays whole.
+ */
+export function roleFromTitle(title: string): string {
+  const cut = title.split(new RegExp(` ${String.fromCodePoint(0x2013)} | ${String.fromCodePoint(0x2014)} | - | \\(`))[0].trim();
+  return cut || title.trim();
+}
+
+/** The role and its grouping key for a job: the trade the source gave, else the cleaned title. */
+export function glimtRoleOf(trade: { label?: string | null; key?: string | null } | null | undefined, title: string): { role: string; roleKey: string } {
+  const label = (trade?.label ?? "").trim();
+  const role = label || roleFromTitle(title);
+  const key = (trade?.key ?? "").trim() || role.toLowerCase();
+  return { role, roleKey: key };
+}
+
+/** One Role option: its label, the key the filter holds, and how many jobs carry it. */
+export type RoleOption = { name: string; value: string; n: number };
+
+/**
+ * Role (ORDER 956): one option per trade, whatever the town. Jobs are grouped by roleKey; the option is named
+ * as most of its jobs name the role, with the number of jobs, largest first, then by name.
+ */
+export function roleOptions(jobs: readonly GlimtJob[]): RoleOption[] {
+  const byKey = new Map<string, GlimtJob[]>();
+  for (const j of jobs) byKey.set(j.roleKey, [...(byKey.get(j.roleKey) ?? []), j]);
+  return [...byKey.entries()]
+    .map(([value, list]) => ({ name: roleNamedMost(list), value, n: list.length }))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+}
+
+function roleNamedMost(list: readonly GlimtJob[]): string {
+  const seen = new Map<string, number>();
+  for (const j of list) seen.set(j.role, (seen.get(j.role) ?? 0) + 1);
+  return [...seen.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+}
+
+/** The chip's and the Filters row's words for the chosen role (the filter holds its key). */
+export function roleLabelOf(jobs: readonly GlimtJob[], key: string): string {
+  const list = jobs.filter((j) => j.roleKey === key);
+  return list.length ? roleNamedMost(list) : key;
+}
+
 export type GlimtJob = {
   id: string;
   slug: string;
   href: string;
   title: string;
+  /** The trade alone ("Plasterer"), the heading beside the role arrow; the town stays on the place line (ORDER 956). */
+  role: string;
+  /** What the Role picker groups jobs by: the trade key, or the lower-cased role when the source gave none. */
+  roleKey: string;
   industry: string;
   pay: string;
   /** The advert's hourly pay as a number when it states one, for the line in the visitor's money. */

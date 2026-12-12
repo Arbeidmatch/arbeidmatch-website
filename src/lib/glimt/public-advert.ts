@@ -17,7 +17,7 @@ import { MARKET_TEXTS, capitalised } from "@/lib/market-jobs/i18n";
 import { marketCardView, marketJobPath } from "@/lib/market-jobs/pure";
 import type { MarketSiteCard } from "@/lib/market-jobs/types";
 import type { GlimtJobFacts, GlimtTrade } from "./rules";
-import type { GlimtJob, GlimtTone } from "./feed";
+import { glimtRoleOf, type GlimtJob, type GlimtTone } from "./feed";
 
 /** The category each market trade is listed under in Glimt, in the words our own jobs use (feed-server INDUSTRY_WORDS). */
 const TONE_OF_TRADE: Record<string, GlimtTone> = {
@@ -86,6 +86,7 @@ export function glimtPublicOf(card: MarketSiteCard, trades: readonly GlimtTrade[
     href: marketJobPath(card.id),
     // "Carpenter - Bergen" on the board; the dash is built from its code point, never written in a source file.
     title: place ? `${trade} ${String.fromCodePoint(0x2013)} ${place}` : trade,
+    ...glimtRoleOf({ label: trade, key: card.trade?.key }, trade),
     industry: TONE_WORDS[tone],
     // The market job page's pay: as the advert states it, else its own line for an advert without pay.
     pay: v.payStated && v.pay ? v.pay : t.payAgreed,

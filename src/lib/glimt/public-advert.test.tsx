@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { GlimtFeed } from "@/components/glimt/GlimtFeed";
 import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
-import type { GlimtJob } from "./feed";
+import { roleLabelOf, roleOptions, type GlimtJob } from "./feed";
 import { glimtMarketAdvertOf } from "./market-advert";
 import { glimtFeedJobs, glimtPublicOf, publicFitFacts } from "./public-advert";
 import { GLIMT_CARD_DEFAULTS, mightFit, type GlimtAnswers } from "./rules";
@@ -122,5 +122,38 @@ describe("Glimt feed with the public adverts (ORDER 860)", () => {
     const open = glimtMarketAdvertOf({ ...detail, state: "open" });
     expect(open.fit[0].text).toBe("Do you have a trade certificate?");
     expect(open.sections.map((s) => s.items).flat()).toEqual(expect.arrayContaining(["Framing", "Trade certificate", "Good pay"]));
+  });
+});
+
+describe("the role of a public advert and the Role picker (ORDER 956)", () => {
+  const bergen = glimtPublicOf(card({ id: "M-1", place: "Bergen" }), []);
+  const oslo = glimtPublicOf(card({ id: "M-2", place: "Oslo" }), []);
+  const tiler = glimtPublicOf(card({ id: "M-3", place: "Stavanger", trade: { key: "tiler", en: "tiler", no: "flislegger" }, title: "Tiler" }), []);
+
+  it("gives two adverts of one trade in two towns the same role and key, without the town", () => {
+    expect(bergen.title).toContain("Bergen");
+    expect(bergen.role).toBe(oslo.role);
+    expect(bergen.roleKey).toBe(oslo.roleKey);
+    expect(bergen.role).not.toContain("Bergen");
+    expect(bergen.roleKey).toBe("carpenter");
+  });
+
+  it("lists one option per trade with its count, largest first, and keeps every town when one is chosen", () => {
+    const jobs = [bergen, tiler, oslo];
+    const rows = roleOptions(jobs);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ value: "carpenter", n: 2 });
+    expect(rows[1]).toMatchObject({ value: "tiler", n: 1 });
+    expect(rows.map((r) => r.name).join(" ")).not.toMatch(/Bergen|Oslo|Stavanger/);
+    const chosen = jobs.filter((j) => j.roleKey === rows[0].value);
+    expect(chosen.map((j) => j.city).sort()).toEqual(["Bergen", "Oslo"]);
+    expect(roleLabelOf(jobs, "carpenter")).toBe(rows[0].name);
+  });
+
+  it("names an option as most of its jobs name the role", () => {
+    const a = { ...bergen, role: "Car mechanics", roleKey: "mechanic" };
+    const b = { ...oslo, role: "Car mechanic", roleKey: "mechanic" };
+    const c = { ...tiler, role: "Car mechanic", roleKey: "mechanic" };
+    expect(roleOptions([a, b, c])).toEqual([{ name: "Car mechanic", value: "mechanic", n: 3 }]);
   });
 });

@@ -8,7 +8,7 @@ import { Dialog, marketShareUrl, RecommendButton, ShareLinks } from "@/component
 import { shareNatively } from "@/components/jobs/native-share";
 import { LANGUAGE_LABELS } from "@/lib/job-advert-languages";
 import { loadGlimtAdvert } from "@/lib/glimt/advert-action";
-import { countryName, groupNb, payInEuro, POSTER_TONES, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
+import { countryName, groupNb, payInEuro, POSTER_TONES, roleLabelOf, roleOptions, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
 import { loadGlimtMarketAdvert } from "@/lib/glimt/market-action";
 import type { GlimtMarketAdvert } from "@/lib/glimt/market-advert";
 import { MARKET_TEXTS } from "@/lib/market-jobs/i18n";
@@ -319,6 +319,14 @@ export function deskTradeSize(trade: string): number {
   const word = Math.max(1, ...trade.split(/\s+/).map((w) => w.length));
   const size = Math.min(trade.length > 12 ? 12 : 16.5, 145 / word);
   return Math.round(size * 10) / 10;
+}
+
+/** One picker option: what is shown, the value the filter holds, and how many jobs carry it. */
+
+
+/** City and Category: one option per distinct value, in the order the jobs first show it. */
+function plainOptions(jobs: readonly GlimtJob[], val: (j: GlimtJob) => string): { name: string; value: string; n: number }[] {
+  return [...new Set(jobs.map(val))].map((name) => ({ name, value: name, n: jobs.filter((j) => val(j) === name).length }));
 }
 
 export function Poster({ advert, radius = 22, small = false, desk = false }: { advert: GlimtPublicAdvert; radius?: number; small?: boolean; desk?: boolean }) {
@@ -642,7 +650,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
       jobs.filter(
         (j) =>
           (!filter.city || j.city === filter.city) &&
-          (!filter.role || j.title === filter.role) &&
+          (!filter.role || j.roleKey === filter.role) &&
           (!filter.industry || j.industry === filter.industry) &&
           (!fitOnly || !fitAns || (j.fit != null && mightFit(fitAns, j.fit))),
       ),
@@ -989,7 +997,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
               </div>
               <button type="button" onClick={() => setQp("role")} aria-label="Choose another role" className="gl-unset" style={{ textAlign: "left" }}>
                 <h2 className="gl-title" style={{ margin: 0, fontSize: 24, lineHeight: 1.14, fontWeight: 800, letterSpacing: "-.02em" }}>
-                  {j.title}
+                  {j.role}
                   <span style={{ display: "inline-flex", verticalAlign: "middle", marginLeft: 6, width: 22, height: 22, borderRadius: "50%", background: "rgba(226,196,114,.18)", alignItems: "center", justifyContent: "center" }}>
                     <Svg d={CHEVRON} size={14} width={2.8} />
                   </span>
@@ -1187,11 +1195,10 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
 
   const qpRows = (() => {
     if (!qp) return [];
-    const val = (j: GlimtJob) => (qp === "city" ? j.city : qp === "role" ? j.title : j.industry);
-    const names = [...new Set(jobs.map(val))];
     const all = { role: "All roles", city: "All cities", industry: "All categories" }[qp];
     const q = qpSearch.trim().toLowerCase();
-    return [{ name: all, value: null as string | null, n: jobs.length }, ...names.map((name) => ({ name, value: name, n: jobs.filter((j) => val(j) === name).length }))].filter(
+    const rows = qp === "role" ? roleOptions(jobs) : plainOptions(jobs, (j) => (qp === "city" ? j.city : j.industry));
+    return [{ name: all, value: null as string | null, n: jobs.length }, ...rows].filter(
       (r) => !q || r.value === null || r.name.toLowerCase().includes(q),
     );
   })();
@@ -1544,7 +1551,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
               {isNewJob(j) ? newTag(true) : null}
             </div>
             <button type="button" onClick={() => setQp("role")} aria-label="Choose another role" className="gl-unset" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <h2 style={{ margin: 0, fontSize: 36, lineHeight: 1.14, fontWeight: 800, letterSpacing: "-.02em" }}>{j.title}</h2>
+              <h2 style={{ margin: 0, fontSize: 36, lineHeight: 1.14, fontWeight: 800, letterSpacing: "-.02em" }}>{j.role}</h2>
               <span style={{ flex: "none", width: 26, height: 26, borderRadius: "50%", background: "rgba(226,196,114,.18)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <Svg d={CHEVRON} size={16} width={2.8} />
               </span>
@@ -1592,7 +1599,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                   <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#E2C472" }}>{j.industry}</span>
                   {isNewJob(j) ? newTag(false) : null}
                 </div>
-                <h2 style={{ margin: 0, fontSize: titleSize, lineHeight: 1.14, fontWeight: 800, letterSpacing: "-.02em" }}>{j.title}</h2>
+                <h2 style={{ margin: 0, fontSize: titleSize, lineHeight: 1.14, fontWeight: 800, letterSpacing: "-.02em" }}>{j.role}</h2>
                 <p style={{ margin: "2px 0 0", fontSize: paySize, fontWeight: 800, color: "#E2C472" }}>{j.pay}</p>
                 {local ? <span style={{ fontSize: 12, fontWeight: 600, color: "#B9C6D3" }}>{local}</span> : null}
                 <span style={{ height: 6, flex: "none" }} />
@@ -1879,7 +1886,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         <div style={{ display: "flex", justifyContent: "center", gap: 6, flexWrap: "wrap", pointerEvents: "auto" }}>
           {filter.city ? <Chip label={filter.city} onClear={() => (setFilter((f) => ({ ...f, city: null })), setIndex(0), toTop())} /> : null}
           {fitOnly ? <Chip label="Might fit you" green onClear={() => (setFitOnly(false), setIndex(0), toTop())} /> : null}
-          {filter.role ? <Chip label={filter.role} onClear={() => (setFilter((f) => ({ ...f, role: null })), setIndex(0), toTop())} /> : null}
+          {filter.role ? <Chip label={roleLabelOf(jobs, filter.role)} onClear={() => (setFilter((f) => ({ ...f, role: null })), setIndex(0), toTop())} /> : null}
           {filter.industry ? <Chip label={filter.industry.charAt(0) + filter.industry.slice(1).toLowerCase()} onClear={() => (setFilter((f) => ({ ...f, industry: null })), setIndex(0), toTop())} /> : null}
         </div>
       </header>
@@ -2007,7 +2014,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         <div style={{ display: "flex", justifyContent: "center", gap: 6, flexWrap: "wrap", pointerEvents: "auto" }}>
           {filter.city ? <Chip label={filter.city} onClear={() => (setFilter((f) => ({ ...f, city: null })), setIndex(0))} /> : null}
           {fitOnly ? <Chip label="Might fit you" green onClear={() => (setFitOnly(false), setIndex(0))} /> : null}
-          {filter.role ? <Chip label={filter.role} onClear={() => (setFilter((f) => ({ ...f, role: null })), setIndex(0))} /> : null}
+          {filter.role ? <Chip label={roleLabelOf(jobs, filter.role)} onClear={() => (setFilter((f) => ({ ...f, role: null })), setIndex(0))} /> : null}
           {filter.industry ? <Chip label={filter.industry.charAt(0) + filter.industry.slice(1).toLowerCase()} onClear={() => (setFilter((f) => ({ ...f, industry: null })), setIndex(0))} /> : null}
         </div>
       </header>
@@ -2021,7 +2028,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
               {(["industry", "role", "city"] as const).map((k) => (
                 <button key={k} type="button" className="gl-unset gl-qprow" style={{ background: "#fff", color: "#0D1B2A" }} onClick={() => (setFiltersOpen(false), setQp(k))}>
                   <span>{{ industry: "Category", role: "Role", city: "City" }[k]}</span>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: filter[k] ? "#8A6D1E" : "#5B6B7B" }}>{filter[k] ? (k === "industry" ? filter[k]!.charAt(0) + filter[k]!.slice(1).toLowerCase() : filter[k]) : "All"}</span>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: filter[k] ? "#8A6D1E" : "#5B6B7B" }}>{filter[k] ? (k === "industry" ? filter[k]!.charAt(0) + filter[k]!.slice(1).toLowerCase() : k === "role" ? roleLabelOf(jobs, filter[k]!) : filter[k]) : "All"}</span>
                 </button>
               ))}
               <button

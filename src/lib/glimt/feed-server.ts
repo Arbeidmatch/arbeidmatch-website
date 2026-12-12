@@ -9,7 +9,7 @@ import { atsBaseUrl, jobEmployerLabel, jobFacts, jobReference, jobUrl, rateLine,
 import { applyNextStep, hiringModelLabel } from "@/lib/job-contract";
 import type { PayPayload } from "@/lib/pay/types";
 import type { GlimtJobFacts } from "./rules";
-import { glimtEngagement, type GlimtJob, type GlimtPayFacts } from "./feed";
+import { glimtEngagement, glimtRoleOf, type GlimtJob, type GlimtPayFacts } from "./feed";
 
 const INDUSTRY_WORDS: Record<string, string> = {
   construction: "BUILDING AND CIVIL WORKS",
@@ -42,6 +42,7 @@ export function glimtJobOf(job: PublicJob): GlimtJob {
     slug: String(job.public_slug ?? ""),
     href: jobUrl(job) ?? "/jobs",
     title,
+    ...glimtRoleOf({ label: j.glimt?.trade_label, key: j.glimt?.trade_key }, title),
     industry: INDUSTRY_WORDS[String(job.industry ?? "")] ?? String(job.category ?? "").toUpperCase(),
     // ORDER 820, DO h: the job page's wording when the advert states no pay (the list still says "Pay in the advert"; ORDER 819).
     pay: rateLine(job) ?? "Agreed at interview",
