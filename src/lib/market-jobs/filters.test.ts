@@ -224,6 +224,25 @@ describe("sort and pages", () => {
     expect(paginate(list, 20, 9).page).toBe(3);
     expect(paginate([], 20, 1)).toEqual({ items: [], page: 1, pages: 1 });
   });
+
+  it("ORDER 1020: own jobs precede market jobs for every sort key, within each group the chosen order holds", () => {
+    // One old own job and two newer market jobs.
+    const oldOwn = { facts: { id: "own-old", market: false, posted: Date.parse("2026-10-01T00:00:00Z"), applyDate: null, positions: 1 } as JobFacts };
+    const newMkt1 = { facts: { id: "mkt-new1", market: true, posted: Date.parse("2026-11-20T00:00:00Z"), applyDate: "2027-02-01", positions: 5 } as JobFacts };
+    const newMkt2 = { facts: { id: "mkt-new2", market: true, posted: Date.parse("2026-11-25T00:00:00Z"), applyDate: "2027-01-01", positions: 2 } as JobFacts };
+    const mixed = [newMkt1, oldOwn, newMkt2];
+
+    // "new": own first, then market newest first.
+    expect(sortFacts(mixed, "new").map((i) => i.facts.id)).toEqual(["own-old", "mkt-new2", "mkt-new1"]);
+    // "apply": own first (no applyDate, treated as 9999), then market soonest first.
+    expect(sortFacts(mixed, "apply").map((i) => i.facts.id)).toEqual(["own-old", "mkt-new2", "mkt-new1"]);
+    // "pos": own first, then market most positions first.
+    expect(sortFacts(mixed, "pos").map((i) => i.facts.id)).toEqual(["own-old", "mkt-new1", "mkt-new2"]);
+
+    // A filtered-out own job (not in the array) is absent.
+    const marketOnly = [newMkt1, newMkt2];
+    expect(sortFacts(marketOnly, "new").every((i) => i.facts.market)).toBe(true);
+  });
 });
 
 describe("the whole list", () => {

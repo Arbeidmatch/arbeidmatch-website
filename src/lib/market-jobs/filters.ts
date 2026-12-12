@@ -419,12 +419,15 @@ export function ownFacts(job: OwnFactsInput, countyOfTown: ReadonlyMap<string, s
   };
 }
 
-/** The list in the chosen order: newest first, closing soonest, or most positions. */
+/** The list in the chosen order: our own jobs first, then market jobs; within each group newest first, closing soonest, or most positions. */
 export function sortFacts<T extends { facts: JobFacts }>(items: readonly T[], sort: SortKey): T[] {
   const out = [...items];
   out.sort((a, b) => {
     const x = a.facts;
     const y = b.facts;
+    // Own jobs (market: false) always precede market jobs regardless of sort key.
+    const ownFirst = (x.market ? 1 : 0) - (y.market ? 1 : 0);
+    if (ownFirst) return ownFirst;
     if (sort === "apply") {
       const d = (x.applyDate ?? "9999-99-99").localeCompare(y.applyDate ?? "9999-99-99");
       if (d) return d;
