@@ -12,6 +12,8 @@ import { countryName, groupNb, payInEuro, POSTER_TONES, roleLabelOf, roleOptions
 import { loadGlimtMarketAdvert } from "@/lib/glimt/market-action";
 import type { GlimtMarketAdvert } from "@/lib/glimt/market-advert";
 import { MARKET_TEXTS } from "@/lib/market-jobs/i18n";
+import { readPlace, writePlace } from "@/lib/glimt/place";
+import { createWindowHistory } from "@/lib/glimt/window-history";
 import type { MarketEventKind } from "@/lib/market-jobs/types";
 import {
   FIT_TAG_TEXT,
@@ -567,7 +569,9 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   const [fitAns, setFitAns] = useState<GlimtAnswers | null>(null);
   const [fitOnly, setFitOnly] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [filter, setFilter] = useState<{ city: string | null; role: string | null; industry: string | null }>({ city: null, role: null, industry: null });
+  // ORDER 952: the place kept for this tab's visit (job and filters), read once before anything draws.
+  const [place] = useState(() => (typeof window === "undefined" ? null : readPlace(jobs)));
+  const [filter, setFilter] = useState<{ city: string | null; role: string | null; industry: string | null }>(() => place?.filter ?? { city: null, role: null, industry: null });
   const [qp, setQp] = useState<"city" | "role" | "industry" | null>(null);
   const [qpSearch, setQpSearch] = useState("");
   const [lock, setLock] = useState(0);
@@ -597,12 +601,35 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   // Per page 1, 2 or 4, kept on the device like the view choice (board Two: "ramane tinuta minte").
   const [perPage, setPerPageState] = useState<PerPage>(() => {
     try {
-      return parsePerPage(window.localStorage.getItem(PER_PAGE_KEY));
+      return parsePerPage(place?.perPage ?? window.localStorage.getItem(PER_PAGE_KEY));
     } catch {
       return 1;
     }
   });
   const [railOpen, setRailOpen] = useState(false);
+
+  // ORDER 952: every window over the feed is one step in the browser's history, so the phone's Back closes
+  // the window and leaves the visitor on the same job with the same filters.
+  const closers = useRef<Record<string, () => void>>({});
+  closers.current = {
+    details: () => setDetails(null),
+    filters: () => setFiltersOpen(false),
+    picker: () => (setQp(null), setQpSearch("")),
+    save: () => setAskSave(false),
+    quiz: () => setQuiz(null),
+    pay: () => setPayOpen(false),
+  };
+  const windows = useRef<ReturnType<typeof createWindowHistory> | null>(null);
+  useEffect(() => {
+    const w = (windows.current ??= createWindowHistory(window.history, (id) => closers.current[id]?.()));
+    const onPop = () => w.popstate();
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const openWindows = [details && "details", filtersOpen && "filters", qp && "picker", askSave && "save", quiz && "quiz", payOpen && "pay"].filter(Boolean).join(",");
+  useEffect(() => {
+    windows.current?.sync(openWindows ? openWindows.split(",") : []);
+  }, [openWindows]);
 
   // This visit's start is kept for the next one.
   useEffect(() => {
@@ -691,6 +718,32 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
       window.removeEventListener("pagehide", send);
     };
   }, []);
+
+  // ORDER 952: open on the kept job once the feed is drawn, then keep the place current.
+  const [placed, setPlaced] = useState(false);
+  useEffect(() => {
+    if (placed) return;
+    const el = feedRef.current;
+    if (place && el) {
+      const at = screens.findIndex((s) => s.kind === "jobs" && s.items.some((k) => shown[k]?.id === place.jobId));
+      if (at > 0) {
+        setIndex(at);
+        el.scrollTo({ top: at * (el.clientHeight || height || 1) });
+      }
+    }
+    if (el || !place) setPlaced(true);
+  }, [placed, place, screens, shown, height]);
+  const currentJobId = useMemo(() => {
+    for (let i = Math.min(index, screens.length - 1); i >= 0; i -= 1) {
+      const s = screens[i];
+      if (s?.kind === "jobs" && s.items.length) return shown[s.items[0]]?.id ?? null;
+    }
+    return null;
+  }, [index, screens, shown]);
+  useEffect(() => {
+    if (!placed || !currentJobId) return;
+    writePlace({ jobId: currentJobId, filter, perPage });
+  }, [placed, currentJobId, filter, perPage]);
 
   const timers = useRef<{ lock?: number; page?: number; count?: number }>({});
   const clearTimers = () => {
