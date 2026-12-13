@@ -967,6 +967,14 @@ html:has(.ams.mjpage),body:has(.ams.mjpage){overflow-x:clip}
 .ams .jv-en{display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-size:14px;color:var(--soft);white-space:nowrap}
 /* Cards: two a row, each as tall as what it holds; no band, no empty space. */
 .ams .jv-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+/* ORDER 709: Cards draws our own card for both kinds of job; a row's cards share one height, the pay line at the bottom. */
+.ams .jv-cards{align-items:stretch}
+.ams .jv-cards>.jv-it{display:flex;min-width:0}
+.ams .jv-cards .jc-staff{flex:1;min-width:0}
+.ams .jv-cards .jc-b{flex:1}
+.ams .jv-cards .jc-f{margin-top:auto}
+.ams .jv-cards .jc-b>:has(+ .jc-f){margin-bottom:10px}
+.ams .jc-staff>span.jc-pic{position:absolute;left:14px;top:14px;margin:0;z-index:1}
 .ams .jv-card{background:var(--card);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:18px;box-shadow:0 0 0 1px rgba(13,27,42,.06),0 2px 4px rgba(13,27,42,.04),0 14px 30px rgba(13,27,42,.06);overflow:hidden}
 .ams a.jv-card:hover{box-shadow:0 0 0 2px var(--navy),0 14px 30px rgba(13,27,42,.10)}
 .ams a.jv-card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}

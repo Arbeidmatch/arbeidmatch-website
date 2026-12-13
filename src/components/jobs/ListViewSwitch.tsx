@@ -6,22 +6,25 @@ import { LIST_VIEWS, VIEW_TEXTS, type ListView, type MarketLang } from "@/lib/ma
 
 /**
  * ORDER 693: List, Cards or Compact, chosen by the visitor and remembered on
- * the device (localStorage, read safely); no account. First visit: List.
+ * the device (localStorage, read safely); no account. First visit: Cards
+ * (ORDER 709, his choice of 2 December 2026); a stored choice wins.
  */
 export const VIEW_KEY = "am.jobs.view";
 const EVENT = "am-jobs-view";
 /** The choice of this visit when the browser refuses storage. */
 let memo: ListView | null = null;
 
+export const DEFAULT_VIEW: ListView = "cards";
+
 export function parseListView(raw: unknown): ListView {
-  return typeof raw === "string" && (LIST_VIEWS as readonly string[]).includes(raw) ? (raw as ListView) : "list";
+  return typeof raw === "string" && (LIST_VIEWS as readonly string[]).includes(raw) ? (raw as ListView) : DEFAULT_VIEW;
 }
 
 function read(): ListView {
   try {
     return parseListView(window.localStorage.getItem(VIEW_KEY));
   } catch {
-    return "list";
+    return DEFAULT_VIEW;
   }
 }
 
@@ -44,9 +47,9 @@ export function saveListView(v: ListView): void {
   window.dispatchEvent(new Event(EVENT));
 }
 
-/** The chosen view; the server and the first paint say List, then the device's choice. */
+/** The chosen view; the server and the first paint say Cards, then the device's choice. */
 export function useListView(): [ListView, (v: ListView) => void] {
-  const v = useSyncExternalStore(subscribe, () => memo ?? read(), () => "list" as ListView);
+  const v = useSyncExternalStore(subscribe, () => memo ?? read(), () => DEFAULT_VIEW);
   return [v, saveListView];
 }
 

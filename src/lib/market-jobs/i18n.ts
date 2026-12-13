@@ -884,6 +884,55 @@ export function tradeName(trade: { key: string; en: string; no: string }, lang: 
   return trade.en;
 }
 
+/**
+ * ORDER 709: the small gold line over a market job's card, the domain of its
+ * trade, as our own cards carry their category ("Construction"). Null for a
+ * trade not listed here: the card then says "Open position", as ours do.
+ */
+type MarketDomain = "construction" | "automotive" | "electrical" | "industry" | "logistics" | "cleaning";
+const DOMAIN_OF_TRADE: Readonly<Record<string, MarketDomain>> = {
+  carpenter: "construction",
+  concrete_worker: "construction",
+  concrete: "construction",
+  scaffolder: "construction",
+  mason: "construction",
+  bricklayer: "construction",
+  painter: "construction",
+  tiler_floor: "construction",
+  tiler: "construction",
+  roofer: "construction",
+  insulation: "construction",
+  plumber: "construction",
+  machine_operator: "construction",
+  construction: "construction",
+  construction_helper: "construction",
+  mechanic: "automotive",
+  electrician: "electrical",
+  welder: "industry",
+  production: "industry",
+  driver: "logistics",
+  warehouse: "logistics",
+  cleaner: "cleaning",
+};
+const DOMAIN_WORDS: Record<MarketDomain, Record<MarketLang, string>> = {
+  construction: { en: "Construction", no: "Bygg og anlegg", ro: "Construcții" },
+  automotive: { en: "Automotive", no: "Bil", ro: "Auto" },
+  electrical: { en: "Electrical", no: "Elektro", ro: "Electric" },
+  industry: { en: "Industry", no: "Industri", ro: "Industrie" },
+  logistics: { en: "Logistics", no: "Logistikk", ro: "Logistică" },
+  cleaning: { en: "Cleaning", no: "Renhold", ro: "Curățenie" },
+};
+
+export function marketDomain(tradeKey: string, lang: MarketLang): string | null {
+  const d = DOMAIN_OF_TRADE[tradeKey];
+  return d ? DOMAIN_WORDS[d][lang] : null;
+}
+
+/** ORDER 709: the building trades draw a hammer in an empty photo slot, every other trade the wrench (the approved mockup). */
+export function isBuildingTrade(tradeKey: string): boolean {
+  return DOMAIN_OF_TRADE[tradeKey] === "construction";
+}
+
 export function capitalised(value: string): string {
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
 }

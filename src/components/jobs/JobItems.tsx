@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 
 import { Icon } from "@/components/site/Icon";
-import { LIST_TEXTS, MARKET_TEXTS, type ListView, type MarketLang } from "@/lib/market-jobs/i18n";
+import { capitalised, isBuildingTrade, LIST_TEXTS, MARKET_TEXTS, marketDomain, type ListView, type MarketLang } from "@/lib/market-jobs/i18n";
 import type { IndexEntry } from "@/lib/market-jobs/job-index";
 import { marketItem, ownItem, photoPosition, type JobItem } from "@/lib/market-jobs/list-item";
 import { staffPictureUrl } from "@/lib/market-jobs/pure";
+import type { MarketSiteCard } from "@/lib/market-jobs/types";
+import { JobCardFrame, OwnJobCard } from "./OwnJobCard";
 
 /**
  * ORDER 693: the public job list in the view the visitor chose, from the mockup
@@ -92,56 +94,50 @@ function ListRow({ item, lang }: { item: JobItem; lang: MarketLang }) {
   );
 }
 
-function Card({ item, lang }: { item: JobItem; lang: MarketLang }) {
-  const facts = [item.language, item.positions].filter((v): v is string => Boolean(v));
-  if (item.photo) {
-    return (
-      <Wrap item={item} className="jv-card jv-wp">
-        <span className="jv-pc" style={{ backgroundImage: `url("${item.photo.url.replace(/"/g, "%22")}")`, backgroundPosition: photoPosition(item.photo) }}>
-          {item.privateTest ? <span className="mj-test jv-test">{MARKET_TEXTS[lang].privateTest}</span> : null}
-          <span className="jv-pct">
-            <b className="jv-t" lang={item.tradeLang}>{item.trade}</b>
-            {item.place ? <span>{item.place}</span> : null}
-          </span>
-          <ItemCounts item={item} lang={lang} />
-        </span>
-        <span className="jv-meta">
-          {item.pay ? <span className="jv-pay">{item.pay}</span> : null}
-          {item.ownTitle ? <span>{item.ownTitle}</span> : null}
-          {facts.map((f) => (
-            <span key={f}>{f}</span>
-          ))}
-          {item.housing ? <span className="jv-plus">{item.housing}</span> : null}
-        </span>
-        {item.applyBy ? (
-          <span className="jv-ft">
-            <span>{item.applyBy}</span>
-          </span>
-        ) : null}
-      </Wrap>
-    );
-  }
+/** The hammer of the approved mockup, for a building trade's empty photo slot (the site's icon set has none). */
+function Hammer() {
   return (
-    <Wrap item={item} className="jv-card">
-      <span className="jv-hd">
-        <Slot item={item} />
-        <Title item={item} lang={lang} />
-      </span>
-      <span className="jv-meta">
-        {item.pay ? <span className="jv-pay">{item.pay}</span> : null}
-        {item.place ? <span>{item.place}</span> : null}
-        {facts.map((f) => (
-          <span key={f}>{f}</span>
-        ))}
-        {item.housing ? <span className="jv-plus">{item.housing}</span> : null}
-      </span>
-      {item.applyBy || item.counts ? (
-        <span className="jv-ft">
-          <span>{item.applyBy ?? ""}</span>
-          <ItemCounts item={item} lang={lang} />
-        </span>
-      ) : null}
-    </Wrap>
+    <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M15 12l-8.5 8.5a2.1 2.1 0 0 1-3-3L12 9" />
+      <path d="M17.6 15L22 10.6" />
+      <path d="M20.9 11.7l-1.3-1.3a2 2 0 0 1-.5-1.9l.3-1.2-2-2a6 6 0 0 0-4.2-1.8H10l1 1a6 6 0 0 1 1.8 4.2v1.3l2 2 1.3-.2a2 2 0 0 1 1.9.5l1.3 1.3" />
+    </svg>
+  );
+}
+
+/**
+ * ORDER 709: a market job in Cards, drawn by our own card's frame (the mockup he
+ * approved on 2 December 2026): the trade's photo or its icon on the navy
+ * gradient, the domain, "Trade - Place", the Norwegian word, the place and the
+ * employer line the advert gives, EU/EEA and the positions, the counts, the
+ * Norwegian badge, and the pay when stated, else the apply-by text.
+ */
+const OUR_MARKED_PHOTO = /\/client-deck\//i;
+
+export function MarketCard({ card, item, lang }: { card: MarketSiteCard; item: JobItem; lang: MarketLang }) {
+  const m = MARKET_TEXTS[lang];
+  const town = (card.place ?? "").trim();
+  const title = town ? `${item.trade} - ${town}` : item.trade;
+  const tradeNo = capitalised(card.trade.no.trim()) || null;
+  // Our own photos with our logo (the client deck) are for our jobs only: on another firm's advert they would say the person works for us.
+  const photo = item.photo && !OUR_MARKED_PHOTO.test(item.photo.url) ? item.photo : null;
+  return (
+    <JobCardFrame
+      href={item.href}
+      photo={photo ? { url: photo.url, position: photoPosition(photo) } : null}
+      icon={isBuildingTrade(card.trade.key) ? <Hammer /> : <Icon name="wrench" />}
+      eyebrow={marketDomain(card.trade.key, lang) ?? LIST_TEXTS[lang].openPosition}
+      title={title}
+      tradeNo={lang === "no" ? null : tradeNo}
+      place={[item.place, capitalised(m.localEmployer)].filter(Boolean).join(" · ")}
+      meta={[m.euEea, item.positions].filter(Boolean).join(" · ")}
+      counts={item.counts ? { views: item.counts.views, likes: item.counts.hearts, shares: item.counts.shares } : null}
+      norwegianRequired={card.norwegianRequired === true}
+      footer={item.pay ?? item.applyBy ?? ""}
+      lang={lang}
+      share={item.href ? { id: card.id, title, path: item.href } : null}
+      corner={item.privateTest ? <span className="mj-test jc-pic">{m.privateTest}</span> : null}
+    />
   );
 }
 
@@ -190,8 +186,20 @@ export function JobItems({
   ats?: string;
 }) {
   const items = itemsOf(entries, lang, { privateTest, testPhoto });
+  if (view === "cards") {
+    // ORDER 709: Cards draws our own card for both, so ours and the market's stand in one grid as one kind of card.
+    return (
+      <div className="jv jv-cards" data-view={view}>
+        {entries.map((e, i) => (
+          <div key={items[i].key} className="jv-it">
+            {e.kind === "own" ? <OwnJobCard job={e.job} lang={lang} staffPicture={staffPictures} ats={ats} /> : <MarketCard card={e.card} item={items[i]} lang={lang} />}
+          </div>
+        ))}
+      </div>
+    );
+  }
   const one = (item: JobItem) => {
-    const body = view === "list" ? <ListRow item={item} lang={lang} /> : view === "cards" ? <Card item={item} lang={lang} /> : <CompactRow item={item} lang={lang} />;
+    const body = view === "list" ? <ListRow item={item} lang={lang} /> : <CompactRow item={item} lang={lang} />;
     return staffPictures && item.ownId ? (
       <div key={item.key} className="jv-staff">
         {body}

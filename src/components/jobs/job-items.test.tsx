@@ -162,7 +162,8 @@ describe("ORDER 693: the item carries few things", () => {
 
 describe("ORDER 693: out of every item", () => {
   for (const view of ["list", "cards", "compact"] as const) {
-    it(`${view}: no Job ID, no arrow, no Norwegian trade word, no benefits, no pills, no course line, no "local employer"`, () => {
+    // ORDER 709: Cards draws our own card, which carries the Norwegian word, the badge, the course line, the employer line and the arrow.
+    if (view !== "cards") it(`${view}: no Job ID, no arrow, no Norwegian trade word, no benefits, no pills, no course line, no "local employer"`, () => {
       // The id is in the advert's address only, never in what the item shows.
       const out = html(view).replace(/ href="[^"]*"/g, "");
       expect(out).not.toContain("M-561");
@@ -175,8 +176,17 @@ describe("ORDER 693: out of every item", () => {
       expect(out).not.toMatch(/New today|Experience/);
     });
 
+    if (view === "cards") it("cards: no Job ID, no benefits, no New today or Experience line", () => {
+      const out = html(view).replace(/ href="[^"]*"/g, "");
+      expect(out).not.toContain("M-561");
+      expect(out).not.toMatch(/Job ID/);
+      expect(out).not.toContain("Varierende");
+      expect(out).not.toMatch(/New today|Experience/);
+    });
+
     it(`${view}: each item is one link to the advert, with nothing linked inside it`, () => {
-      const out = html(view);
+      // ORDER 709: in Cards the Share window beside each card holds its own links (WhatsApp, Facebook); the card is the one link to the advert.
+      const out = view === "cards" ? html(view).replace(/<dialog.*?<\/dialog>/gs, "") : html(view);
       const links = out.match(/<a /g) ?? [];
       expect(links).toHaveLength(2);
       expect(out).toContain('href="/jobs/m/M-561"');
@@ -204,11 +214,11 @@ describe("ORDER 693: the three views", () => {
     expect(out.match(/class="jv-plus">Housing provided/g)).toHaveLength(1);
   });
 
-  it("Cards: slot and title, then the facts one per line, then the apply-by line and the counts under a line", () => {
+  it("Cards (ORDER 709): our own card's frame, the trade's slot, title, place and employer, positions, counts, then the apply-by line under a line", () => {
     const out = html("cards");
     expect(out).toContain('class="jv jv-cards"');
-    expect(out).toMatch(/jv-hd.*jv-slot.*Carpenter.*jv-meta.*Ringerike, the Oslo area.*Norwegian required.*3 positions.*Housing provided.*jv-ft.*Apply as soon as possible.*12 views/s);
-    expect(out).not.toContain("mjc-h");
+    expect(out).toMatch(/class="jc".*jc-ph.*Construction.*Carpenter - Ringerike.*Ringerike, the Oslo area · Local employer.*EU\/EEA · 3 positions.*12 views.*Norwegian required.*jc-f.*Apply as soon as possible/s);
+    expect(out).not.toContain('class="mjc-h"');
   });
 
   it("Compact: one text row a job, the deadline short", () => {
@@ -218,21 +228,21 @@ describe("ORDER 693: the three views", () => {
     expect(out).not.toContain("jv-slot");
   });
 
-  it("the view a device remembers is read safely; anything else is List", () => {
-    expect(parseListView("cards")).toBe("cards");
+  it("the view a device remembers is read safely; anything else is Cards (ORDER 709)", () => {
+    expect(parseListView("list")).toBe("list");
     expect(parseListView("compact")).toBe("compact");
-    expect(parseListView("grid")).toBe("list");
-    expect(parseListView(null)).toBe("list");
+    expect(parseListView("grid")).toBe("cards");
+    expect(parseListView(null)).toBe("cards");
   });
 
-  it("the page draws List first, with the switch and the line about local employers once above the list", () => {
+  it("the page draws Cards first (ORDER 709), with the switch and the line about local employers once above the list", () => {
     const state = parseFilters({});
     const out = renderToStaticMarkup(
       <JobsListing ok heading="Jobs" lede="" list={buildJobList([], [card(), NO_LANGUAGE], state, "en")} state={state} path="/jobs" lang="en" withMarket />,
     );
-    expect(out).toContain('class="jv jv-list"');
+    expect(out).toContain('class="jv jv-cards"');
     expect(out.match(/With local employers in Norway/g)).toHaveLength(1);
-    expect(out).toMatch(/aria-pressed="true"[^>]*>.*?List<\/button>/);
+    expect(out).toMatch(/aria-pressed="true"[^>]*>(?:(?!<\/button>).)*Cards<\/button>/);
     expect(out).toContain("Cards</button>");
     expect(out).toContain("Compact</button>");
   });
@@ -266,14 +276,10 @@ describe("ORDER 693: photo-ready", () => {
     expect(out).toMatch(/<img class="jv-slot jv-ph" src="\/jobs\/test-photo.jpg" alt=""[^>]*object-position:40% 30%/);
   });
 
-  it("Cards: the photo is the top of the card with only the trade, the place and the counts over it", () => {
+  it("Cards (ORDER 709): the photo is the top of our own card's frame, its crop keeping the focus point", () => {
     const out = html("cards", withPhoto);
-    expect(out).toMatch(/class="jv-pc" style="background-image:url\(&quot;\/jobs\/test-photo.jpg&quot;\);background-position:40% 30%"/);
-    const over = out.match(/<span class="jv-pc".*?<\/span><\/span><span class="jv-meta">/s)?.[0] ?? "";
-    expect(over).toContain("Carpenter");
-    expect(over).toContain("Ringerike, the Oslo area");
-    expect(over).toContain("12 views");
-    expect(over).not.toContain("Norwegian required");
+    expect(out).toMatch(/<img class="jc-ph" src="\/jobs\/test-photo.jpg" alt=""[^>]*object-position:40% 30%/);
+    expect(out).not.toContain("jv-pc");
   });
 
   it("Compact stays text", () => {
@@ -288,8 +294,8 @@ describe("ORDER 693: photo-ready", () => {
     expect(ownItem(own, "en").photo).not.toBeNull();
     expect(ownItem({ ...own, image_kind: "card" }, "en").photo).toBeNull();
     const out = renderToStaticMarkup(<JobItems entries={[{ kind: "own", job: { ...own, image_kind: "card" } }]} view="cards" lang="en" />);
-    expect(out).not.toContain("jv-pc");
-    expect(out).toContain('<span class="jv-slot" aria-hidden="true">');
+    expect(out).not.toContain("<img");
+    expect(out).toContain('<div class="jc-ph" aria-hidden="true">');
   });
 
   it("the test photo appears only on a private test list that asks for it", () => {
