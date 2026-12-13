@@ -16,6 +16,7 @@ import { replySentence } from "@/lib/numbers";
 function CloseFoot({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button type="button" className="btn gold" onClick={onClick}>
+      <Icon name={label === "Done" || label === "Ferdig" ? "check" : "x"} />
       {label}
     </button>
   );
@@ -227,6 +228,7 @@ export function NotifySheet({ open, close, preset }: SheetProps) {
         <>
           {error ? <p className="sh-err" role="alert">{error}</p> : null}
           <button type="button" className="btn gold" onClick={() => void submit()} disabled={status === "sending"}>
+            <Icon name={status === "done" ? "x" : "send"} />
             {status === "done" ? "Lukk" : status === "sending" ? "Sender..." : "Si ifra"}
           </button>
           {status !== "done" ? (

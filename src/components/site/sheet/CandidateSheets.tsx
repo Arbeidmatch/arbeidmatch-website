@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/site/Icon";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { SITE_PATHS } from "@/components/site/siteNav";
@@ -41,6 +42,7 @@ function Foot({ error, label, busy, onClick, note }: { error: string; label: str
         </p>
       ) : null}
       <button type="button" className="btn gold" onClick={onClick} disabled={busy}>
+        <Icon name={label === "Close" ? "x" : "send"} />
         {label}
       </button>
       {note ? <p>{note}</p> : null}

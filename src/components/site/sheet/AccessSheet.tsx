@@ -320,6 +320,7 @@ export function AccessSheet({ open, close, preset }: SheetProps) {
             </p>
           ) : null}
           <button type="button" className="btn gold" onClick={() => void submit()} disabled={busy}>
+            <Icon name={done ? "x" : codeStep ? "check" : "send"} />
             {label}
           </button>
           {done || codeStep ? null : <p>Forsprang er basert på invitasjon. Vi vurderer hver forespørsel.</p>}

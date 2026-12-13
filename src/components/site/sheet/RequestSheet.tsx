@@ -615,6 +615,7 @@ export function RequestSheet({ open, close, preset, openSheet }: SheetProps) {
             rangeError={tried && a.equalTreatment ? pay : null}
           />
           <button type="button" className="btn gold" onClick={() => (blocked ? setTried(true) : setSub(null))}>
+            <Icon name="check" />
             Ferdig
           </button>
         </div>
@@ -629,6 +630,7 @@ export function RequestSheet({ open, close, preset, openSheet }: SheetProps) {
   if (phase === "done") {
     footer = (
       <button type="button" className="btn gold" onClick={close}>
+        <Icon name="x" />
         Lukk
       </button>
     );
@@ -641,6 +643,7 @@ export function RequestSheet({ open, close, preset, openSheet }: SheetProps) {
           </p>
         ) : null}
         <button type="button" className="btn gold" onClick={() => void onVerify()} disabled={busy}>
+          <Icon name="check" />
           {busy ? "Sender ..." : "Bekreft"}
         </button>
         <p>Koden er gyldig i 10 minutter.</p>
@@ -659,6 +662,7 @@ export function RequestSheet({ open, close, preset, openSheet }: SheetProps) {
           </p>
         ) : null}
         <button type="button" className="btn gold" onClick={() => void onSend()} disabled={busy}>
+          <Icon name="send" />
           {busy ? "Sender ..." : "Send forespørsel"}
         </button>
         <p>Gratis forespørsel. Vi sender en kode til e-posten for å bekrefte den{replyDays ? `, og svarer innen ${replyDays}` : ""}.</p>

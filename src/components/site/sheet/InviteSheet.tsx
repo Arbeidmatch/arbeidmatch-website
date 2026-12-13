@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/site/Icon";
 import { useState, type FormEvent } from "react";
 
 import { SITE_PATHS } from "@/components/site/siteNav";
@@ -112,6 +113,7 @@ export function InviteSheet({ open, close, preset }: SheetProps) {
             </p>
           ) : null}
           <button type="button" className="btn gold" onClick={() => void submit()} disabled={status === "sending"}>
+            <Icon name={status === "done" ? "x" : "send"} />
             {status === "done" ? "Close" : status === "sending" ? "Sending..." : "Request invitation"}
           </button>
           {status !== "done" ? <p>We read every request and reply when there is a fit.</p> : null}

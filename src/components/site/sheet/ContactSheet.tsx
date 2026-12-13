@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/site/Icon";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { townName } from "@/components/rask-foresporsel/ContactStep";
@@ -332,6 +333,7 @@ export function ContactSheet({ open, close, preset }: SheetProps) {
             </p>
           ) : null}
           <button type="button" className="btn gold" onClick={() => void submit()} disabled={status === "submitting"}>
+            <Icon name={status === "done" ? "x" : "send"} />
             {status === "done" ? (lang === "nb" ? "Lukk" : "Close") : status === "submitting" ? copy.sending : copy.send}
           </button>
           {status !== "done" ? (

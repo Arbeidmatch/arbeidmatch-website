@@ -3,6 +3,7 @@ const PATHS = {
   chev: "M9 6l6 6-6 6",
   back: "M15 6l-6 6 6 6",
   x: "M6 6l12 12M18 6L6 18",
+  send: "M22 2L11 13M22 2l-7 20-4-9-9-4z",
   check: "M5 12.5l4.5 4.5L19 7.5",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
