@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GLIMT_CARD_DEFAULTS, answerPills, fitTag, parseAnswers, parsePerPage, placeCards, screensFor, type GlimtAnswers, type GlimtJobFacts } from "./rules";
+import { GLIMT_CARD_DEFAULTS, answerPills, fitTag, roleResultRows, parseAnswers, parsePerPage, placeCards, screensFor, type GlimtAnswers, type GlimtJobFacts } from "./rules";
 
 const job = (over: Partial<GlimtJobFacts> = {}): GlimtJobFacts => ({
   trade_label: "Tiler",
@@ -147,5 +147,24 @@ describe("screensFor: jobs per page on a computer (ORDER 857, boards Main, Two, 
     expect(parsePerPage("4")).toBe(4);
     expect(parsePerPage("3")).toBe(1);
     expect(parsePerPage(null)).toBe(1);
+  });
+});
+
+describe("ORDER 1037: the result lists only the chosen role", () => {
+  const fam = "Finishing Worker";
+  const f = (id: string, over: Partial<GlimtJobFacts> | null) => ({ id, fit: over === null ? null : job({ trade_family: fam, ...over }) });
+  it("fits first, then almost, nothing of another role or without a verdict", () => {
+    const a = ans({ trade: "Tiler", family: fam, years: "1to3" });
+    const rows = roleResultRows(a, [
+      f("plasterer", { trade_label: "Plasterer" }),
+      f("almost", { trade_label: "Tiler", years_required: 3 }),
+      f("advert", null),
+      f("tiler", { trade_label: "Tiler" }),
+      f("setter", { trade_label: "Tile setter" }),
+    ]);
+    expect(rows.map((r) => [r.j.id, r.tag])).toEqual([["tiler", "fits"], ["setter", "fits"], ["almost", "almost"]]);
+  });
+  it("is empty when no job has the role", () => {
+    expect(roleResultRows(ans({ trade: "Welder", family: "Welder" }), [f("t", { trade_label: "Tiler" })])).toEqual([]);
   });
 });

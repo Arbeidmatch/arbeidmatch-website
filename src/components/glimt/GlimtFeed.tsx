@@ -19,7 +19,7 @@ import {
   FIT_TAG_TEXT,
   answerPills,
   encodeCheck,
-  fitTag,
+  roleResultRows,
   mightFit,
   parsePerPage,
   PER_PAGE_KEY,
@@ -1035,10 +1035,10 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   };
   const result = useMemo(() => {
     if (!quiz || quiz.step !== 5 || !fitAns) return null;
-    // ORDER 860, DO 6: a public advert whose trade or language cannot be read gets no verdict at all.
-    const rows = jobs.map((j) => ({ j, tag: j.fit ? fitTag(fitAns, j.fit) : j.advert ? null : ("other_trade" as const) }));
+    // ORDER 1037: only the chosen role's jobs; another role and an advert with no verdict are left out.
+    const rows = roleResultRows(fitAns, jobs);
     const n = rows.filter((r) => r.tag === "fits").length;
-    const hasTrade = rows.some((r) => r.tag !== null && r.tag !== "other_trade");
+    const hasTrade = rows.length > 0;
     return { rows, n, hasTrade };
   }, [quiz, fitAns, jobs]);
 
@@ -2305,8 +2305,8 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                     : result.n === 0
                       ? "None of the jobs here fit you yet"
                       : result.n === 1
-                        ? `1 of the ${jobs.length} jobs here might fit you`
-                        : `${result.n} of the ${jobs.length} jobs here might fit you`}
+                        ? `1 of the ${result.rows.length} ${fitAns.trade} ${result.rows.length === 1 ? "job" : "jobs"} here might fit you`
+                        : `${result.n} of the ${result.rows.length} ${fitAns.trade} jobs here might fit you`}
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   {answerPills(fitAns).map((p) => (

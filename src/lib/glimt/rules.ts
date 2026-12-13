@@ -107,6 +107,23 @@ export function mightFit(a: GlimtAnswers, job: GlimtJobFacts): boolean {
   return fitTag(a, job) === "fits";
 }
 
+const ROLE_ORDER: Record<string, number> = { fits: 0, almost: 1, language: 2 };
+
+/**
+ * His words, 12 December 2026: after the visitor picks a role, the result is only that role's jobs.
+ * Rows of another role and adverts with no verdict are left out; fits first, then almost, then
+ * language, the feed's own order kept inside each group.
+ */
+export function roleResultRows<T extends { fit?: GlimtJobFacts | null }>(a: GlimtAnswers, jobs: T[]): Array<{ j: T; tag: FitTag }> {
+  const rows: Array<{ j: T; tag: FitTag }> = [];
+  for (const j of jobs) {
+    if (!j.fit) continue;
+    const tag = fitTag(a, j.fit);
+    if (tag !== "other_trade") rows.push({ j, tag });
+  }
+  return rows.map((r, i) => ({ r, i })).sort((x, y) => ROLE_ORDER[x.r.tag] - ROLE_ORDER[y.r.tag] || x.i - y.i).map((x) => x.r);
+}
+
 export type Slot = { kind: "job"; index: number } | { kind: "fit" } | { kind: "facts"; afterJob: number };
 
 /**
