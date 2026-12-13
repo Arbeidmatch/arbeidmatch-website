@@ -555,6 +555,106 @@ export function EngagementSign({ engagement }: { engagement: GlimtJob["engagemen
   return null;
 }
 
+/** Returns "close" when a drag should dismiss a bottom sheet, "snap" when it should spring back. */
+export function sheetDragDecision(dy: number, velocity: number, height: number): "close" | "snap" {
+  return dy > height / 3 || velocity > 0.5 ? "close" : "snap";
+}
+
+/** Returns true when a touch starting at `target` inside a scroll list that is not at top should block a sheet drag. */
+export function isListScrollBlocked(target: Element, listEl: Element | null): boolean {
+  return !!(listEl && listEl.contains(target) && (listEl as HTMLElement).scrollTop > 0);
+}
+
+/**
+ * ORDER 1024: a phone bottom sheet with drag-to-close behaviour. A finger dragging down from
+ * anywhere on the sheet moves it; releasing past a third of its height (or with a quick flick)
+ * calls onClose with a slide-out animation. A short drag springs back. A drag that starts inside
+ * a [data-sheet-scroll] element that is not at its top is left to native scroll instead.
+ * prefers-reduced-motion: the sheet closes instantly, without the slide.
+ */
+function BottomSheet({ onClose, label, children, z = 6 }: { onClose: () => void; label: string; children: ReactNode; z?: number }) {
+  const sheetEl = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y0: number; t0: number; blocked: boolean } | null>(null);
+
+  useEffect(() => {
+    const el = sheetEl.current;
+    if (!el) return;
+    function onMove(e: TouchEvent) {
+      if (!drag.current || drag.current.blocked) return;
+      const dy = e.touches[0].clientY - drag.current.y0;
+      if (dy <= 0) return;
+      e.preventDefault();
+      el.style.transform = `translateY(${dy}px)`;
+      el.style.transition = "none";
+    }
+    el.addEventListener("touchmove", onMove, { passive: false });
+    return () => el.removeEventListener("touchmove", onMove);
+  }, []);
+
+  return (
+    <>
+      <div onClick={onClose} style={{ position: "absolute", inset: 0, zIndex: z - 1, background: "rgba(5,11,18,.5)" }} />
+      <div
+        ref={sheetEl}
+        role="dialog"
+        aria-label={label}
+        aria-modal="true"
+        className="gl-sheet"
+        style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: z, padding: "12px 18px 26px", borderRadius: "28px 28px 0 0", background: "#F4F2EE", color: "#0D1B2A", display: "flex", flexDirection: "column", gap: 12, maxHeight: "88%", overflowY: "auto" }}
+        onTouchStart={(e) => {
+          const target = e.target as Element;
+          const list = sheetEl.current?.querySelector<HTMLElement>("[data-sheet-scroll]") ?? null;
+          drag.current = {
+            y0: e.touches[0].clientY,
+            t0: Date.now(),
+            blocked: (sheetEl.current?.scrollTop ?? 0) > 0 || isListScrollBlocked(target, list),
+          };
+        }}
+        onTouchEnd={(e) => {
+          const d = drag.current;
+          const el = sheetEl.current;
+          drag.current = null;
+          if (!d || d.blocked || !el) return;
+          const dy = e.changedTouches[0].clientY - d.y0;
+          const velocity = dy / Math.max(1, Date.now() - d.t0);
+          const h = el.offsetHeight;
+          const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (sheetDragDecision(dy, velocity, h) === "close") {
+            if (reduced) {
+              el.style.transform = "";
+              onClose();
+            } else {
+              el.style.transition = "transform .25s ease-in";
+              el.style.transform = `translateY(${h}px)`;
+              window.setTimeout(onClose, 240);
+            }
+          } else {
+            el.style.transition = "transform .3s cubic-bezier(.34,1.56,.64,1)";
+            el.style.transform = "";
+          }
+        }}
+        onTouchCancel={() => {
+          const el = sheetEl.current;
+          drag.current = null;
+          if (el) {
+            el.style.transition = "transform .3s cubic-bezier(.34,1.56,.64,1)";
+            el.style.transform = "";
+          }
+        }}
+      >
+        {/* Drag handle: 44 px touch target that shows as the 40x5 grey pill */}
+        <div
+          aria-hidden="true"
+          style={{ alignSelf: "center", display: "flex", alignItems: "center", justifyContent: "center", width: 40, height: 44, marginTop: -20, marginBottom: -20 }}
+        >
+          <div style={{ width: 40, height: 5, borderRadius: 5, background: "#CFD5DC" }} />
+        </div>
+        {children}
+      </div>
+    </>
+  );
+}
+
 export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Props) {
   const feedRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -965,13 +1065,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         </div>
       </>
     ) : (
-    <>
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, zIndex: z - 1, background: "rgba(5,11,18,.5)" }} />
-      <div role="dialog" aria-label={label} className="gl-sheet" style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: z, padding: "12px 18px 26px", borderRadius: "28px 28px 0 0", background: "#F4F2EE", color: "#0D1B2A", display: "flex", flexDirection: "column", gap: 12, maxHeight: "88%", overflowY: "auto" }}>
-        <div aria-hidden="true" style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 5, background: "#CFD5DC" }} />
-        {children}
-      </div>
-    </>
+    <BottomSheet onClose={onClose} label={label} z={z}>{children}</BottomSheet>
   );
 
   const optBtn = (label: string, onClick: () => void, key?: string) => (
@@ -2115,7 +2209,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
             <>
               <div style={{ fontSize: 18, fontWeight: 800, marginRight: wide ? 52 : 0 }}>{{ role: "Choose a role", city: "Choose a city", industry: "Choose a category" }[qp]}</div>
               <input aria-label="Search" placeholder={{ role: "Search a role", city: "Search a city", industry: "Search a category" }[qp]} value={qpSearch} onChange={(e) => setQpSearch(e.target.value)} className="gl-input" />
-              <div style={{ maxHeight: 360, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+              <div data-sheet-scroll="" style={{ maxHeight: 360, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
                 {qpRows.map((r) => {
                   const on = filter[qp] === r.value;
                   return (
@@ -2186,7 +2280,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                 </div>
                 <div style={{ fontSize: wide ? 26 : 22, lineHeight: 1.2, fontWeight: 800 }}>{quiz.list ? "Which trade?" : QS[quiz.step]}</div>
                 {quiz.list ? <input aria-label="Search a trade" placeholder="Search a trade" value={quiz.search ?? ""} onChange={(e) => setQuiz({ ...quiz, search: e.target.value })} className="gl-input" /> : null}
-                <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: quiz.list ? 360 : "none", overflowY: "auto" }}>
+                <div data-sheet-scroll="" style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: quiz.list ? 360 : "none", overflowY: "auto" }}>
                   {quiz.step === 0 && quiz.list
                     ? trades
                         .filter((t) => !quiz.search || t.label.toLowerCase().includes(quiz.search.trim().toLowerCase()))
