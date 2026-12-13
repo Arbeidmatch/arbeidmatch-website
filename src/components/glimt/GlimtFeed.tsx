@@ -579,16 +579,17 @@ function BottomSheet({ onClose, label, children, z = 6 }: { onClose: () => void;
   useEffect(() => {
     const el = sheetEl.current;
     if (!el) return;
+    const node: HTMLDivElement = el;
     function onMove(e: TouchEvent) {
       if (!drag.current || drag.current.blocked) return;
       const dy = e.touches[0].clientY - drag.current.y0;
       if (dy <= 0) return;
       e.preventDefault();
-      el.style.transform = `translateY(${dy}px)`;
-      el.style.transition = "none";
+      node.style.transform = `translateY(${dy}px)`;
+      node.style.transition = "none";
     }
-    el.addEventListener("touchmove", onMove, { passive: false });
-    return () => el.removeEventListener("touchmove", onMove);
+    node.addEventListener("touchmove", onMove, { passive: false });
+    return () => node.removeEventListener("touchmove", onMove);
   }, []);
 
   return (
