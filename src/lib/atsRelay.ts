@@ -12,7 +12,13 @@ import { atsBase } from "@/lib/prosjekter/ats";
  * The secret never reaches a browser.
  */
 
-export type RelayKind = "pageview" | "consent" | "incident" | "candidate-count" | "glimt_visit";
+export type RelayKind =
+  | "pageview"
+  | "consent"
+  | "incident"
+  | "candidate-count"
+  | "glimt_visit"
+  | "recruiter_request_confirmed";
 
 export async function atsRelay<T = Record<string, unknown>>(
   kind: RelayKind,

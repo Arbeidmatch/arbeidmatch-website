@@ -593,6 +593,33 @@ export function partnerRejectedLetter(args: { to: string; unsubscribeUrl: string
 }
 
 // ---------------------------------------------------------------------------
+// /api/recruiter-network/request-invite
+// ---------------------------------------------------------------------------
+
+/**
+ * The one letter a "Request invitation" sends (ORDER 1039): the request counts
+ * only once the address is proven to be the sender's. Nothing typed into the
+ * form is repeated here, so a letter sent to a stranger's address tells them
+ * nothing about the person who typed it.
+ */
+export function recruiterRequestConfirmLetter(args: { to: string; confirmUrl: string }): Letter {
+  return {
+    subject: "Confirm your e-mail - ArbeidMatch Recruiter Network",
+    html: buildArbeidmatchLetter({
+      title: "Confirm your e-mail",
+      innerHtml: [
+        letterParagraph("Someone asked to join the ArbeidMatch recruiter network with this e-mail address."),
+        letterNote("If this was not you, ignore this mail; nothing more will be sent."),
+      ].join(""),
+      cta: { href: args.confirmUrl, label: "Confirm my e-mail" },
+      lang: EN,
+      recipient: args.to,
+      serviceLetter: true,
+    }),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // /api/recruiter-network/apply
 // ---------------------------------------------------------------------------
 
