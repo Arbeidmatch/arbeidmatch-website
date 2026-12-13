@@ -155,7 +155,7 @@ const GLIMT_CSS = `
 .glimt .gl-row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #EEF1F4;font-size:15px}
 .glimt .gl-row:last-child{border-bottom:0}
 .glimt .gl-h3{margin:0 0 8px;font-size:18px;font-weight:800}
-.glimt .gl-dround{all:unset;cursor:pointer;width:44px;min-height:44px;border-radius:22px;background:rgba(13,27,42,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 0;color:#fff}
+.glimt .gl-dround{all:unset;cursor:pointer;box-sizing:border-box;width:44px;height:56px;flex:none;border-radius:22px;background:rgba(13,27,42,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;color:#fff}
 .glimt .gl-dround small{font-size:11px;font-weight:700}
 .glimt .gl-sheet{animation:glUp .35s cubic-bezier(.2,.8,.2,1) both;scrollbar-width:none}
 .glimt .gl-sheet::-webkit-scrollbar{display:none}
@@ -2453,10 +2453,13 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           onSave={() => keepAdvert(details)}
           saved={Boolean(kept[details.id])}
           liked={Boolean(liked[details.id])}
-          likes={Math.max(0, details.likes + (likeDelta[details.id] ?? 0))}
+          likes={likeOf(details)}
+          views={viewsOf(details)}
+          shares={sharesOf(details)}
           onLike={() => toggleLike(details)}
+          onShared={onShared(details)}
         />
-      ) : details ? <GlimtDetails job={details} pay={pay} check={fitAns ? encodeCheck(fitAns) : null} onBack={() => setDetails(null)} onSave={() => setAskSave(true)} liked={Boolean(liked[details.id])} likes={Math.max(0, details.likes + (likeDelta[details.id] ?? 0))} onLike={() => toggleLike(details)} /> : null}
+      ) : details ? <GlimtDetails job={details} pay={pay} check={fitAns ? encodeCheck(fitAns) : null} onBack={() => setDetails(null)} onSave={() => setAskSave(true)} liked={Boolean(liked[details.id])} likes={likeOf(details)} views={viewsOf(details)} shares={sharesOf(details)} onLike={() => toggleLike(details)} onShared={onShared(details)} /> : null}
     </div>
   );
 }
@@ -2556,7 +2559,7 @@ function detailsData(job: GlimtJob, pay: GlimtPayFacts, advert: GlimtAdvert | "l
   return { full, embed, rows, certificates, chips };
 }
 
-function GlimtDetails({ job, pay, check, onBack, onSave, liked, likes, onLike }: { job: GlimtJob; pay: GlimtPayFacts; check: string | null; onBack: () => void; onSave: () => void; liked: boolean; likes: number; onLike: () => void }) {
+export function GlimtDetails({ job, pay, check, onBack, onSave, liked, likes, views, shares, onLike, onShared }: { job: GlimtJob; pay: GlimtPayFacts; check: string | null; onBack: () => void; onSave: () => void; liked: boolean; likes: number; views: number; shares: number; onLike: () => void; onShared: () => void }) {
   const [play, setPlay] = useState(false);
   const advert = useGlimtAdvert(job);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -2693,19 +2696,19 @@ function GlimtDetails({ job, pay, check, onBack, onSave, liked, likes, onLike }:
             </p>
           </div>
         </div>
-        <div className="gl-drail" style={{ position: "absolute", right: 14, top: 170, zIndex: 2, display: "flex", flexDirection: "column", gap: 10, alignItems: "center", color: "#fff" }}>
-          <span role="img" aria-label={`${job.views} views`} className="gl-dround">
+        <div className="gl-drail" style={{ position: "absolute", right: 14, top: 30, zIndex: 2, display: "flex", flexDirection: "column", gap: 10, alignItems: "center", color: "#fff" }}>
+          <span role="img" aria-label={`${views} views`} className="gl-dround">
             <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: 20, height: 20, fill: "none", stroke: "#fff", strokeWidth: 2 }}>
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
               <circle cx="12" cy="12" r="3" />
             </svg>
-            <small>{job.views}</small>
+            <small>{views}</small>
           </span>
           <button type="button" aria-label="Like" aria-pressed={liked} onClick={onLike} className="gl-unset gl-dround">
             <Svg d={HEART} size={20} stroke={liked ? "#FF4D6D" : "#fff"} fill={liked ? "#FF4D6D" : "none"} width={1.8} />
             <small>{likes}</small>
           </button>
-          <JobShareButton id={job.id} title={job.title} path={job.href} className="gl-unset gl-dround" trigger={<Svg d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" size={20} stroke="#fff" />} />
+          <JobShareButton id={job.id} title={job.title} path={job.href} className="gl-unset gl-dround" onCounted={onShared} trigger={<><Svg d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" size={20} stroke="#fff" /><small>{shares}</small></>} />
           <button type="button" aria-label="Save" onClick={onSave} className="gl-unset gl-dround">
             <Svg d="M6 3h12v18l-6-4.5L6 21z" size={20} stroke="#fff" />
           </button>
@@ -2749,7 +2752,7 @@ function publicDetailsData(job: GlimtJob, advert: GlimtMarketAdvert | "missing" 
  * (the stored translation, with its note and the link to the source), then Recommend me. The
  * record is read once in the visit (loadGlimtMarketAdvert); until it arrives the panel says so.
  */
-function GlimtPublicDetails({
+export function GlimtPublicDetails({
   job,
   advert,
   check,
@@ -2758,7 +2761,10 @@ function GlimtPublicDetails({
   saved,
   liked,
   likes,
+  views,
+  shares,
   onLike,
+  onShared,
 }: {
   job: GlimtJob;
   advert: GlimtMarketAdvert | "missing" | undefined;
@@ -2768,7 +2774,10 @@ function GlimtPublicDetails({
   saved: boolean;
   liked: boolean;
   likes: number;
+  views: number;
+  shares: number;
   onLike: () => void;
+  onShared: () => void;
 }) {
   const t = MARKET_TEXTS.en;
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -2904,19 +2913,19 @@ function GlimtPublicDetails({
             <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "#5B6B7B" }}>{t.jobIdFrom(pub.id)}</p>
           </div>
         </div>
-        <div className="gl-drail" style={{ position: "absolute", right: 14, top: 170, zIndex: 2, display: "flex", flexDirection: "column", gap: 10, alignItems: "center", color: "#fff" }}>
-          <span role="img" aria-label={`${job.views} views`} className="gl-dround">
+        <div className="gl-drail" style={{ position: "absolute", right: 14, top: 30, zIndex: 2, display: "flex", flexDirection: "column", gap: 10, alignItems: "center", color: "#fff" }}>
+          <span role="img" aria-label={`${views} views`} className="gl-dround">
             <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: 20, height: 20, fill: "none", stroke: "#fff", strokeWidth: 2 }}>
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
               <circle cx="12" cy="12" r="3" />
             </svg>
-            <small>{job.views}</small>
+            <small>{views}</small>
           </span>
           <button type="button" aria-label="Like" aria-pressed={liked} onClick={onLike} className="gl-unset gl-dround">
             <Svg d={HEART} size={20} stroke={liked ? "#FF4D6D" : "#fff"} fill={liked ? "#FF4D6D" : "none"} width={1.8} />
             <small>{likes}</small>
           </button>
-          <GlimtMarketShare job={job} className="gl-unset gl-dround" trigger={<Svg d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" size={20} stroke="#fff" />} />
+          <GlimtMarketShare job={job} className="gl-unset gl-dround" onCounted={onShared} trigger={<><Svg d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" size={20} stroke="#fff" /><small>{shares}</small></>} />
           <button type="button" aria-label={saved ? "Saved" : "Save"} aria-pressed={saved} onClick={onSave} className="gl-unset gl-dround">
             <Svg d="M6 3h12v18l-6-4.5L6 21z" size={20} stroke="#fff" fill={saved ? "#fff" : "none"} />
           </button>
