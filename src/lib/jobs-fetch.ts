@@ -60,6 +60,8 @@ export type PublicJob = {
   salary_range_min: string | null;
   salary_range_max: string | null;
   salary_mode: string | null;
+  /** "hour" on most; the unit of the stated pay (ORDER 1066). */
+  salary_period?: string | null;
   accommodation_provided: boolean | null;
   /**
    * The wording, decided by the ATS rather than here.
@@ -117,6 +119,11 @@ export type PublicJob = {
   industry?: Industry | null;
   /** Our own address, and the photograph behind it carries our mark. */
   image_url?: string | null;
+  /**
+   * The same picture, 1200x630, as a stored file whose address answers with a
+   * length (ORDER 1066): the job page's sharing picture. Absent on an older answer.
+   */
+  image_wide_url?: string | null;
   /**
    * "card" when the picture behind image_url is the drawn card: a finished
    * picture with the job's title and place written on it, made for a Facebook
@@ -382,6 +389,17 @@ function withOwnLocation<T extends { location: string | null }>(job: T): T {
 /** The picture the ATS resolved: the employer's photograph, or the card it draws. */
 export function jobImage(job: PublicJob): string {
   return jobCardImage(job);
+}
+
+/**
+ * The picture a shared link of the job shows (ORDER 1066): the wide 1200x630
+ * one, with its size, when the ATS names it; otherwise the card picture with
+ * no size declared, as before.
+ */
+export function jobShareImage(job: PublicJob): { url: string; width?: number; height?: number } {
+  const wide = String(job.image_wide_url ?? "").trim();
+  if (/^https:\/\//i.test(wide)) return { url: wide, width: 1200, height: 630 };
+  return { url: jobCardImage(job) };
 }
 
 /**

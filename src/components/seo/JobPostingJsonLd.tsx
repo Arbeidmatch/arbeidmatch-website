@@ -103,7 +103,7 @@ export function jobPosting(job: PublicJob): Record<string, unknown> | null {
       "@type": "Place",
       address: {
         "@type": "PostalAddress",
-        addressLocality: (job.location ?? "").trim() || "Norway",
+        ...placeOf(job.location),
         addressCountry: "NO",
       },
     },
@@ -117,15 +117,10 @@ export function jobPosting(job: PublicJob): Record<string, unknown> | null {
   };
 
   if (posted) posting.datePosted = new Date(posted).toISOString().slice(0, 10);
-  if (typeof job.hourly_rate_offer === "number" && job.hourly_rate_offer > 0) {
-    // Only when the posting states one. An invented figure here is a false
-    // statement a jobs aggregator will repeat as ours.
-    posting.baseSalary = {
-      "@type": "MonetaryAmount",
-      currency: "NOK",
-      value: { "@type": "QuantitativeValue", unitText: "HOUR", value: job.hourly_rate_offer },
-    };
-  }
+  // Only when the posting states one. An invented figure here is a false
+  // statement a jobs aggregator will repeat as ours.
+  const baseSalary = baseSalaryOf(job);
+  if (baseSalary) posting.baseSalary = baseSalary;
   const employmentType = employmentTypeOf((job as { employment_type?: unknown }).employment_type);
   if (employmentType) posting.employmentType = employmentType;
   // Applying needs a profile first (sign in or create one), so not on this page alone.
@@ -135,6 +130,94 @@ export function jobPosting(job: PublicJob): Record<string, unknown> | null {
   else if (job.accommodation_provided) posting.jobBenefits = "Accommodation";
 
   return posting;
+}
+
+/** A stated amount, or null: a missing, zero or unreadable figure states nothing. */
+function amount(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const n = typeof value === "number" ? value : Number(String(value).replace(/\s/g, "").replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * schema.org's unit for the advert's salary_period (ORDER 1066). A missing
+ * period is per hour, which is what rateLine prints; a period it cannot name
+ * gives no unit rather than a guessed one.
+ */
+export function salaryUnitOf(period: unknown): string | null {
+  const p = String(period ?? "").trim().toLowerCase();
+  if (!p || /hour|time/.test(p)) return "HOUR";
+  if (/day|dag|døgn/.test(p)) return "DAY";
+  if (/week|uke/.test(p)) return "WEEK";
+  if (/month|m[aå]ned|mnd/.test(p)) return "MONTH";
+  if (/year|annual|[aå]r(lig)?$/.test(p)) return "YEAR";
+  return null;
+}
+
+/**
+ * The pay the advert states, from the same three sources rateLine reads and in
+ * the same order (ORDER 1066): the hourly offer, then a range, then a fixed
+ * figure. Null when it states none.
+ */
+export function baseSalaryOf(job: PublicJob): Record<string, unknown> | null {
+  const period = (job as { salary_period?: unknown }).salary_period;
+  const unit = typeof job.hourly_rate_offer === "number" ? "HOUR" : salaryUnitOf(period);
+  const withUnit = (value: Record<string, unknown>) => ({
+    "@type": "MonetaryAmount",
+    currency: "NOK",
+    value: { "@type": "QuantitativeValue", ...(unit ? { unitText: unit } : {}), ...value },
+  });
+  const hourly = typeof job.hourly_rate_offer === "number" ? amount(job.hourly_rate_offer) : null;
+  if (hourly) return withUnit({ value: hourly });
+  const min = amount(job.salary_range_min);
+  const max = amount(job.salary_range_max);
+  if (job.salary_mode === "range" && min && max) return withUnit(min === max ? { value: min } : { minValue: Math.min(min, max), maxValue: Math.max(min, max) });
+  const fixed = amount(job.salary_fixed);
+  if (fixed) return withUnit({ value: fixed });
+  return null;
+}
+
+/**
+ * Norway's counties (fylker) from 1 January 2024, when Viken, Vestfold og
+ * Telemark and Troms og Finnmark were split again. Source: Regjeringen,
+ * "Fylkesinndelingen fra 2024", read 14 December 2026 (ORDER 1066).
+ */
+export const NORWAY_COUNTIES: readonly string[] = [
+  "Agder",
+  "Akershus",
+  "Buskerud",
+  "Finnmark",
+  "Innlandet",
+  "Møre og Romsdal",
+  "Nordland",
+  "Oslo",
+  "Rogaland",
+  "Telemark",
+  "Troms",
+  "Trøndelag",
+  "Vestfold",
+  "Vestland",
+  "Østfold",
+];
+
+/**
+ * The place, and its county when the location ends with one (ORDER 1066):
+ * "Fyresdal Telemark" is Fyresdal in Telemark. Anything else stays whole in
+ * addressLocality, and no county is ever added that the location does not
+ * state (his rule of 12 December 2026: a job's place is only the advert's own).
+ */
+export function placeOf(location: string | null | undefined): { addressLocality: string; addressRegion?: string } {
+  const where = String(location ?? "").trim();
+  if (!where) return { addressLocality: "Norway" };
+  for (const county of NORWAY_COUNTIES) {
+    if (where.length <= county.length) continue;
+    const tail = where.slice(-county.length);
+    const before = where.slice(0, -county.length);
+    if (tail.toLowerCase() !== county.toLowerCase() || !/[\s,]$/.test(before)) continue;
+    const rest = before.replace(/[\s,]+$/, "").trim();
+    if (rest) return { addressLocality: rest, addressRegion: county };
+  }
+  return { addressLocality: where };
 }
 
 /**
