@@ -46,7 +46,10 @@ describe("market job language (rule 7)", () => {
     expect(parseMarketLang("de")).toBe("en");
     expect(parseMarketLang("NO")).toBe("no");
     expect(parseMarketLang("nb")).toBe("no");
-    expect(parseMarketLang(["ro", "en"])).toBe("ro");
+    // Romanian is no longer offered (14 December 2026): an old lang=ro address opens the English page.
+    expect(parseMarketLang(["ro", "en"])).toBe("en");
+    expect(parseMarketLang("ro")).toBe("en");
+    expect(MARKET_LANGS).toEqual(["en", "no"]);
   });
 
   it("keeps English on the bare path", () => {

@@ -17,7 +17,13 @@ import type { PassReason, ReportReason } from "./types";
 
 export type MarketLang = "en" | "no" | "ro";
 
-export const MARKET_LANGS: readonly MarketLang[] = ["en", "no", "ro"];
+/**
+ * The languages a visitor can choose. His words, 14 December 2026: "vreau sa mi scoti
+ * traducerea din romana de pe site". Romanian is no longer offered and an old
+ * address with lang=ro opens the English page; the Romanian texts below are no
+ * longer reached.
+ */
+export const MARKET_LANGS: readonly MarketLang[] = ["en", "no"];
 
 /** The switch shows the codes, as drawn on the boards; the full name is the accessible label. */
 export const MARKET_LANG_CODE: Record<MarketLang, string> = { en: "EN", no: "NO", ro: "RO" };
@@ -29,7 +35,6 @@ export const MARKET_LANG_TAG: Record<MarketLang, string> = { en: "en", no: "nb",
 export function parseMarketLang(raw: string | string[] | null | undefined): MarketLang {
   const value = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
   if (value === "no" || value === "nb" || value === "nn") return "no";
-  if (value === "ro") return "ro";
   return "en";
 }
 
