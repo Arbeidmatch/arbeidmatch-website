@@ -8,7 +8,7 @@ import { Dialog, marketShareUrl, RecommendButton, ShareLinks } from "@/component
 import { shareNatively } from "@/components/jobs/native-share";
 import { LANGUAGE_LABELS } from "@/lib/job-advert-languages";
 import { loadGlimtAdvert } from "@/lib/glimt/advert-action";
-import { countryName, groupNb, jobsMatching, payInEuro, POSTER_TONES, roleLabelOf, roleOptions, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
+import { countryName, groupNb, jobsMatching, payInEuro, placeOf, plainOptions, POSTER_TONES, roleLabelOf, roleOptions, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
 import { loadGlimtMarketAdvert } from "@/lib/glimt/market-action";
 import type { GlimtMarketAdvert } from "@/lib/glimt/market-advert";
 import { MARKET_TEXTS } from "@/lib/market-jobs/i18n";
@@ -326,10 +326,6 @@ export function deskTradeSize(trade: string): number {
 /** One picker option: what is shown, the value the filter holds, and how many jobs carry it. */
 
 
-/** City and Category: one option per distinct value, in the order the jobs first show it. */
-function plainOptions(jobs: readonly GlimtJob[], val: (j: GlimtJob) => string): { name: string; value: string; n: number }[] {
-  return [...new Set(jobs.map(val))].map((name) => ({ name, value: name, n: jobs.filter((j) => val(j) === name).length }));
-}
 
 export function Poster({ advert, radius = 22, small = false, desk = false }: { advert: GlimtPublicAdvert; radius?: number; small?: boolean; desk?: boolean }) {
   const tone = POSTER_TONES[advert.tone];
@@ -1149,10 +1145,10 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                 Job finder<span style={{ fontWeight: 800, color: "#E2C472" }}><W ph="Check in 5 taps" pc="Check in 5 clicks" /></span>
               </button>
               <div className="gl-lines" style={{ display: "grid", gap: 4, marginTop: 24 }}>
-                <button type="button" onClick={() => setQp("city")} aria-label={`Show only jobs in ${j.city}`} className="gl-unset gl-line" style={{ display: "flex", alignItems: "center", gap: 9, padding: "2px 0" }}>
+                <button type="button" onClick={() => setQp("city")} aria-label={j.city ? `Show only jobs in ${j.city}` : "Choose a city"} className="gl-unset gl-line" style={{ display: "flex", alignItems: "center", gap: 9, padding: "2px 0" }}>
                   <Svg d={PIN} />
                   <span style={{ fontSize: 14, fontWeight: 800, lineHeight: 1.25 }}>
-                    {j.city}, <W ph={countryName(j.country)} pc={j.country} />
+                    {j.city ? <>{j.city}, <W ph={countryName(j.country)} pc={j.country} /></> : countryName(j.country)}
                   </span>
                   <Svg d={CHEVRON} size={14} width={2.8} />
                 </button>
@@ -1707,9 +1703,9 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
               Do you fit?<span style={{ fontWeight: 800, color: "#E2C472" }}>Check in 5 clicks</span>
             </button>
             <div style={{ marginTop: 22, display: "flex", flexDirection: "column", gap: 9 }}>
-              <button type="button" onClick={() => setQp("city")} aria-label={`Show only jobs in ${j.city}`} className="gl-unset" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 15, fontWeight: 800 }}>
+              <button type="button" onClick={() => setQp("city")} aria-label={j.city ? `Show only jobs in ${j.city}` : "Choose a city"} className="gl-unset" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 15, fontWeight: 800 }}>
                 <Svg d={PIN} />
-                {j.city}, {countryName(j.country)}
+                {placeOf(j)}
                 <Svg d={CHEVRON} size={14} width={2.8} />
               </button>
               {employerLine(j)}
@@ -1747,7 +1743,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                 <p style={{ margin: "2px 0 0", fontSize: paySize, fontWeight: 800, color: "#E2C472" }}>{j.pay}</p>
                 {local ? <span style={{ fontSize: 12, fontWeight: 600, color: "#B9C6D3" }}>{local}</span> : null}
                 <span style={{ height: 6, flex: "none" }} />
-                {line(PIN, <span style={{ fontWeight: 800, color: "#fff" }}>{`${j.city}, ${countryName(j.country)}`}</span>, 14)}
+                {line(PIN, <span style={{ fontWeight: 800, color: "#fff" }}>{placeOf(j)}</span>, 14)}
                 {employerLine(j, 14)}
               </>
             );
@@ -2533,8 +2529,8 @@ function detailsData(job: GlimtJob, pay: GlimtPayFacts, advert: GlimtAdvert | "l
     [
       "Where",
       <>
-        {job.city}, {job.country}
-        <a href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(`${job.city}, ${job.country}`)}`} target="_blank" rel="noopener noreferrer" style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#8A6D1E" }}>
+        {placeOf(job)}
+        <a href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(placeOf(job))}`} target="_blank" rel="noopener noreferrer" style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#8A6D1E" }}>
           Open the map
         </a>
       </>,
@@ -2724,7 +2720,7 @@ function publicDetailsData(job: GlimtJob, advert: GlimtMarketAdvert | "missing" 
   const t = MARKET_TEXTS.en;
   const full = advert && advert !== "missing" ? advert : null;
   const closed = full?.state === "closed";
-  const where = job.city === "Norway" ? "Norway" : `${job.city}, Norway`;
+  const where = placeOf(job);
   const rows: Array<[string, ReactNode, string[]]> = [
     [t.pay, full?.pay ?? job.pay, []],
     [

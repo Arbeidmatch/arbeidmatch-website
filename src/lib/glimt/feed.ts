@@ -95,6 +95,7 @@ export type GlimtJob = {
   pay: string;
   /** The advert's hourly pay as a number when it states one, for the line in the visitor's money. */
   hourly: number | null;
+  /** The town the job names; empty when it names none (DEV-CMWA7J: the country is never a city). */
   city: string;
   country: string;
   employer: string;
@@ -221,6 +222,21 @@ export function countryName(country: string): string {
   } catch {
     return c;
   }
+}
+
+/** The place line: "Trondheim, Norway", or the country alone when the job names no town (DEV-CMWA7J). */
+export function placeOf(job: { city: string; country: string }): string {
+  const city = job.city.trim();
+  const country = countryName(job.country);
+  return city ? `${city}, ${country}` : country;
+}
+
+/**
+ * City and Category picker options: one per distinct value, in the order the jobs first show it.
+ * A job with no value has no option of its own (DEV-CMWA7J: "Norway" was listed as a city); it stays under "All".
+ */
+export function plainOptions(jobs: readonly GlimtJob[], val: (j: GlimtJob) => string): { name: string; value: string; n: number }[] {
+  return [...new Set(jobs.map(val))].filter((name) => name.trim() !== "").map((name) => ({ name, value: name, n: jobs.filter((j) => val(j) === name).length }));
 }
 
 /** 48 710 with a non-breaking space, so a figure never splits over two lines. */

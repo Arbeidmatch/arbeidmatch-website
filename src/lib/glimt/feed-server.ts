@@ -47,7 +47,7 @@ export function glimtJobOf(job: PublicJob): GlimtJob {
     // ORDER 820, DO h: the job page's wording when the advert states no pay (the list still says "Pay in the advert"; ORDER 819).
     pay: rateLine(job) ?? "Agreed at interview",
     hourly,
-    city: (job.location ?? "").trim() || "Norway",
+    city: (job.location ?? "").trim(),
     country: (job.country ?? "").trim() || "Norway",
     employer: job.employer_label?.trim() || jobEmployerLabel(job),
     facts: jobFacts(job),

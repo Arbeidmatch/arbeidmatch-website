@@ -91,7 +91,7 @@ export function glimtPublicOf(card: MarketSiteCard, trades: readonly GlimtTrade[
     // The market job page's pay: as the advert states it, else its own line for an advert without pay.
     pay: v.payStated && v.pay ? v.pay : t.payAgreed,
     hourly,
-    city: place || "Norway",
+    city: place,
     country: "NO",
     // The market job page names the employer this way; the public card carries no name (rule: third person).
     employer: capitalised(t.localEmployer),

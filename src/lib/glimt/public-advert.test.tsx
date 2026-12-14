@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { GlimtFeed } from "@/components/glimt/GlimtFeed";
 import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
-import { roleLabelOf, roleOptions, type GlimtJob } from "./feed";
+import { placeOf, plainOptions, roleLabelOf, roleOptions, type GlimtJob } from "./feed";
 import { glimtMarketAdvertOf } from "./market-advert";
 import { glimtFeedJobs, glimtPublicOf, publicFitFacts } from "./public-advert";
 import { GLIMT_CARD_DEFAULTS, mightFit, type GlimtAnswers } from "./rules";
@@ -155,5 +155,22 @@ describe("the role of a public advert and the Role picker (ORDER 956)", () => {
     const b = { ...oslo, role: "Car mechanic", roleKey: "mechanic" };
     const c = { ...tiler, role: "Car mechanic", roleKey: "mechanic" };
     expect(roleOptions([a, b, c])).toEqual([{ name: "Car mechanic", value: "mechanic", n: 3 }]);
+  });
+});
+
+describe("an advert that names no town is not a city in the City list (DEV-CMWA7J)", () => {
+  const nowhere = glimtPublicOf(card({ id: "M-9", place: null }), []);
+  const bergen = glimtPublicOf(card({ id: "M-1", place: "Bergen" }), []);
+
+  it("holds no city, and its place line is the country alone", () => {
+    expect(nowhere.city).toBe("");
+    expect(placeOf(nowhere)).toBe("Norway");
+    expect(placeOf(bergen)).toBe("Bergen, Norway");
+  });
+
+  it("the City list offers only real towns; the advert stays under All", () => {
+    const rows = plainOptions([nowhere, bergen, nowhere], (j) => j.city);
+    expect(rows).toEqual([{ name: "Bergen", value: "Bergen", n: 1 }]);
+    expect(rows.map((r) => r.name)).not.toContain("Norway");
   });
 });
