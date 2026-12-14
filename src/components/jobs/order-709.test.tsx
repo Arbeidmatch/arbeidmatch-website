@@ -115,7 +115,7 @@ describe("ORDER 709: one kind of card in Cards", () => {
 describe("ORDER 709: the photo slot", () => {
   it("a market job of a trade in the library shows its photo with the focus point", () => {
     const [c] = cards(html([{ kind: "market", card: card() }]));
-    expect(c).toContain(`<img class="jc-ph" src="${PHOTO}" alt="" loading="lazy" style="object-position:50% 40%"/>`);
+    expect(c).toContain(`<img class="jc-ph" src="${PHOTO}" alt="" loading="eager" fetchPriority="high" style="object-position:50% 40%"/>`); // ORDER 1067: the first card loads at once
   });
 
   it("a trade without a photo shows its icon on the navy gradient: the hammer for a building trade, the wrench otherwise", () => {

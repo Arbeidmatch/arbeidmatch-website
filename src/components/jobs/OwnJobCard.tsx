@@ -5,6 +5,7 @@ import type { OwnRow } from "@/lib/market-jobs/job-index";
 import { LIST_TEXTS, MARKET_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
 import { ownPayLine } from "@/lib/market-jobs/pay-line";
 import { staffPictureUrl } from "@/lib/market-jobs/pure";
+import { CARD_PHOTO_SIZES, cardImageSrcSet } from "./card-image";
 import { JobShareButton } from "./JobEngagement";
 import { JobNumbers } from "./JobNumbers";
 
@@ -35,6 +36,8 @@ export type JobCardFrameProps = {
   share: { id: string; title: string; path: string } | null;
   /** A link or a mark for staff over the photo's top left (Change picture, Private test). */
   corner?: ReactNode;
+  /** ORDER 1067: the list's first card, whose photo is the largest thing painted: loaded at once, first. */
+  first?: boolean;
 };
 
 export function JobCardFrame(p: JobCardFrameProps) {
@@ -43,7 +46,17 @@ export function JobCardFrame(p: JobCardFrameProps) {
     <>
       {p.photo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="jc-ph" src={p.photo.url} alt="" loading="lazy" style={p.photo.position ? { objectPosition: p.photo.position } : undefined} />
+        <img
+          className="jc-ph"
+          src={p.photo.url}
+          // ORDER 1067: the width the box draws, from the ATS picture route; any other address as it is.
+          srcSet={cardImageSrcSet(p.photo.url, 400)}
+          sizes={cardImageSrcSet(p.photo.url) ? CARD_PHOTO_SIZES : undefined}
+          alt=""
+          loading={p.first ? "eager" : "lazy"}
+          fetchPriority={p.first ? "high" : undefined}
+          style={p.photo.position ? { objectPosition: p.photo.position } : undefined}
+        />
       ) : (
         <div className="jc-ph" aria-hidden="true">
           {p.icon}
@@ -101,7 +114,7 @@ export function JobCardFrame(p: JobCardFrameProps) {
  * ORDER 711: drawn from an index row, so the server's first screen and the
  * browser's filtered list draw the same card from the same facts.
  */
-export function OwnJobCard({ job, lang = "en", staffPicture = false, ats = "" }: { job: OwnRow; lang?: MarketLang; staffPicture?: boolean; ats?: string }) {
+export function OwnJobCard({ job, lang = "en", staffPicture = false, ats = "", first = false }: { job: OwnRow; lang?: MarketLang; staffPicture?: boolean; ats?: string; first?: boolean }) {
   const t = LIST_TEXTS[lang];
   // Our adverts are written in English: on a Norwegian or Romanian list their own words say so to a screen reader.
   const own = lang === "en" ? undefined : "en";
@@ -118,6 +131,7 @@ export function OwnJobCard({ job, lang = "en", staffPicture = false, ats = "" }:
       href={href}
       // The drawn card carries the job's own title in its pixels and a 16:10 crop cuts it: the trade icon stands in.
       photo={job.image_kind === "card" ? null : { url: job.image }}
+      first={first}
       icon={<Icon name="wrench" />}
       eyebrow={job.category || t.openPosition}
       eyebrowLang={job.category ? own : undefined}

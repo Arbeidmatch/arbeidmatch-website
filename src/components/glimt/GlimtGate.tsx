@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { cardImageAt, cardImageWidthFor } from "@/components/jobs/card-image";
 import { VIEW_KEY } from "@/components/jobs/ListViewSwitch";
 import type { GlimtJob, GlimtPayFacts } from "@/lib/glimt/feed";
 import type { GlimtCards, GlimtTrade, PhoneJobView } from "@/lib/glimt/rules";
@@ -29,14 +30,18 @@ html[data-glimt-open="1"] .ams.sheet-host .scrim{z-index:1100}
 html[data-glimt-open="1"] .ams.sheet-host .sheet{z-index:1101}`;
 
 export function GlimtGate({
-  jobs,
+  count,
+  jobsUrl,
   phoneView,
   cards,
   trades,
   pay,
   signInHref,
 }: {
-  jobs: GlimtJob[];
+  /** How many jobs Glimt will show; with none, Glimt is not offered. */
+  count: number;
+  /** ORDER 1067: /jobs/glimt.json, the jobs loaded only when Glimt opens (?preview=1 for a staff preview). */
+  jobsUrl: string;
   phoneView: PhoneJobView;
   cards: GlimtCards;
   trades: GlimtTrade[];
@@ -44,9 +49,36 @@ export function GlimtGate({
   signInHref: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [jobs, setJobs] = useState<GlimtJob[] | null>(null);
+
+  // ORDER 1067: the jobs travel only to a visitor who opens Glimt (397 KB of the page before), once a visit.
+  useEffect(() => {
+    if (!open || jobs) return;
+    let gone = false;
+    void fetch(jobsUrl)
+      .then((r) => (r.ok ? (r.json() as Promise<{ jobs?: GlimtJob[] }>) : null))
+      .then((body) => {
+        if (gone) return;
+        if (body?.jobs?.length) setJobs(body.jobs);
+        else setOpen(false);
+      })
+      .catch(() => {
+        if (!gone) setOpen(false);
+      });
+    return () => {
+      gone = true;
+    };
+  }, [open, jobs, jobsUrl]);
+  // ORDER 1067: Glimt is drawn only in the browser, so its photos are asked for at the width this screen
+  // draws them (the screen's width, at most 800 px, times its pixel density), not the 900 to 1200 px original.
+  const sized = useMemo(() => {
+    if (!open || !jobs) return null;
+    const width = cardImageWidthFor(Math.min(window.innerWidth, 800) * (window.devicePixelRatio || 1));
+    return jobs.map((j) => (j.photo ? { ...j, photo: cardImageAt(j.photo, width) } : j));
+  }, [jobs, open]);
 
   useEffect(() => {
-    if (!jobs.length) return;
+    if (!count) return;
     document.documentElement.dataset.glimt = "1";
     const phone = window.matchMedia(PHONE).matches;
     let chosen: string | null = null;
@@ -71,17 +103,18 @@ export function GlimtGate({
       window.removeEventListener("am-glimt-open", onOpen);
       delete document.documentElement.dataset.glimt;
     };
-  }, [jobs.length, phoneView]);
+  }, [count, phoneView]);
 
+  const shown = open && sized !== null;
   useEffect(() => {
-    if (open) document.documentElement.dataset.glimtOpen = "1";
+    if (shown) document.documentElement.dataset.glimtOpen = "1";
     else delete document.documentElement.dataset.glimtOpen;
-  }, [open]);
+  }, [shown]);
 
   return (
     <>
       <style>{GATE_CSS}</style>
-      {open ? <GlimtFeed jobs={jobs} cards={cards} trades={trades} pay={pay} signInHref={signInHref} onClose={() => setOpen(false)} /> : null}
+      {shown && sized ? <GlimtFeed jobs={sized} cards={cards} trades={trades} pay={pay} signInHref={signInHref} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }

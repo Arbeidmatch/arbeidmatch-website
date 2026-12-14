@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { NavLink as Link } from "./NavLink";
 import { usePathname } from "next/navigation";
 
 import { betaCopy } from "@/components/BetaBanner";

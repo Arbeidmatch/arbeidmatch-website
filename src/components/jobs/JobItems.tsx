@@ -6,6 +6,7 @@ import type { IndexEntry } from "@/lib/market-jobs/job-index";
 import { marketItem, ownItem, photoPosition, type JobItem } from "@/lib/market-jobs/list-item";
 import { staffPictureUrl } from "@/lib/market-jobs/pure";
 import type { MarketSiteCard } from "@/lib/market-jobs/types";
+import { cardImageSrcSet, ROW_PHOTO_SIZES } from "./card-image";
 import { JobCardFrame, OwnJobCard } from "./OwnJobCard";
 
 /**
@@ -38,10 +39,23 @@ export function ItemCounts({ item, lang }: { item: JobItem; lang: MarketLang }) 
   );
 }
 
-function Slot({ item }: { item: JobItem }) {
+function Slot({ item, first = false }: { item: JobItem; first?: boolean }) {
   if (item.photo) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img className="jv-slot jv-ph" src={item.photo.url} alt="" loading="lazy" style={{ objectPosition: photoPosition(item.photo) }} />;
+    const srcSet = cardImageSrcSet(item.photo.url);
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        className="jv-slot jv-ph"
+        src={item.photo.url}
+        // ORDER 1067: an 88 px slot downloads a 104 px picture, not the 900 px original.
+        srcSet={srcSet}
+        sizes={srcSet ? ROW_PHOTO_SIZES : undefined}
+        alt=""
+        loading={first ? "eager" : "lazy"}
+        fetchPriority={first ? "high" : undefined}
+        style={{ objectPosition: photoPosition(item.photo) }}
+      />
+    );
   }
   return (
     <span className="jv-slot" aria-hidden="true">
@@ -71,10 +85,10 @@ function Wrap({ item, className, children }: { item: JobItem; className: string;
   );
 }
 
-function ListRow({ item, lang }: { item: JobItem; lang: MarketLang }) {
+function ListRow({ item, lang, first = false }: { item: JobItem; lang: MarketLang; first?: boolean }) {
   return (
     <Wrap item={item} className="jv-row">
-      <Slot item={item} />
+      <Slot item={item} first={first} />
       <span className="jv-mn">
         <Title item={item} lang={lang} />
         {item.pay ? <span className="jv-pay">{item.pay}</span> : null}
@@ -114,7 +128,7 @@ function Hammer() {
  */
 const OUR_MARKED_PHOTO = /\/client-deck\//i;
 
-export function MarketCard({ card, item, lang }: { card: MarketSiteCard; item: JobItem; lang: MarketLang }) {
+export function MarketCard({ card, item, lang, first = false }: { card: MarketSiteCard; item: JobItem; lang: MarketLang; first?: boolean }) {
   const m = MARKET_TEXTS[lang];
   const town = (card.place ?? "").trim();
   const title = town ? `${item.trade} - ${town}` : item.trade;
@@ -125,6 +139,7 @@ export function MarketCard({ card, item, lang }: { card: MarketSiteCard; item: J
     <JobCardFrame
       href={item.href}
       photo={photo ? { url: photo.url, position: photoPosition(photo) } : null}
+      first={first}
       icon={isBuildingTrade(card.trade.key) ? <Hammer /> : <Icon name="wrench" />}
       eyebrow={marketDomain(card.trade.key, lang) ?? LIST_TEXTS[lang].openPosition}
       title={title}
@@ -192,14 +207,15 @@ export function JobItems({
       <div className="jv jv-cards" data-view={view}>
         {entries.map((e, i) => (
           <div key={items[i].key} className="jv-it">
-            {e.kind === "own" ? <OwnJobCard job={e.job} lang={lang} staffPicture={staffPictures} ats={ats} /> : <MarketCard card={e.card} item={items[i]} lang={lang} />}
+            {/* ORDER 1067: the first card's photo is the largest thing painted, so it loads at once; the rest stay lazy. */}
+            {e.kind === "own" ? <OwnJobCard job={e.job} lang={lang} staffPicture={staffPictures} ats={ats} first={i === 0} /> : <MarketCard card={e.card} item={items[i]} lang={lang} first={i === 0} />}
           </div>
         ))}
       </div>
     );
   }
-  const one = (item: JobItem) => {
-    const body = view === "list" ? <ListRow item={item} lang={lang} /> : <CompactRow item={item} lang={lang} />;
+  const one = (item: JobItem, i: number) => {
+    const body = view === "list" ? <ListRow item={item} lang={lang} first={i === 0} /> : <CompactRow item={item} lang={lang} />;
     return staffPictures && item.ownId ? (
       <div key={item.key} className="jv-staff">
         {body}

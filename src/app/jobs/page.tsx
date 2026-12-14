@@ -30,7 +30,11 @@ import { fetchPayCheck } from "@/lib/pay/fetch";
  */
 
 /**
- * Rendered per request, with the upstream call cached for five minutes.
+ * Rendered per request, with the upstream call cached for JOB_CACHE_SECONDS
+ * (15 seconds, src/lib/jobs-fetch.ts). ORDER 1067 settled the number: fifteen
+ * seconds is his own choice of 3 September 2026 (a job saved in the ATS shows on
+ * the next refresh), and the ATS also drops the tags when a job is saved. The
+ * five minutes below belong to /jobs/index.json and /jobs/glimt.json at the CDN.
  *
  * ORDER 711 asked for this page to be served from a five-minute cache and it
  * stays per request, for two reasons the framework decides: the first screen
@@ -47,9 +51,9 @@ import { fetchPayCheck } from "@/lib/pay/fetch";
  * it. That is what the first deploy of the front page did, and it was mistaken
  * for the ATS being mid-deploy.
  *
- * Rendering per request costs nothing extra upstream, because
- * `fetchPublicJobs(300)` caches the ATS response for five minutes: many
- * requests, one call. What it buys is that a page about open jobs is never
+ * Rendering per request costs little upstream, because `fetchPublicJobs`
+ * caches the ATS response for JOB_CACHE_SECONDS: many requests, one call.
+ * What it buys is that a page about open jobs is never
  * served saying it has none.
  */
 export const dynamic = "force-dynamic";
@@ -122,7 +126,9 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     {glimt ? (
       <GlimtGate
         /* ORDER 860: our own jobs first, then the public adverts the list shows, so the counter counts both. */
-        jobs={glimtFeedJobs(jobs.map(glimtJobOf), market.jobs, glimt.trades ?? [])}
+        count={glimtFeedJobs(jobs.map(glimtJobOf), market.jobs, glimt.trades ?? []).length}
+        /* ORDER 1067: the jobs themselves are loaded when Glimt opens, from the same functions (src/app/jobs/glimt.json). */
+        jobsUrl={token ? "/jobs/glimt.json?preview=1" : "/jobs/glimt.json"}
         phoneView={glimt.phone_view}
         cards={glimt.cards ?? GLIMT_CARD_DEFAULTS}
         trades={glimt.trades ?? []}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } f
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { NavLink } from "@/components/site/NavLink";
 import {
   PER_PAGE_CHOICES,
   agreedCount,
@@ -498,6 +499,8 @@ export function JobFilters({
       className={className}
       aria-current={current ? "page" : undefined}
       href={filtersHref(path, { ...pageState, page: p }, extra)}
+      // ORDER 1067: a page of this same list is turned in place; nothing is loaded for it in advance.
+      prefetch={false}
       scroll={false}
       onClick={
         sel
@@ -563,9 +566,9 @@ export function JobFilters({
             <span>{t.sort}</span>
             {sortSelect("jf-sel")}
           </label>
-          <Link className="jf-btn" href={emailHref}>
+          <NavLink className="jf-btn" href={emailHref}>
             {t.email}
-          </Link>
+          </NavLink>
         </div>
 
         {chips.length > 0 ? (
