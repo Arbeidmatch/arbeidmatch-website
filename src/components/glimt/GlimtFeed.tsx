@@ -8,7 +8,7 @@ import { Dialog, marketShareUrl, RecommendButton, ShareLinks } from "@/component
 import { shareNatively } from "@/components/jobs/native-share";
 import { LANGUAGE_LABELS } from "@/lib/job-advert-languages";
 import { loadGlimtAdvert } from "@/lib/glimt/advert-action";
-import { countryName, groupNb, payInEuro, POSTER_TONES, roleLabelOf, roleOptions, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
+import { countryName, groupNb, jobsMatching, payInEuro, POSTER_TONES, roleLabelOf, roleOptions, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
 import { loadGlimtMarketAdvert } from "@/lib/glimt/market-action";
 import type { GlimtMarketAdvert } from "@/lib/glimt/market-advert";
 import { MARKET_TEXTS } from "@/lib/market-jobs/i18n";
@@ -773,17 +773,8 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     };
   }, []);
 
-  const shown = useMemo(
-    () =>
-      jobs.filter(
-        (j) =>
-          (!filter.city || j.city === filter.city) &&
-          (!filter.role || j.roleKey === filter.role) &&
-          (!filter.industry || j.industry === filter.industry) &&
-          (!fitOnly || !fitAns || (j.fit != null && mightFit(fitAns, j.fit))),
-      ),
-    [jobs, filter, fitOnly, fitAns],
-  );
+  const fitKeep = useCallback((j: GlimtJob) => !fitOnly || !fitAns || (j.fit != null && mightFit(fitAns, j.fit)), [fitOnly, fitAns]);
+  const shown = useMemo(() => jobsMatching(jobs, filter, null, fitKeep), [jobs, filter, fitKeep]);
   const slots = useMemo(() => placeCards(shown.length, cards, true), [shown.length, cards]);
   // The screens the feed scrolls through: on a phone one per slot, on a computer as Per page groups them.
   const screens: Screen[] = useMemo(() => screensFor(slots, shown.map((j) => Boolean(j.video)), wide ? perPage : 1), [slots, shown, wide, perPage]);
@@ -1348,8 +1339,10 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     if (!qp) return [];
     const all = { role: "All roles", city: "All cities", industry: "All categories" }[qp];
     const q = qpSearch.trim().toLowerCase();
-    const rows = qp === "role" ? roleOptions(jobs) : plainOptions(jobs, (j) => (qp === "city" ? j.city : j.industry));
-    return [{ name: all, value: null as string | null, n: jobs.length }, ...rows].filter(
+    // DEV-RK943C: a list counts only the jobs the other chosen filters leave, never the whole feed.
+    const base = jobsMatching(jobs, filter, qp, fitKeep);
+    const rows = qp === "role" ? roleOptions(base) : plainOptions(base, (j) => (qp === "city" ? j.city : j.industry));
+    return [{ name: all, value: null as string | null, n: base.length }, ...rows].filter(
       (r) => !q || r.value === null || r.name.toLowerCase().includes(q),
     );
   })();

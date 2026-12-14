@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countryName, glimtRoleOf } from "./feed";
+import { countryName, glimtRoleOf, jobsMatching, roleOptions, type GlimtJob } from "./feed";
 
 describe("countryName (ORDER 858: the country by its name, as the phone boards draw it)", () => {
   it("turns a two-letter code into the English name", () => {
@@ -29,5 +29,25 @@ describe("the role of a job (ORDER 956: the trade, never the town)", () => {
     expect(glimtRoleOf(null, `Carpenter ${String.fromCodePoint(0x2013)} Bergen`).role).toBe("Carpenter");
     expect(glimtRoleOf(undefined, "Car mechanics (Norway - multiple locations)").role).toBe("Car mechanics");
     expect(glimtRoleOf(undefined, "Warehouse worker").roleKey).toBe("warehouse worker");
+  });
+});
+
+describe("filter lists count only the jobs the other filters leave (DEV-RK943C)", () => {
+  const job = (id: string, role: string, city: string, industry = "CONSTRUCTION") => ({ id, role, roleKey: role.toLowerCase(), city, industry }) as unknown as GlimtJob;
+  const jobs = [job("1", "Cleaner", "Trondheim"), job("2", "Cleaner", "Asker"), job("3", "Driver", "Asker"), job("4", "Welder", "Trondheim", "INDUSTRY")];
+  const none = { city: null, role: null, industry: null };
+
+  it("with Trondheim chosen, the Role list offers only roles found in Trondheim", () => {
+    const base = jobsMatching(jobs, { ...none, city: "Trondheim" }, "role");
+    expect(roleOptions(base).map((r) => [r.name, r.n])).toEqual([["Cleaner", 1], ["Welder", 1]]);
+  });
+
+  it("the City list ignores the chosen city but keeps the chosen role", () => {
+    expect(jobsMatching(jobs, { ...none, city: "Trondheim", role: "cleaner" }, "city").map((j) => j.id)).toEqual(["1", "2"]);
+  });
+
+  it("the feed applies every filter and the fit check", () => {
+    expect(jobsMatching(jobs, { ...none, city: "Trondheim", industry: "INDUSTRY" }).map((j) => j.id)).toEqual(["4"]);
+    expect(jobsMatching(jobs, none, null, (j) => j.id !== "1").map((j) => j.id)).toEqual(["2", "3", "4"]);
   });
 });

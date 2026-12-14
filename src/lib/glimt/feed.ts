@@ -47,6 +47,29 @@ export function roleOptions(jobs: readonly GlimtJob[]): RoleOption[] {
     .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
 }
 
+/** The feed's three filters; each holds the chosen value or null for "All". */
+export type GlimtFilter = { city: string | null; role: string | null; industry: string | null };
+
+/**
+ * The jobs a filter list counts from (DEV-RK943C): every other chosen filter applies, the list's own does not,
+ * so with Trondheim chosen the Role list offers only roles found in Trondheim, and the City list still offers
+ * every city for the chosen role. `own` null applies all three (the feed itself). `keep` is the fit check.
+ */
+export function jobsMatching(
+  jobs: readonly GlimtJob[],
+  filter: GlimtFilter,
+  own: keyof GlimtFilter | null = null,
+  keep: (j: GlimtJob) => boolean = () => true,
+): GlimtJob[] {
+  return jobs.filter(
+    (j) =>
+      (own === "city" || !filter.city || j.city === filter.city) &&
+      (own === "role" || !filter.role || j.roleKey === filter.role) &&
+      (own === "industry" || !filter.industry || j.industry === filter.industry) &&
+      keep(j),
+  );
+}
+
 function roleNamedMost(list: readonly GlimtJob[]): string {
   const seen = new Map<string, number>();
   for (const j of list) seen.set(j.role, (seen.get(j.role) ?? 0) + 1);
