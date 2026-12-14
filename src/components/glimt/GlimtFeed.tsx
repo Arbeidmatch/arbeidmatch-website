@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { ApplyGateButton } from "@/components/jobs/ApplyGateButton";
+import { cardImageAt, cardImageWidthFor } from "@/components/jobs/card-image";
 import { JobShareButton } from "@/components/jobs/JobEngagement";
 import { Dialog, marketShareUrl, RecommendButton, ShareLinks } from "@/components/jobs/MarketJobClient";
 import { shareNatively } from "@/components/jobs/native-share";
@@ -358,7 +359,9 @@ function Thumb({ job, size }: { job: GlimtJob; size: number }) {
       </span>
     );
   }
-  return <img src={job.photo} alt="" style={{ flex: "none", width: size, height: size, borderRadius: Math.round(size / 4.4), objectFit: "cover" }} />;
+  // ORDER 1067: a thumbnail asks for the small copy of the picture, not the one the big card draws.
+  const src = cardImageAt(job.photo, cardImageWidthFor(size * (typeof window === "undefined" ? 1 : window.devicePixelRatio || 1)));
+  return <img src={src} alt="" style={{ flex: "none", width: size, height: size, borderRadius: Math.round(size / 4.4), objectFit: "cover" }} />;
 }
 
 /** The public adverts already read in this visit, by id: Recommend me and Details read each once. */
