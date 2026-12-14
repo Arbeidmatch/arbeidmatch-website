@@ -1,6 +1,8 @@
 import { jwtVerify } from "jose";
 import { NextRequest, NextResponse } from "next/server";
 
+import { PREVIEW_COOKIE } from "@/lib/market-jobs/pure";
+
 // TODO(next16): Migrate this file to `proxy.ts` once routing behavior is validated in staging.
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -24,6 +26,9 @@ export async function middleware(request: NextRequest) {
   /** Article routes stay public for SEO; access control is enforced client-side via PaywallOverlay. */
   // ORDER 253: a registration link from a general advert carries ?ga=<advert>&ch=<site|facebook>;
   // the advert is kept for 30 days on .arbeidmatch.no, so RecOS counts the registration on it.
+  if (pathname === "/jobs") {
+    return jobsForVisitor(request);
+  }
   if (pathname.startsWith("/register/") || pathname === "/candidate-register") {
     return withAdvertSource(request);
   }
@@ -49,6 +54,29 @@ export async function middleware(request: NextRequest) {
   } catch {
     return NextResponse.redirect(new URL("/premium?locked=true", request.url));
   }
+}
+
+/**
+ * ORDER 1067 (DO 8): the job list from the edge for everybody but staff.
+ *
+ * The platform keys its cache on the address and refuses Vary: Cookie, so the
+ * staff preview cookie cannot be part of the key. The two are parted here,
+ * before the cache: a request with the cookie goes on to /jobs, rendered per
+ * request and never kept; any other page load is rewritten to /jobs/edge with
+ * the same query, which the edge keeps five minutes and refreshes in the
+ * background. The router's own requests (RSC) stay on /jobs as before, so a page
+ * load and a router payload never share an entry.
+ */
+const JOBS_EDGE_CACHE = "max-age=300, stale-while-revalidate=600";
+
+function jobsForVisitor(request: NextRequest): NextResponse {
+  const routerRequest = request.headers.has("rsc") || request.nextUrl.searchParams.has("_rsc");
+  if (request.cookies.has(PREVIEW_COOKIE) || routerRequest) return NextResponse.next();
+  const url = request.nextUrl.clone();
+  url.pathname = "/jobs/edge";
+  const res = NextResponse.rewrite(url);
+  res.headers.set("Vercel-CDN-Cache-Control", JOBS_EDGE_CACHE);
+  return res;
 }
 
 const ADVERT_ID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/;
