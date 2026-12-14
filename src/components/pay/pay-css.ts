@@ -25,7 +25,7 @@ export const PAY_CSS = `
     radial-gradient(110% 70% at 85% 10%,var(--stage2),var(--stage) 65%)}
 .pc .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 28px 10px}
 .pc .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
-.pc .coin{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#E8CF85,#C9A84C 55%,#9C7E2E);display:grid;place-items:center;color:var(--ink);font-weight:800;font-size:14px}
+.pc .coin{width:30px;height:30px;border-radius:50%;object-fit:contain;display:block}
 .pc .flip{background:none;border:1.5px solid var(--line);color:var(--fg);border-radius:999px;font:600 13px var(--font);padding:8px 14px;cursor:pointer;white-space:nowrap;text-decoration:none}
 .pc .lng{font:700 12px var(--mono);letter-spacing:.08em;color:var(--dim);display:flex;gap:6px}.pc .lng a{color:var(--dim);text-decoration:none}.pc .lng b{color:var(--fg)}
 .pc .trust{padding:0 28px 14px;font:500 11px var(--mono);letter-spacing:.06em;color:var(--dim);display:flex;gap:6px 18px;flex-wrap:wrap}

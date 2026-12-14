@@ -625,7 +625,7 @@ export default function PayCheck(props: PayCheckProps) {
         <div className="site">
           <div className="hd">
             <span className="logo">
-              <span className="coin">A</span>ArbeidMatch
+              <img className="coin" src="/brand/arbeidmatch-a-emblem.png" alt="ArbeidMatch Norge" width={30} height={30} />ArbeidMatch
             </span>
             <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <span className="lng">
