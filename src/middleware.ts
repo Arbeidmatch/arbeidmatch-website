@@ -61,22 +61,23 @@ export async function middleware(request: NextRequest) {
  *
  * The platform keys its cache on the address and refuses Vary: Cookie, so the
  * staff preview cookie cannot be part of the key. The two are parted here,
- * before the cache: a request with the cookie goes on to /jobs, rendered per
- * request and never kept; any other page load is rewritten to /jobs/edge with
- * the same query, which the edge keeps five minutes and refreshes in the
- * background. The router's own requests (RSC) stay on /jobs as before, so a page
- * load and a router payload never share an entry.
+ * before the cache: a plain page load of /jobs without the cookie is rewritten
+ * to /jobs/edge/list, an incremental page the edge keeps five minutes and
+ * refreshes in the background. Everything else goes on to /jobs, rendered per
+ * request and never kept: the cookie, the router's own RSC requests, and any
+ * query the list reads (a filter or a language), so the cache holds one copy.
+ * Tracking parameters a link from an advert carries do not change the list.
  */
-const JOBS_EDGE_CACHE = "max-age=300, stale-while-revalidate=600";
+const TRACKING_PARAM = /^(utm_[a-z]+|fbclid|gclid|msclkid)$/;
 
 function jobsForVisitor(request: NextRequest): NextResponse {
   const routerRequest = request.headers.has("rsc") || request.nextUrl.searchParams.has("_rsc");
-  if (request.cookies.has(PREVIEW_COOKIE) || routerRequest) return NextResponse.next();
+  const reads = [...request.nextUrl.searchParams.keys()].some((k) => !TRACKING_PARAM.test(k));
+  if (request.cookies.has(PREVIEW_COOKIE) || routerRequest || reads) return NextResponse.next();
   const url = request.nextUrl.clone();
-  url.pathname = "/jobs/edge";
-  const res = NextResponse.rewrite(url);
-  res.headers.set("Vercel-CDN-Cache-Control", JOBS_EDGE_CACHE);
-  return res;
+  url.pathname = "/jobs/edge/list";
+  url.search = "";
+  return NextResponse.rewrite(url);
 }
 
 const ADVERT_ID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/;

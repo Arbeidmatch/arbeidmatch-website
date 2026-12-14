@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 
-import { DEFAULT_OG_IMAGE } from "@/lib/nbPageMetadata";
 import { previewTokenFromCookies } from "@/lib/market-jobs/fetch";
-import { LIST_TEXTS, parseMarketLang, type MarketLang } from "@/lib/market-jobs/i18n";
-import { JobsBoard } from "./jobs-board";
+import { parseMarketLang } from "@/lib/market-jobs/i18n";
+import { JobsBoard, jobsMetadata } from "./jobs-board";
 
 /**
  * Every open job, and the way into the pages that answer a narrower question.
@@ -50,28 +49,8 @@ import { JobsBoard } from "./jobs-board";
  */
 export const dynamic = "force-dynamic";
 
-/**
- * ORDER 688: the title and description name the kind of work in the chosen
- * language and never a count "in Norway"; the address stays the one canonical
- * English page. Each description is under 160 characters, so a search result
- * shows it whole.
- */
-const OG_LOCALE: Record<MarketLang, string> = { en: "en_US", no: "nb_NO", ro: "ro_RO" };
-
-/**
- * ORDER 689: a filtered list is not a new page for search engines; every
- * address of it names the unfiltered list as canonical.
- */
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ lang?: string | string[] }> }): Promise<Metadata> {
-  const lang = parseMarketLang((await searchParams).lang);
-  const { metaTitle: title, metaDescription: description } = LIST_TEXTS[lang];
-  return {
-    title: { absolute: title },
-    description,
-    alternates: { canonical: "https://www.arbeidmatch.no/jobs" },
-    openGraph: { title, description, url: "https://www.arbeidmatch.no/jobs", locale: OG_LOCALE[lang], images: [DEFAULT_OG_IMAGE] },
-    twitter: { card: "summary_large_image", title, description, images: [DEFAULT_OG_IMAGE.url] },
-  };
+  return jobsMetadata(parseMarketLang((await searchParams).lang));
 }
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

@@ -30,12 +30,16 @@ function previewHeaders(token: string | null): Record<string, string> {
 
 const EMPTY: MarketJobsList = { jobs: [], privateTest: false, staff: false };
 
-/** The market jobs for this request. Empty, never an error, when the ATS has none or does not answer. */
-export async function fetchMarketJobs(token: string | null): Promise<MarketJobsList> {
+/**
+ * The market jobs for this request. Empty, never an error, when the ATS has none or does not answer.
+ * keepSeconds (ORDER 1067): the visitors' copy of /jobs kept at the edge reads them kept that long;
+ * a read with a preview token is never kept.
+ */
+export async function fetchMarketJobs(token: string | null, keepSeconds?: number): Promise<MarketJobsList> {
   try {
     const res = await fetch(`${atsBaseUrl()}/api/public/market-jobs`, {
       headers: previewHeaders(token),
-      cache: "no-store",
+      ...(keepSeconds && !token ? { next: { revalidate: keepSeconds } } : { cache: "no-store" as const }),
       signal: AbortSignal.timeout(3_000),
     });
     if (!res.ok) return EMPTY;

@@ -16,11 +16,12 @@ import type { PayPayload } from "./types";
  * null for "not public", "the figures cannot be counted" and "RecOS did not
  * answer" alike; the page then answers 404, never a blank slip.
  */
-export async function fetchPayCheck(token: string | null): Promise<PayPayload | null> {
+export async function fetchPayCheck(token: string | null, keepSeconds?: number): Promise<PayPayload | null> {
   try {
     const res = await fetch(`${atsBaseUrl()}/api/public/pay-check`, {
       headers: token ? { [PREVIEW_HEADER]: token } : {},
-      cache: "no-store",
+      // ORDER 1067: kept with the visitors' copy of /jobs at the edge; never with a preview token.
+      ...(keepSeconds && !token ? { next: { revalidate: keepSeconds } } : { cache: "no-store" as const }),
       signal: AbortSignal.timeout(6_000),
     });
     if (!res.ok) return null;

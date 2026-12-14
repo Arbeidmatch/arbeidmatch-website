@@ -1,3 +1,6 @@
+import type { Metadata } from "next";
+
+import { DEFAULT_OG_IMAGE } from "@/lib/nbPageMetadata";
 import { JobsListing } from "@/components/jobs/JobsListing";
 import { facetHrefsOf, facetLabel, facetPath, getBoard, jobsForFacet, listFacets } from "@/lib/jobs-facets";
 import { fetchMarketJobs } from "@/lib/market-jobs/fetch";
@@ -15,6 +18,32 @@ import { fetchPayCheck } from "@/lib/pay/fetch";
  * carrying the staff preview cookie, per request and never kept, and src/app/jobs/edge
  * for everybody else, kept at the edge for five minutes (src/middleware.ts decides which).
  */
+/**
+ * ORDER 688: the title and description name the kind of work in the chosen
+ * language and never a count "in Norway"; the address stays the one canonical
+ * English page. Each description is under 160 characters, so a search result
+ * shows it whole.
+ */
+const OG_LOCALE: Record<MarketLang, string> = { en: "en_US", no: "nb_NO", ro: "ro_RO" };
+
+/**
+ * ORDER 689: a filtered list is not a new page for search engines; every
+ * address of it names the unfiltered list as canonical.
+ */
+/** How long the visitors' copy of /jobs is kept (src/app/jobs/edge), and the reads it is drawn from. */
+export const EDGE_KEEP_SECONDS = 300;
+
+export function jobsMetadata(lang: MarketLang): Metadata {
+  const { metaTitle: title, metaDescription: description } = LIST_TEXTS[lang];
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: "https://www.arbeidmatch.no/jobs" },
+    openGraph: { title, description, url: "https://www.arbeidmatch.no/jobs", locale: OG_LOCALE[lang], images: [DEFAULT_OG_IMAGE] },
+    twitter: { card: "summary_large_image", title, description, images: [DEFAULT_OG_IMAGE.url] },
+  };
+}
+
 export async function JobsBoard({ params, token, cached }: { params: Record<string, string | string[] | undefined>; token: string | null; cached: boolean }) {
   const { jobs, totalOpen, ok, glimt } = await getBoard();
   // ORDER 1067: the copy kept at the edge is never one built without the ATS. A thrown error answers 500,
@@ -23,7 +52,7 @@ export async function JobsBoard({ params, token, cached }: { params: Record<stri
   // ORDER 820: Glimt draws these same jobs on a phone; the pay check's figures feed its Good to know card.
   // DEV-SBY7V8: read with the visitor's own preview cookie, as /pay reads it, so Glimt offers Check my pay
   // exactly where /pay answers (a staff preview while the switch is off, everyone after).
-  const payCheck = glimt ? await fetchPayCheck(token) : null;
+  const payCheck = glimt ? await fetchPayCheck(token, cached ? EDGE_KEEP_SECONDS : undefined) : null;
   const facets = await listFacets();
   // ORDER 689: every choice is read from the address; ?search=, ?location= and
   // ?english=1 keep working as the word search, the place search and "English works".
@@ -31,7 +60,7 @@ export async function JobsBoard({ params, token, cached }: { params: Record<stri
   // ORDER 514: the market jobs, read per request with this visitor's own preview
   // cookie and never cached. Without a staff preview the ATS returns none, so a
   // visitor sees exactly our own list while the Go public switch is off.
-  const market = await fetchMarketJobs(token);
+  const market = await fetchMarketJobs(token, cached ? EDGE_KEEP_SECONDS : undefined);
   // EN | NO | RO (rule 7) only where market jobs are on the list: a staff preview
   // today, everyone after Go public. Until then a visitor's /jobs is exactly the
   // English page it was, whatever ?lang= says.

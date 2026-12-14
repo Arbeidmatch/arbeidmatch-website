@@ -55,7 +55,11 @@ function ActionButton({ action, style }: { action: NonNullable<ReturnType<typeof
 }
 
 function CandidateTabs({ pathname }: { pathname: string }) {
-  const search = useSearchParams()?.toString() ?? "";
+  return <CandidateTabsRow pathname={pathname} search={useSearchParams()?.toString() ?? ""} />;
+}
+
+/** ORDER 1067: also the fallback, so a page kept at the edge (no query) carries the row in its HTML. */
+function CandidateTabsRow({ pathname, search }: { pathname: string; search: string }) {
   const active = activeCandidateTab(pathname, search);
   return (
     <nav className="cnav" aria-label="For candidates">
@@ -210,7 +214,7 @@ export default function SiteHeader() {
         </div>
       </header>
       {isCandidatePath(pathname) ? (
-        <Suspense fallback={null}>
+        <Suspense fallback={<CandidateTabsRow pathname={pathname} search="" />}>
           <CandidateTabs pathname={pathname} />
         </Suspense>
       ) : null}
