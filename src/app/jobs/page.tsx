@@ -80,8 +80,11 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { jobs, totalOpen, ok, glimt } = await getBoard();
+  const token = await previewTokenFromCookies();
   // ORDER 820: Glimt draws these same jobs on a phone; the pay check's figures feed its Good to know card.
-  const payCheck = glimt ? await fetchPayCheck(null) : null;
+  // DEV-SBY7V8: read with the visitor's own preview cookie, as /pay reads it, so Glimt offers Check my pay
+  // exactly where /pay answers (a staff preview while the switch is off, everyone after).
+  const payCheck = glimt ? await fetchPayCheck(token) : null;
   const facets = await listFacets();
   const params = await searchParams;
   // ORDER 689: every choice is read from the address; ?search=, ?location= and
@@ -90,7 +93,6 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   // ORDER 514: the market jobs, read per request with this visitor's own preview
   // cookie and never cached. Without a staff preview the ATS returns none, so a
   // visitor sees exactly our own list while the Go public switch is off.
-  const token = await previewTokenFromCookies();
   const market = await fetchMarketJobs(token);
   // EN | NO | RO (rule 7) only where market jobs are on the list: a staff preview
   // today, everyone after Go public. Until then a visitor's /jobs is exactly the

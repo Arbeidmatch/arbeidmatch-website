@@ -1318,9 +1318,12 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         <button type="button" aria-label="Previous" onClick={() => (window.clearInterval(timers.current.page), setPage((p) => Math.max(0, p - 1)))} className="gl-unset" style={{ position: "absolute", left: 0, top: 100, width: "35%", bottom: 170 }} />
         <button type="button" aria-label="Next" onClick={() => (window.clearInterval(timers.current.page), setPage((p) => Math.min(total - 1, p + 1)))} className="gl-unset" style={{ position: "absolute", right: 0, top: 100, width: "65%", bottom: 170 }} />
         <div className="gl-fx" style={{ position: "absolute", left: 26, right: 26, bottom: 70, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <button type="button" onClick={() => (window.clearInterval(timers.current.page), setPayOpen(true))} className="gl-unset gl-btn gl-gold" style={{ alignSelf: "stretch", height: 54, flex: "none" }}>
-            Check my pay
-          </button>
+          {/* DEV-SBY7V8: only where /pay answers this visitor; otherwise the window opened on a 404. */}
+          {pay.live ? (
+            <button type="button" onClick={() => (window.clearInterval(timers.current.page), setPayOpen(true))} className="gl-unset gl-btn gl-gold" style={{ alignSelf: "stretch", height: 54, flex: "none" }}>
+              Check my pay
+            </button>
+          ) : null}
           {lockLine(
             <>
               <Svg d="M6 15l6-6 6 6" size={16} width={3} />
@@ -1935,9 +1938,11 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
               ) : null}
             </div>
             <div style={{ marginTop: 24, display: "flex", alignItems: "center", gap: 16 }}>
-              <button type="button" onClick={() => (window.clearInterval(timers.current.page), setPayOpen(true))} className="gl-unset gl-btn gl-gold" style={{ flex: "none", width: 200, height: 44, borderRadius: 14 }}>
-                Check my pay
-              </button>
+              {pay.live ? (
+                <button type="button" onClick={() => (window.clearInterval(timers.current.page), setPayOpen(true))} className="gl-unset gl-btn gl-gold" style={{ flex: "none", width: 200, height: 44, borderRadius: 14 }}>
+                  Check my pay
+                </button>
+              ) : null}
               <button type="button" aria-label="Previous page" aria-disabled={pg === 0} onClick={() => turn(-1)} className="gl-unset" style={{ width: 44, height: 44, borderRadius: "50%", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.35)", display: "flex", alignItems: "center", justifyContent: "center", opacity: pg === 0 ? 0.4 : 1 }}>
                 <Svg d="M15 18l-6-6 6-6" size={20} stroke="#fff" />
               </button>
@@ -2039,7 +2044,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         </div>
       </header>
 
-      <GlimtRail open={railOpen} onOpenChange={setRailOpen} onJobs={() => toTop(true)} onFit={() => setQuiz({ step: 0 })} onPay={() => setPayOpen(true)} registerHref={regHref} signInHref={signInHref} />
+      <GlimtRail open={railOpen} onOpenChange={setRailOpen} onJobs={() => toTop(true)} onFit={() => setQuiz({ step: 0 })} onPay={pay.live ? () => setPayOpen(true) : undefined} registerHref={regHref} signInHref={signInHref} />
     </>
   );
 
@@ -2404,7 +2409,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           )
         : null}
 
-      {payOpen ? (
+      {payOpen && pay.live ? (
         <div role="dialog" aria-label="Check my pay" style={{ position: "absolute", inset: 0, zIndex: 9, background: "#0D1B2A" }}>
           <iframe src={payHref} title="Check my pay" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, display: "block" }} />
           <button type="button" onClick={() => setPayOpen(false)} aria-label="Back to the jobs" className="gl-unset" style={{ position: "absolute", right: 14, top: 14, width: 40, height: 40, borderRadius: "50%", background: "rgba(13,27,42,.75)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.3)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -2947,7 +2952,8 @@ export const VISITOR_RAIL = ["Jobs", "Do you fit?", "Check my pay", "Create a pr
  * The left rail on a computer (boards Main and Menu): 72 px of icons, 272 px with the names while
  * the mouse or the keyboard is on it, and the screen beside it moves right (the root's data-rail).
  * For a visitor: Jobs (here), Do you fit? (the check), Check my pay (the pay check), and at the
- * bottom Create a profile (gold, to the registration with source glimt) and Sign in.
+ * bottom Create a profile (gold, to the registration with source glimt) and Sign in. Without onPay
+ * (the pay check does not answer this visitor, DEV-SBY7V8) Check my pay is left out.
  */
 export function GlimtRail({
   open,
@@ -2962,7 +2968,7 @@ export function GlimtRail({
   onOpenChange: (open: boolean) => void;
   onJobs: () => void;
   onFit: () => void;
-  onPay: () => void;
+  onPay?: () => void;
   registerHref: string;
   signInHref: string;
 }) {
@@ -2989,10 +2995,12 @@ export function GlimtRail({
         <Svg d="M5 12l5 5L19 7" size={24} stroke="#fff" />
         <span className="gd-name">{fit}</span>
       </button>
-      <button type="button" aria-label={pay} onClick={onPay} className="gl-unset" style={item}>
-        <Svg d="M4 19h16M7 16V9M12 16V5M17 16v-4" size={24} stroke="#fff" />
-        <span className="gd-name">{pay}</span>
-      </button>
+      {onPay ? (
+        <button type="button" aria-label={pay} onClick={onPay} className="gl-unset" style={item}>
+          <Svg d="M4 19h16M7 16V9M12 16V5M17 16v-4" size={24} stroke="#fff" />
+          <span className="gd-name">{pay}</span>
+        </button>
+      ) : null}
       <span style={{ flex: 1 }} />
       <a href={registerHref} aria-label={create} style={{ ...item, background: "linear-gradient(180deg, #D8B95C, #C9A84C)", color: "#0D1B2A", fontWeight: 800 }}>
         <Svg d="M9 12a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M19 8v6M16 11h6" size={24} stroke="#0D1B2A" width={2.2} />

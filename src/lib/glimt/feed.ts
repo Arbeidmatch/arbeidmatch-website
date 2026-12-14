@@ -169,6 +169,11 @@ export type GlimtPayFacts = {
   tax: { rate: number; ceiling: number; year: number } | null;
   eurNok: number | null;
   monthHours: number | null;
+  /**
+   * Whether /pay answers this visitor (DEV-SBY7V8): RecOS gave a pay check. While the owner's switch is
+   * off it does not for a visitor, /pay is this site's 404, and Glimt shows no Check my pay to open it.
+   */
+  live: boolean;
 };
 
 /** "≈ 3 870 EUR/month before tax", or null when the advert or the rate gives no figure. Non-breaking spaces. */

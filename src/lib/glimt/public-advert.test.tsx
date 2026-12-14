@@ -70,14 +70,14 @@ describe("Glimt feed with the public adverts (ORDER 860)", () => {
 
   it("the counter counts both kinds", () => {
     const jobs = glimtFeedJobs([own("a")], [card({ id: "M-1" }), card({ id: "M-2" })], []);
-    const html = renderToStaticMarkup(<GlimtFeed jobs={jobs} cards={GLIMT_CARD_DEFAULTS} trades={[]} pay={{ trades: {}, tax: null, eurNok: null, monthHours: null }} signInHref="/candidate-login" onClose={() => undefined} />);
+    const html = renderToStaticMarkup(<GlimtFeed jobs={jobs} cards={GLIMT_CARD_DEFAULTS} trades={[]} pay={{ trades: {}, tax: null, eurNok: null, monthHours: null, live: false }} signInHref="/candidate-login" onClose={() => undefined} />);
     expect(html).toContain("1 of 3");
   });
 
   it("a public advert never gets our sign or our logo, and its button is Recommend me", () => {
     const jobs = glimtFeedJobs([], [card()], []);
     expect(jobs[0].engagement).toBeNull();
-    const html = renderToStaticMarkup(<GlimtFeed jobs={jobs} cards={GLIMT_CARD_DEFAULTS} trades={[]} pay={{ trades: {}, tax: null, eurNok: null, monthHours: null }} signInHref="/candidate-login" onClose={() => undefined} />);
+    const html = renderToStaticMarkup(<GlimtFeed jobs={jobs} cards={GLIMT_CARD_DEFAULTS} trades={[]} pay={{ trades: {}, tax: null, eurNok: null, monthHours: null, live: false }} signInHref="/candidate-login" onClose={() => undefined} />);
     expect(html).toContain("Public advert");
     expect(html).toContain("Recommend me");
     expect(html).not.toContain("We employ");

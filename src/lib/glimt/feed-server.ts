@@ -78,7 +78,7 @@ export function glimtJobOf(job: PublicJob): GlimtJob {
 
 /** The pay check's figures per trade, as the approved pay check shows them; a trade without a figure is left out. */
 export function glimtPayFacts(payload: PayPayload | null): GlimtPayFacts {
-  if (!payload) return { trades: {}, tax: null, eurNok: null, monthHours: null };
+  if (!payload) return { trades: {}, tax: null, eurNok: null, monthHours: null, live: false };
   const trades: GlimtPayFacts["trades"] = {};
   for (const t of payload.trades) {
     const key = t.jobTradeKey ?? null;
@@ -97,6 +97,6 @@ export function glimtPayFacts(payload: PayPayload | null): GlimtPayFacts {
       slug: t.key,
     };
   }
-  return { trades, tax: payload.tax ?? null, eurNok: payload.fx?.EUR?.nokPerUnit ?? null, monthHours: payload.monthHours ?? null };
+  return { trades, tax: payload.tax ?? null, eurNok: payload.fx?.EUR?.nokPerUnit ?? null, monthHours: payload.monthHours ?? null, live: true };
 }
 

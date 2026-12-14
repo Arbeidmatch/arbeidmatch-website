@@ -19,6 +19,10 @@ const contentSecurityPolicy = [
 
 const projectMapPolicy = contentSecurityPolicy.replace("connect-src 'self'", "connect-src 'self' https://tiles.maps.eox.at https://cache.kartverket.no") + "; worker-src 'self' blob:";
 
+/** /jobs may frame this site's own pages (Glimt's Check my pay); /pay may be framed by this site only. */
+const glimtJobsPolicy = contentSecurityPolicy.replace("frame-src https:", "frame-src 'self' https:");
+const payPolicy = contentSecurityPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
+
 const nextConfig: NextConfig = {
   // Keep the immersive document independent of the agency navigation and page scroll.
   async rewrites() {
@@ -83,6 +87,19 @@ const nextConfig: NextConfig = {
       {
         source: "/recos",
         headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy.replace("frame-src https:", "frame-src 'self' https:") }],
+      },
+      // DEV-SBY7V8: Glimt on /jobs opens Check my pay as /pay in a frame of its own. The global
+      // frame-src left it out and /pay refused every frame (DENY), so the window showed a broken page.
+      {
+        source: "/jobs",
+        headers: [{ key: "Content-Security-Policy", value: glimtJobsPolicy }],
+      },
+      {
+        source: "/pay/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: payPolicy },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
       },
       {
         source: "/recos-experience/index.html",
