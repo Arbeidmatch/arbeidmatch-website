@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { applyNextStep, contractLabel, hiringModelLabel, hiringModelLabelNo } from "./job-contract";
+import { applyNextStep, contractLabel, glimtEmployerLine, hiringModelLabel, hiringModelLabelNo } from "./job-contract";
+
+/**
+ * DEV-2D33R2, 15 December 2026: Glimt said Contract "Network partner" and
+ * Employer "ArbeidMatch" on a recruitment job. The ATS sends "ArbeidMatch"
+ * as the label of every unnamed client, so the label alone must not decide.
+ */
+describe("Glimt's Employer line", () => {
+  it("never names ArbeidMatch as the employer of a recruitment job", () => {
+    expect(glimtEmployerLine({ engagement: "recruitment", employer_kind: "client_unnamed", employer_label: "ArbeidMatch" }, "x")).toBe("Network partner");
+  });
+  it("names us on staffing, a client only when the client agreed, and the label when nobody said", () => {
+    expect(glimtEmployerLine({ engagement: "staffing", employer_kind: "client_unnamed", employer_label: "ArbeidMatch" }, "x")).toBe("ArbeidMatch");
+    expect(glimtEmployerLine({ engagement: "recruitment", employer_kind: "client_named", employer_label: "Firm AS" }, "x")).toBe("Firm AS");
+    expect(glimtEmployerLine({ engagement: null, employer_kind: "client_unnamed", employer_label: "ArbeidMatch" }, "x")).toBe("ArbeidMatch");
+    expect(glimtEmployerLine({ engagement: null, employer_label: "" }, "Client of ArbeidMatch")).toBe("Client of ArbeidMatch");
+  });
+});
 
 describe("job contract copy", () => {
   it.each([

@@ -40,6 +40,25 @@ export function hiringModelLabelNo(model: HiringModel): string | null {
 }
 
 /**
+ * Glimt's Employer line, by the same rule as the job page's Employer row.
+ *
+ * DEV-2D33R2, 15 December 2026 (his words: "Contractul nu este corect si nici
+ * angajatorul"). Glimt put the hiring model in its Contract row and the ATS's
+ * public organisation name, "ArbeidMatch", in its Employer row, so a
+ * recruitment job said Contract "Network partner" and Employer "ArbeidMatch":
+ * both wrong. "ArbeidMatch" is who runs the search when the client is not
+ * named, not who employs; on a recruitment job the client does. The Contract
+ * row carries the contract type, as on the job page.
+ */
+export function glimtEmployerLine(job: { engagement?: HiringModel; employer_kind?: string | null; employer_label?: string | null }, fallback: string): string {
+  const label = (job.employer_label ?? "").trim();
+  if (job.engagement === "staffing") return "ArbeidMatch";
+  if (job.employer_kind === "client_named" && label) return label;
+  if (job.engagement === "recruitment") return "Network partner";
+  return label || fallback;
+}
+
+/**
  * What happens after the person presses Apply, which is not the same sentence
  * for the two arrangements.
  *

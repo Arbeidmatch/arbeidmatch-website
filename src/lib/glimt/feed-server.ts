@@ -6,7 +6,7 @@ import "server-only";
  */
 
 import { atsBaseUrl, jobEmployerLabel, jobFacts, jobReference, jobUrl, rateLine, type PublicJob } from "@/lib/jobs-fetch";
-import { applyNextStep, hiringModelLabel } from "@/lib/job-contract";
+import { applyNextStep, contractLabel, glimtEmployerLine } from "@/lib/job-contract";
 import type { PayPayload } from "@/lib/pay/types";
 import type { GlimtJobFacts } from "./rules";
 import { glimtEngagement, glimtRoleOf, type GlimtJob, type GlimtPayFacts } from "./feed";
@@ -49,7 +49,8 @@ export function glimtJobOf(job: PublicJob): GlimtJob {
     hourly,
     city: (job.location ?? "").trim(),
     country: (job.country ?? "").trim() || "Norway",
-    employer: job.employer_label?.trim() || jobEmployerLabel(job),
+    // DEV-2D33R2: who employs, never the ATS's "ArbeidMatch" on a recruitment job (job-contract.ts).
+    employer: glimtEmployerLine(job, jobEmployerLabel(job)),
     facts: jobFacts(job),
     photo: absolute(job.image_url),
     views: Number(job.public_views ?? 0) || 0,
@@ -59,7 +60,8 @@ export function glimtJobOf(job: PublicJob): GlimtJob {
     reference: jobReference(job),
     housing: job.accommodation?.label?.trim() || null,
     rotation: rotation && !/^(no|none|nei|ingen|-)$/i.test(rotation) ? rotation : null,
-    contract: job.engagement === "staffing" ? "Employed by ArbeidMatch" : job.engagement === "recruitment" ? hiringModelLabel("recruitment") : null,
+    // The contract type, as on the job page; who employs is the Employer row (DEV-2D33R2).
+    contract: contractLabel((job as { employment_type?: string | null }).employment_type),
     engagement: glimtEngagement(job.engagement),
     needs: Array.isArray(j.skills_required) ? j.skills_required.map((s) => String(s).trim()).filter(Boolean).slice(0, 8) : [],
     video: j.video_url?.trim() || null,

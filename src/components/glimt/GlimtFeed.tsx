@@ -2539,14 +2539,14 @@ function detailsData(job: GlimtJob, pay: GlimtPayFacts, advert: GlimtAdvert | "l
       </>,
     ],
     ["Hours", job.hours],
-    ["Contract", job.contract],
+    // DEV-2D33R2: Contract is the contract type (the advert's, once read), never who employs.
+    ["Contract", full?.employment ?? job.contract],
     ["Employer", job.employer],
     ["Rotation", job.rotation],
     ["Shift", job.shift],
     ["Housing", job.housing],
     ["Travel", job.travel],
     ["Start", full?.start ?? null],
-    ["Employment type", full?.employment ?? null],
     ["Posted", job.posted ? new Date(job.posted).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : null],
   ];
   // The job page's chips: the certificates and every skill once the advert is read, the list's skills until then.

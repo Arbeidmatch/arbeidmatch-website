@@ -134,6 +134,8 @@ export type PublicJob = {
   has_own_photo?: boolean | null;
   /** Who is named on the advert, resolved once in the ATS. */
   employer_label?: string | null;
+  /** How the ATS resolved that label: "us", "client_named" or "client_unnamed". */
+  employer_kind?: string | null;
   /** Set on the postings whose trade the law itself certifies. */
   public_requires_dsb?: boolean | null;
   /** ORDER 617: the advert says Norwegian is required (set in RecOS from the employer's advert). */
