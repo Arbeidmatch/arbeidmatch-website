@@ -1331,7 +1331,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     const afterJob = s?.kind === "facts" ? s.afterJob : -1;
     const key = shown[afterJob]?.fit?.trade_key ?? null;
     const slug = key ? pay.trades[key]?.slug : null;
-    return slug ? `/pay/${encodeURIComponent(slug)}` : "/pay";
+    return payFrameHref(slug);
   })();
 
   const qpRows = (() => {
@@ -2401,14 +2401,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           )
         : null}
 
-      {payOpen && pay.live ? (
-        <div role="dialog" aria-label="Check my pay" style={{ position: "absolute", inset: 0, zIndex: 9, background: "#0D1B2A" }}>
-          <iframe src={payHref} title="Check my pay" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, display: "block" }} />
-          <button type="button" onClick={() => setPayOpen(false)} aria-label="Back to the jobs" className="gl-unset" style={{ position: "absolute", right: 14, top: 14, width: 40, height: 40, borderRadius: "50%", background: "rgba(13,27,42,.75)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.3)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Svg d="M6 6l12 12M18 6L6 18" size={18} stroke="#fff" width={2.6} />
-          </button>
-        </div>
-      ) : null}
+      {payOpen && pay.live ? <GlimtPayWindow href={payHref} onClose={() => setPayOpen(false)} /> : null}
 
       {details && wide ? (
         details.advert ? (
@@ -2934,6 +2927,74 @@ export function GlimtPublicDetails({
         )}
       </div>
     </>
+  );
+}
+
+/**
+ * ORDER 950: the address Glimt frames for Check my pay. frame=1 tells the pay page it is drawn inside
+ * Glimt, so it leaves out the site's own header and footer under Glimt's close button.
+ */
+export function payFrameHref(slug: string | null | undefined): string {
+  return slug ? `/pay/${encodeURIComponent(slug)}?frame=1` : "/pay?frame=1";
+}
+
+/** Marks the pay check's own page; a frame that loaded anything else (a refusal, a 404, a network error) failed. */
+export const PAY_FRAME_MARK = "data-pay-check";
+
+/** How long the pay window waits for the frame before it says the pay check could not be opened. */
+const PAY_FRAME_WAIT_MS = 15000;
+
+/** ORDER 950: true when the frame holds the pay check itself, read on the frame's load (same site only). */
+export function payFrameShowsPayCheck(frame: HTMLIFrameElement | null): boolean {
+  try {
+    return Boolean(frame?.contentDocument?.querySelector(`[${PAY_FRAME_MARK}]`));
+  } catch {
+    // A page the browser refused or replaced with its own error is not readable from here.
+    return false;
+  }
+}
+
+/** ORDER 950: what the pay window shows when the frame could not be loaded: one line and the same address in a new tab. */
+export function GlimtPayFailed({ href }: { href: string }) {
+  return (
+    <div role="alert" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, padding: 24, textAlign: "center" }}>
+      <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "#fff" }}>The pay check could not be opened</p>
+      <a href={href} target="_blank" rel="noopener" className="gl-unset gl-btn gl-gold" style={{ height: 48, padding: "0 22px", display: "inline-flex", alignItems: "center" }}>
+        Open in a new tab
+      </a>
+    </div>
+  );
+}
+
+/** Check my pay: the pay check in a frame over the feed, with the close button back to the same job. */
+function GlimtPayWindow({ href, onClose }: { href: string; onClose: () => void }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [state, setState] = useState<"loading" | "ok" | "failed">("loading");
+  useEffect(() => {
+    if (state !== "loading") return;
+    const t = window.setTimeout(() => setState("failed"), PAY_FRAME_WAIT_MS);
+    return () => window.clearTimeout(t);
+  }, [state]);
+  // The new tab opens the page itself, with the site around it.
+  const tabHref = href.replace(/[?&]frame=1$/, "");
+  return (
+    <div role="dialog" aria-label="Check my pay" style={{ position: "absolute", inset: 0, zIndex: 9, background: "#0D1B2A" }}>
+      {state === "failed" ? (
+        <GlimtPayFailed href={tabHref} />
+      ) : (
+        <iframe
+          ref={frame}
+          src={href}
+          title="Check my pay"
+          onLoad={() => setState(payFrameShowsPayCheck(frame.current) ? "ok" : "failed")}
+          onError={() => setState("failed")}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, display: "block" }}
+        />
+      )}
+      <button type="button" onClick={onClose} aria-label="Back to the jobs" className="gl-unset" style={{ position: "absolute", right: 14, top: 14, width: 40, height: 40, borderRadius: "50%", background: "rgba(13,27,42,.75)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.3)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Svg d="M6 6l12 12M18 6L6 18" size={18} stroke="#fff" width={2.6} />
+      </button>
+    </div>
   );
 }
 

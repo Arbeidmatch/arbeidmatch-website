@@ -3,8 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import nextConfig from "../../../next.config";
-import { GlimtRail, VISITOR_RAIL } from "@/components/glimt/GlimtFeed";
+import { GlimtPayFailed, GlimtRail, payFrameHref, VISITOR_RAIL } from "@/components/glimt/GlimtFeed";
+import { PAY_FRAME_CSS, payFramed } from "@/app/pay/frame";
 import { glimtPayFacts } from "@/lib/glimt/feed-server";
+import type { PayPayload } from "@/lib/pay/types";
+import fixture from "@/lib/pay/fixture.test-data.json";
 
 const noop = () => undefined;
 
@@ -48,5 +51,51 @@ describe("Glimt's Check my pay opens (DEV-SBY7V8)", () => {
     const html = renderToStaticMarkup(<GlimtRail open={false} onOpenChange={noop} onJobs={noop} onFit={noop} registerHref="/r" signInHref="/s" />);
     const labels = [...html.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]);
     expect(labels).toEqual(["Glimt menu", ...VISITOR_RAIL.filter((l) => l !== "Check my pay")]);
+  });
+
+  it("/jobs, /stilling/<x> and the home page keep refusing every frame (ORDER 950)", async () => {
+    for (const path of ["/", "/jobs", "/stilling/x"]) {
+      const h = await headersFor(path);
+      expect(h["X-Frame-Options"]).toBe("DENY");
+      expect(h["Content-Security-Policy"]).toContain("frame-ancestors 'none'");
+    }
+  });
+
+  it("no rule lets another origin frame a page", async () => {
+    const rules = ((await nextConfig.headers?.()) ?? []) as Rule[];
+    for (const r of rules) {
+      for (const h of r.headers) {
+        if (h.key === "X-Frame-Options") expect(["DENY", "SAMEORIGIN"]).toContain(h.value);
+        const fa = h.key === "Content-Security-Policy" ? /frame-ancestors ([^;]*)/.exec(h.value)?.[1].trim() : undefined;
+        if (fa !== undefined) expect(["'none'", "'self'"]).toContain(fa);
+      }
+    }
+  });
+
+  it("with a trade in the pay check the rail offers Check my pay; without one it does not", () => {
+    const payload = fixture as unknown as PayPayload;
+    expect(glimtPayFacts(payload).live).toBe(true);
+    expect(glimtPayFacts({ ...payload, trades: [] }).live).toBe(false);
+    const html = renderToStaticMarkup(<GlimtRail open={false} onOpenChange={noop} onJobs={noop} onFit={noop} onPay={noop} registerHref="/r" signInHref="/s" />);
+    const labels = [...html.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]);
+    expect(labels).toEqual(["Glimt menu", ...VISITOR_RAIL]);
+  });
+
+  it("Glimt frames the pay check with frame=1, and only frame=1 hides the site's header and footer", () => {
+    expect(payFrameHref("electrician")).toBe("/pay/electrician?frame=1");
+    expect(payFrameHref(null)).toBe("/pay?frame=1");
+    expect(payFramed("1")).toBe(true);
+    expect(payFramed(undefined)).toBe(false);
+    expect(payFramed(["1", "1"])).toBe(false);
+    expect(PAY_FRAME_CSS).toMatch(/\.s-h/);
+    expect(PAY_FRAME_CSS).toMatch(/\.s-f/);
+  });
+
+  it("a frame that could not load shows one line and the same address in a new tab", () => {
+    const html = renderToStaticMarkup(<GlimtPayFailed href="/pay/electrician" />);
+    expect(html).toContain("The pay check could not be opened");
+    expect(html).toContain('href="/pay/electrician"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain("Open in a new tab");
   });
 });

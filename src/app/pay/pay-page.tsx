@@ -10,6 +10,8 @@ import { fetchPayCheck } from "@/lib/pay/fetch";
 import { payJobsFrom } from "@/lib/pay/jobs";
 import { tradeBySlug, tradeSlug, type PayLang } from "@/lib/pay/pure";
 
+import { PAY_FRAME_CSS } from "./frame";
+
 const sans = Inter({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700", "800", "900"], variable: "--font-pay-sans", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], weight: ["500", "700"], variable: "--font-pay-mono", display: "swap" });
 
@@ -18,8 +20,9 @@ export function payLang(raw: string | string[] | undefined): PayLang {
   return parseMarketLang(raw) === "no" ? "no" : "en";
 }
 
-function withLang(path: string, lang: PayLang): string {
-  return lang === "no" ? `${path}?lang=no` : path;
+function withLang(path: string, lang: PayLang, frame = false): string {
+  const q = [lang === "no" ? "lang=no" : null, frame ? "frame=1" : null].filter(Boolean).join("&");
+  return q ? `${path}?${q}` : path;
 }
 
 export function payMetadata(lang: PayLang): Metadata {
@@ -36,7 +39,7 @@ export function payMetadata(lang: PayLang): Metadata {
  * so an anonymous visitor gets this site's 404. A trade the payload does not
  * offer (unknown, or without a live figure) falls back to /pay.
  */
-export async function PayPage({ slug, lang }: { slug: string | null; lang: PayLang }) {
+export async function PayPage({ slug, lang, frame = false }: { slug: string | null; lang: PayLang; frame?: boolean }) {
   const token = await previewTokenFromCookies();
   const payload = await fetchPayCheck(token);
   // No public answer, no figures, or no trade with a live figure: there is no page, never an empty slip.
@@ -44,7 +47,7 @@ export async function PayPage({ slug, lang }: { slug: string | null; lang: PayLa
   let given: string | null = null;
   if (slug !== null) {
     const t = tradeBySlug(payload, slug);
-    if (!t) redirect(withLang("/pay", lang));
+    if (!t) redirect(withLang("/pay", lang, frame));
     given = t.key;
   }
   const market = await fetchMarketJobs(token);
@@ -52,7 +55,9 @@ export async function PayPage({ slug, lang }: { slug: string | null; lang: PayLa
   const here = slug === null ? "/pay" : `/pay/${tradeSlug(given as string)}`;
   const register = candidateRegisterHref("site");
   return (
-    <div className={`${sans.variable} ${mono.variable}`} style={{ width: "100%" }}>
+    // data-pay-check: Glimt's window reads it to know the frame holds the pay check (ORDER 950).
+    <div className={`${sans.variable} ${mono.variable}`} style={{ width: "100%" }} data-pay-check="">
+      {frame ? <style>{PAY_FRAME_CSS}</style> : null}
       <PayCheck
         payload={payload}
         given={given}
@@ -61,7 +66,7 @@ export async function PayPage({ slug, lang }: { slug: string | null; lang: PayLa
         registerHref={lang === "no" ? `${register}${register.includes("?") ? "&" : "?"}lang=no` : register}
         employersHref="/for-employers"
         newsletterHref="/newsletter"
-        langHref={{ en: here, no: `${here}?lang=no` }}
+        langHref={{ en: withLang(here, "en", frame), no: withLang(here, "no", frame) }}
       />
     </div>
   );
