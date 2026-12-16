@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { payFontClass } from "@/app/fonts/pay-fonts";
 import { notFound, redirect } from "next/navigation";
 
 import PayCheck from "@/components/pay/PayCheck";
@@ -11,9 +11,6 @@ import { payJobsFrom } from "@/lib/pay/jobs";
 import { tradeBySlug, tradeSlug, type PayLang } from "@/lib/pay/pure";
 
 import { PAY_FRAME_CSS } from "./frame";
-
-const sans = Inter({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700", "800", "900"], variable: "--font-pay-sans", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], weight: ["500", "700"], variable: "--font-pay-mono", display: "swap" });
 
 /** The pay check speaks English and Norwegian (rule: candidates read EN and NO); any other choice reads English. */
 export function payLang(raw: string | string[] | undefined): PayLang {
@@ -56,7 +53,7 @@ export async function PayPage({ slug, lang, frame = false }: { slug: string | nu
   const register = candidateRegisterHref("site");
   return (
     // data-pay-check: Glimt's window reads it to know the frame holds the pay check (ORDER 950).
-    <div className={`${sans.variable} ${mono.variable}`} style={{ width: "100%" }} data-pay-check="">
+    <div className={payFontClass} style={{ width: "100%" }} data-pay-check="">
       {frame ? <style>{PAY_FRAME_CSS}</style> : null}
       <PayCheck
         payload={payload}

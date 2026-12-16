@@ -2,6 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The faces live in src/app/fonts: one family is a latin and a latin-ext file, joined here. */
+.site-faces {
+  --font-sans: var(--font-sans-latin), var(--font-sans-ext);
+  --font-serif: var(--font-serif-latin), var(--font-serif-ext);
+}
+
+.pay-faces {
+  --font-pay-sans: var(--font-pay-sans-latin), var(--font-pay-sans-ext);
+  --font-pay-mono: var(--font-pay-mono-latin), var(--font-pay-mono-ext);
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 100px;

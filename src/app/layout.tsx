@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { siteFontClass } from "./fonts/site-fonts";
 import "./globals.css";
 import "./site.css";
 import SiteHeader from "@/components/site/SiteHeader";
@@ -19,27 +19,6 @@ import { NumbersProvider } from "@/components/NumbersProvider";
 import { getSiteNumbers } from "@/lib/numbers";
 
 const DeferredAppOverlays = dynamic(() => import("@/components/client/DeferredAppOverlays"), { loading: () => null });
-
-const fontSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-  adjustFontFallback: true,
-  preload: true,
-});
-
-/**
- * The headline face of the brief of 29 October 2026, for "Rask forespørsel",
- * which opens over any page. Not preloaded: it is fetched only when used.
- */
-const fontSerif = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-  variable: "--font-serif",
-  display: "swap",
-  preload: false,
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.arbeidmatch.no"),
@@ -110,7 +89,7 @@ export default async function RootLayout({
     // "en" as rendered, corrected per page before first paint: most pages are
     // English and the employer side is Norwegian. See src/lib/pageLang.ts.
     // suppressHydrationWarning: the head script changes `lang` before React hydrates.
-    <html lang="en" suppressHydrationWarning className={`h-full overflow-x-hidden antialiased ${fontSans.variable} ${fontSerif.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`h-full overflow-x-hidden antialiased ${siteFontClass}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: pageLangInlineScript() }} />
       </head>
