@@ -138,6 +138,8 @@ const GLIMT_CSS = `
 .glimt .gl-feed::-webkit-scrollbar{display:none}
 .glimt .gl-slide{position:relative;height:100%;flex:none;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
 .glimt .gl-unset{all:unset;cursor:pointer;box-sizing:border-box}
+.glimt .gl-chip{position:relative}
+.glimt .gl-chip::after{content:"";position:absolute;left:-2px;right:-2px;top:-6px;bottom:-6px}
 .glimt .gl-btn{flex:1;height:50px;border-radius:16px;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;border:0;box-sizing:border-box}
 .glimt .gl-tall{height:54px;width:100%}
 .glimt .gl-gold{background:linear-gradient(180deg,#D8B95C,#C9A84C);color:#0D1B2A}
@@ -554,6 +556,39 @@ export function EngagementSign({ engagement }: { engagement: GlimtJob["engagemen
   return null;
 }
 
+/**
+ * ORDER 951: where the job's body starts on a phone. 74 px is the top bar; the chips band (the row of
+ * chosen filters with the 12 px the header leaves above it) is `chipsH` tall when any chip is shown,
+ * and the photo starts 8 px under it, so it never goes under a chip however many there are.
+ */
+export function phoneContentTop(chipsH: number): number {
+  return chipsH > 0 ? 74 + chipsH + 8 : 74;
+}
+
+/** The lines the chips band may use before the rest folds into one "+N" chip. */
+export const CHIP_LINES = 2;
+
+/**
+ * ORDER 951: how many of the chips (their measured widths, in order) are drawn in at most CHIP_LINES
+ * lines of `avail` px with `gap` between them; when some do not fit, the last line keeps room for a
+ * "+N" chip `plusW` wide. Returns the count drawn (all of them when everything fits).
+ */
+export function chipsThatFit(widths: number[], avail: number, gap: number, plusW: number, lines = CHIP_LINES): number {
+  const place = (list: number[]) => {
+    let line = 1;
+    let used = 0;
+    for (const w of list) {
+      const need = used === 0 ? w : used + gap + w;
+      if (need <= avail || used === 0) used = need;
+      else (line += 1, (used = w));
+    }
+    return line;
+  };
+  if (place(widths) <= lines) return widths.length;
+  for (let k = widths.length - 1; k >= 0; k--) if (place([...widths.slice(0, k), plusW]) <= lines) return k;
+  return 0;
+}
+
 /** Returns "close" when a drag should dismiss a bottom sheet, "snap" when it should spring back. */
 export function sheetDragDecision(dy: number, velocity: number, height: number): "close" | "snap" {
   return dy > height / 3 || velocity > 0.5 ? "close" : "snap";
@@ -669,6 +704,11 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   const [fitAns, setFitAns] = useState<GlimtAnswers | null>(null);
   const [fitOnly, setFitOnly] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // ORDER 951: the chips band's measured height, and the measured width of each chip (the phone header).
+  const chipsRef = useRef<HTMLDivElement | null>(null);
+  const chipSizeRef = useRef<HTMLDivElement | null>(null);
+  const [chipsH, setChipsH] = useState(0);
+  const [chipWidths, setChipWidths] = useState<number[]>([]);
   // ORDER 952: the place kept for this tab's visit (job and filters), read once before anything draws.
   const [place] = useState(() => (typeof window === "undefined" ? null : readPlace(jobs)));
   const [filter, setFilter] = useState<{ city: string | null; role: string | null; industry: string | null }>(() => place?.filter ?? { city: null, role: null, industry: null });
@@ -995,7 +1035,16 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   const jobsUpTo = jobsBefore(index + 1);
   const filtered = Boolean(filter.city || filter.role || filter.industry || fitOnly);
   const filterCount = [filter.city, filter.role, filter.industry, fitOnly].filter(Boolean).length;
-  const contentTop = filtered ? 108 : 74;
+  const contentTop = phoneContentTop(filtered ? chipsH : 0);
+  // ORDER 951: the chosen filters as chips, in this order, for the phone's own band above the photo.
+  const chipList = [
+    filter.city ? { key: "city", label: filter.city, green: false, clear: () => (setFilter((f) => ({ ...f, city: null })), setIndex(0)) } : null,
+    fitOnly ? { key: "fit", label: "Might fit you", green: true, clear: () => (setFitOnly(false), setIndex(0)) } : null,
+    filter.role ? { key: "role", label: roleLabelOf(jobs, filter.role), green: false, clear: () => (setFilter((f) => ({ ...f, role: null })), setIndex(0)) } : null,
+    filter.industry ? { key: "industry", label: filter.industry.charAt(0) + filter.industry.slice(1).toLowerCase(), green: false, clear: () => (setFilter((f) => ({ ...f, industry: null })), setIndex(0)) } : null,
+  ].filter((c): c is { key: string; label: string; green: boolean; clear: () => void } => c !== null);
+  const chipKey = chipList.map((c) => c.label).join("|");
+  const chipsShown = chipWidths.length === chipList.length ? chipsThatFit(chipWidths, Math.max(0, width - 32), 6, 56) : chipList.length;
   const endIndex = screens.length;
   // ORDER 858, board PhoneOwn at 390 x 844: a square picture card as wide as the screen less 20 px a
   // side (lower on a short phone), the round buttons rising from 34 px above its lower edge, never down
@@ -1003,6 +1052,22 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   const footH = Math.max(80, Math.min(110, Math.round(height * 0.13)));
   const cardH = Math.max(200, Math.min(width - 40, height - 494 - (contentTop - 74)));
   const railTop = Math.min(contentTop + cardH - 34, height - footH - 44 - 12 - 273);
+
+  useEffect(() => {
+    const el = chipSizeRef.current;
+    if (!el) return void setChipWidths([]);
+    setChipWidths(Array.from(el.children).map((c) => Math.ceil((c as HTMLElement).getBoundingClientRect().width)));
+  }, [chipKey, width]);
+
+  useEffect(() => {
+    const el = chipsRef.current;
+    if (!el) return void setChipsH(0);
+    const measure = () => setChipsH(Math.ceil(el.getBoundingClientRect().height));
+    measure();
+    const watch = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    watch?.observe(el);
+    return () => watch?.disconnect();
+  }, [chipKey, chipsShown, wide]);
 
   // ---------------------------------------------------------------- quiz
   const jobTrades = useMemo(() => {
@@ -2156,12 +2221,24 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
             {filterCount ? <span style={{ minWidth: 18, height: 18, padding: "0 5px", borderRadius: 999, background: "#E2C472", color: "#0D1B2A", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>{filterCount}</span> : null}
           </button>
         </div>
-        <div style={{ display: "flex", justifyContent: "center", gap: 6, flexWrap: "wrap", pointerEvents: "auto" }}>
-          {filter.city ? <Chip label={filter.city} onClear={() => (setFilter((f) => ({ ...f, city: null })), setIndex(0))} /> : null}
-          {fitOnly ? <Chip label="Might fit you" green onClear={() => (setFitOnly(false), setIndex(0))} /> : null}
-          {filter.role ? <Chip label={roleLabelOf(jobs, filter.role)} onClear={() => (setFilter((f) => ({ ...f, role: null })), setIndex(0))} /> : null}
-          {filter.industry ? <Chip label={filter.industry.charAt(0) + filter.industry.slice(1).toLowerCase()} onClear={() => (setFilter((f) => ({ ...f, industry: null })), setIndex(0))} /> : null}
-        </div>
+        {chipList.length ? (
+          // ORDER 951: the band is the 12 px the header leaves above it plus the chips' own lines; the
+          // photo starts 8 px under its measured height (phoneContentTop), so no chip is ever on it.
+          <div ref={chipsRef} data-testid="gl-chips" style={{ marginTop: -12, paddingTop: 12, pointerEvents: "none" }}>
+            <div style={{ display: "flex", justifyContent: "flex-start", gap: 6, flexWrap: "wrap", pointerEvents: "auto" }}>
+              {chipList.slice(0, chipsShown).map((c) => <Chip key={c.key} label={c.label} green={c.green} onClear={c.clear} phone />)}
+              {chipsShown < chipList.length ? (
+                <button type="button" onClick={() => setFiltersOpen(true)} aria-label={`${chipList.length - chipsShown} more filters, open Filters`} className="gl-unset gl-chip" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 32, minWidth: 44, padding: "0 12px", borderRadius: 999, background: "#E2C472", color: "#0D1B2A", fontSize: 12, fontWeight: 800 }}>
+                  {`+${chipList.length - chipsShown}`}
+                </button>
+              ) : null}
+            </div>
+            {/* The chips drawn once, unseen, to learn each one's width. */}
+            <div ref={chipSizeRef} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, visibility: "hidden", pointerEvents: "none", display: "flex", gap: 6, whiteSpace: "nowrap" }}>
+              {chipList.map((c) => <Chip key={c.key} label={c.label} green={c.green} onClear={c.clear} phone />)}
+            </div>
+          </div>
+        ) : null}
       </header>
       </>
       )}
@@ -2454,9 +2531,9 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   );
 }
 
-function Chip({ label, onClear, green = false }: { label: string; onClear: () => void; green?: boolean }) {
+function Chip({ label, onClear, green = false, phone = false }: { label: string; onClear: () => void; green?: boolean; phone?: boolean }) {
   return (
-    <button type="button" onClick={onClear} aria-label={`Clear ${label}`} className="gl-unset" style={{ display: "flex", alignItems: "center", gap: 6, height: 30, padding: "0 10px", borderRadius: 999, background: green ? "#DDF3E6" : "#E2C472", color: green ? "#1F5C3A" : "#0D1B2A", fontSize: 12, fontWeight: 800 }}>
+    <button type="button" onClick={onClear} aria-label={`Clear ${label}`} className={phone ? "gl-unset gl-chip" : "gl-unset"} style={{ display: "flex", alignItems: "center", gap: 6, height: phone ? 32 : 30, padding: "0 10px", ...(phone ? { whiteSpace: "nowrap", flex: "none" } : null), borderRadius: 999, background: green ? "#DDF3E6" : "#E2C472", color: green ? "#1F5C3A" : "#0D1B2A", fontSize: 12, fontWeight: 800 }}>
       {green ? <Svg d="M5 12l5 5L20 7" size={14} stroke="currentColor" width={2.6} /> : null}
       {label}
       <Svg d="M6 6l12 12M18 6L6 18" size={13} stroke="currentColor" width={2.8} />
