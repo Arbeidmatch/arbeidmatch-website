@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import MinSideAlerts from "@/components/min-side/MinSideAlerts";
 import MinSideAlertSettings from "@/components/min-side/MinSideAlertSettings";
@@ -147,6 +147,14 @@ describe("Prosjektvarsler on Min side (ORDER 273)", () => {
 });
 
 describe("the settings (ORDER 273)", () => {
+  // The screen reads today's date against next_fag_change (10 December 2026), so the day is fixed here.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-11-12T00:00:00Z") });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const s = alertSettingsFrom(rawSettings)!;
   const render = (level: Parameters<typeof MinSideAlertSettings>[0]["level"], settings = s) =>
     renderToStaticMarkup(createElement(MinSideAlertSettings, { settings, level, onLevel: () => undefined, save: async () => ({ ok: true as const }), stop: async () => ({ ok: true as const }), onStopped: () => undefined }));
@@ -170,6 +178,13 @@ describe("the settings (ORDER 273)", () => {
     expect(fagChangeable(s, Date.parse("2026-11-12T00:00:00Z"))).toBe(false);
     expect(fagChangeable(s, Date.parse("2026-12-11T00:00:00Z"))).toBe(true);
     expect(fagChangeable({ ...s, several: true, next_fag_change: null }, Date.now())).toBe(false);
+  });
+
+  it("names no date and opens the other fag once the change date has passed", () => {
+    vi.setSystemTime(Date.parse("2026-12-11T00:00:00Z"));
+    const html = render("fag");
+    expect(html).toContain("Ett fag i abonnementet. Det kan byttes én gang i måneden.");
+    expect(html).not.toContain("neste gang fra");
   });
 
   it("builds one-field bodies and refuses what is not a setting", () => {
