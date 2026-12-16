@@ -225,8 +225,8 @@ export default async function StillingPage({ params }: Props) {
   // ORDER 295, stage 3 (the approved mockup of 15 November 2026): the title,
   // the facts as a grid under it and the advert's own photo beside them, then
   // what the job asks and the advert. ORDER 602 (his words, 30 November 2026:
-  // "nu se vad si cate vizualizari au, distribuire etc") puts the views, likes
-  // and shares back under the title, with a Share button that counts.
+  // "nu se vad si cate vizualizari au, distribuire etc") showed the views, likes
+  // and shares; since 16 December 2026 they are buttons on the photo's right.
   const gridOrder = ["Pay", "Where", "Hours", "Start", "Contract", "Employer"];
   const ordered = [...terms].sort((a, b) => {
     const ia = gridOrder.indexOf(a.label);
@@ -264,12 +264,6 @@ export default async function StillingPage({ params }: Props) {
                   <span className="mj-badge navy">{MARKET_TEXTS.en.norwegianRequired}</span>
                 </p>
               ) : null}
-              <JobPageEngagement
-                id={job.id}
-                title={title}
-                path={`/stilling/${encodeURIComponent(slug)}`}
-                initial={{ views: job.public_views ?? 0, likes: job.public_likes ?? 0, shares: job.public_shares ?? 0 }}
-              />
               <dl className="fgrid">
                 {facts.map((f) => (
                   <div key={f.label}>
@@ -291,11 +285,17 @@ export default async function StillingPage({ params }: Props) {
                 <p>{nextStep}</p>
               </div>
             </div>
-            {/* The drawn card repeats the title beside it and a 4:3 crop cuts its words: only a photograph is shown here. */}
-            {job.image_kind === "card" ? null : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img className="ph" style={{ aspectRatio: "4 / 3", objectPosition: "50% 28%" }} src={jobCardImage(job)} alt="" />
-            )}
+            {/* The drawn card repeats the title beside it and a 4:3 crop cuts its words: only a photograph is shown here.
+                His words, 16 December 2026: the views, Like, Share and Save sit on the photo's right, as on Glimt. */}
+            <JobPageEngagement
+              id={job.id}
+              title={title}
+              path={`/stilling/${encodeURIComponent(slug)}`}
+              initial={{ views: job.public_views ?? 0, likes: job.public_likes ?? 0, shares: job.public_shares ?? 0 }}
+              photo={job.image_kind === "card" ? null : jobCardImage(job)}
+              loginHref={loginHref}
+              registerHref={registerHref}
+            />
           </div>
         </div>
       </section>

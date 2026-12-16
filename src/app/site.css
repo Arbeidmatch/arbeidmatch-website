@@ -851,6 +851,18 @@ html:has(.ams.mjpage),body:has(.ams.mjpage){overflow-x:clip}
 .ams .jc-share:focus-visible,.ams .jn-share:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .ams .jp-no{margin:-6px 0 10px;color:var(--dim);font-size:15px}
 .ams .jn-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:0 0 18px}
+/* 16 December 2026, his words: the views, Like, Share and Save on the photo's right, as on Glimt. */
+.ams .jp-media{position:relative;min-width:0}
+.ams .jp-rail{position:absolute;right:14px;top:14px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:10px}
+.ams .jp-media.bare .jp-rail{position:static;flex-direction:row;justify-content:flex-end}
+.ams .jp-round{all:unset;box-sizing:border-box;width:44px;height:56px;flex:none;border-radius:22px;background:rgba(13,27,42,.82);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font-variant-numeric:tabular-nums;transition:transform .15s}
+.ams span.jp-round{cursor:default}
+.ams button.jp-round:active{transform:scale(.92)}
+.ams .jp-round small{font-size:11px;font-weight:700;line-height:1}
+.ams .jp-round svg.i{width:20px;height:20px;stroke-width:2}
+.ams .jp-round[aria-pressed="true"]{color:#FF4D6D}
+.ams .jp-round[aria-pressed="true"] svg.i{fill:#FF4D6D}
+.ams .jp-round:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .ams .dark .jn{color:var(--dim)}
 .ams .jn-share{height:44px;min-height:44px;padding:0 16px;gap:8px}
 @media (max-width:760px){.ams .band .jn-share{width:auto}}

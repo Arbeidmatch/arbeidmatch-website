@@ -113,10 +113,13 @@ describe("the job page", () => {
     expect(page).not.toMatch(/<form/);
   });
 
-  // ORDER 602 (30 November 2026) brought the views, likes and shares back, with a Share button that counts.
-  it("shows the advert's photo, its numbers and the Share button", () => {
-    expect(page).toContain("src={jobCardImage(job)}");
+  // ORDER 602 (30 November 2026) brought the views, likes and shares back; since 16 December 2026
+  // they are Like, Share and Save buttons on the photo's right, as on Glimt.
+  it("shows the advert's photo with its views, Like, Share and Save on it", () => {
+    expect(page).toContain("photo={job.image_kind === \"card\" ? null : jobCardImage(job)}");
     expect(page).toContain("<JobPageEngagement");
+    const rail = read("src/components/jobs/JobEngagement.tsx");
+    for (const label of ['aria-label="Like"', 'aria-label="Save"', 'className="jp-round"', 'action: next ? "like" : "unlike"']) expect(rail).toContain(label);
   });
 });
 
