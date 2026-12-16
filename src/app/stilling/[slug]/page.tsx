@@ -9,7 +9,6 @@ import { Icon } from "@/components/site/Icon";
 import {
   fetchPublicJob,
   jobCardImage,
-  jobShareImage,
   jobReference,
   jobUrl,
   rateLine,
@@ -25,6 +24,7 @@ import { LIST_TEXTS, MARKET_TEXTS } from "@/lib/market-jobs/i18n";
 import { ownPayLine } from "@/lib/market-jobs/pay-line";
 import { candidateRegisterHref } from "@/lib/candidateGate";
 import { CANDIDATE_PORTAL_LOGIN_ABSOLUTE_URL } from "@/lib/candidatePortal";
+import { SHARE_HEIGHT, SHARE_WIDTH, shareInputs, shareVersion } from "@/lib/share-picture/glimt-share";
 
 /**
  * The advert itself, on our own site.
@@ -130,7 +130,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     `${[where ? `${role} in ${where}, Norway` : `${role} in Norway`, rate].filter(Boolean).join(", ")}. Open position for EU/EEA tradespeople with a trade certificate or proven experience. Apply online.`,
   );
   const url = `${SITE}/stilling/${encodeURIComponent(slug)}`;
-  const share = jobShareImage(job);
+  // ORDER 953: the link card's picture in the Glimt look, read from the same board row Glimt draws.
+  const board = await getBoard().catch(() => null);
+  const boardJob = board?.jobs.find((j) => j.public_slug === job.public_slug) ?? null;
+  const shareUrl = `${url}/share-image?v=${shareVersion(shareInputs(job, boardJob))}`;
+  const shareImage = { url: shareUrl, width: SHARE_WIDTH, height: SHARE_HEIGHT, type: "image/png", alt: title };
 
   return {
     // Absolute: the layout's "%s | ArbeidMatch" template was adding a second
@@ -138,7 +142,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { absolute: title },
     description,
     alternates: { canonical: url },
-    // ORDER 1066: the wide 1200x630 picture a link card wants, with its size; the card picture, unsized, on an older answer.
+    // ORDER 953: the wide 1200x630 Glimt picture (share-image/route.tsx), with its size.
     openGraph: {
       title,
       description,
@@ -146,9 +150,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: "article",
       siteName: "ArbeidMatch",
       locale: OG_LOCALE[langForPath(`/stilling/${slug}`)],
-      images: [{ url: share.url, ...(share.width ? { width: share.width, height: share.height } : {}), type: "image/jpeg", alt: title }],
+      images: [shareImage],
     },
-    twitter: { card: "summary_large_image", title, description, images: [{ url: share.url, alt: title }] },
+    twitter: { card: "summary_large_image", title, description, images: [shareImage] },
   };
 }
 

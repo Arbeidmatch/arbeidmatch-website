@@ -10,6 +10,11 @@ vi.mock("@/lib/jobs-fetch", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/jobs-fetch")>();
   return { ...real, fetchPublicJob: vi.fn(async () => wanted.job) };
 });
+// ORDER 953: the page reads the board row Glimt draws; no network in a test.
+vi.mock("@/lib/jobs-facets", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/jobs-facets")>();
+  return { ...real, getBoard: vi.fn(async () => ({ jobs: [] })) };
+});
 
 function job(over: Partial<PublicJob> & Record<string, unknown> = {}): PublicJob {
   return {
@@ -102,26 +107,26 @@ describe("the county", () => {
 });
 
 describe("the sharing picture", () => {
-  const WIDE = "https://navzhgscvzngzbfxayoh.supabase.co/storage/v1/object/public/ats-branding/social/job-share/plumbers-abc.jpg";
-
-  it("is the wide 1200x630 picture with its size and the page's locale when the ATS names it", async () => {
-    wanted.job = job({ image_wide_url: WIDE });
+  // ORDER 953 replaced ORDER 1066's stored wide JPEG with the Glimt-look picture drawn by the site.
+  it("is the site's 1200x630 Glimt picture, sized, versioned, and the page's locale", async () => {
+    wanted.job = job({ image_wide_url: "https://example.invalid/wide.jpg" });
     const { generateMetadata } = await import("@/app/stilling/[slug]/page");
     const meta = await generateMetadata({ params: Promise.resolve({ slug: "plumbers-fyresdal-telemark-am-j-2026-a398c" }) });
     const og = meta.openGraph as { images: Array<Record<string, unknown>>; locale?: string };
-    expect(og.images[0]).toMatchObject({ url: WIDE, width: 1200, height: 630, type: "image/jpeg" });
+    expect(og.images[0]).toMatchObject({ width: 1200, height: 630, type: "image/png" });
+    expect(String(og.images[0].url)).toMatch(/^https:\/\/www\.arbeidmatch\.no\/stilling\/plumbers-fyresdal-telemark-am-j-2026-a398c\/share-image\?v=[0-9a-f]{12}$/);
     expect(og.images[0].alt).toBeTruthy();
     expect(og.locale).toBe("en_GB");
-    expect((meta.twitter as { images: Array<{ url: string }> }).images[0].url).toBe(WIDE);
+    expect((meta.twitter as { images: Array<{ url: string }> }).images[0].url).toBe(og.images[0].url);
   });
 
-  it("stays the card picture, with no size declared, on an older answer", async () => {
-    wanted.job = job();
+  it("gets a new address when the job's pay changes", async () => {
     const { generateMetadata } = await import("@/app/stilling/[slug]/page");
-    const meta = await generateMetadata({ params: Promise.resolve({ slug: "plumbers-fyresdal-telemark-am-j-2026-a398c" }) });
-    const image = (meta.openGraph as { images: Array<Record<string, unknown>> }).images[0];
-    expect(String(image.url)).toContain("/api/public/job-card-image/plumbers-fyresdal-telemark-am-j-2026-a398c");
-    expect(image.width).toBeUndefined();
-    expect(image.height).toBeUndefined();
+    const params = { params: Promise.resolve({ slug: "plumbers-fyresdal-telemark-am-j-2026-a398c" }) };
+    wanted.job = job();
+    const before = ((await generateMetadata(params)).openGraph as { images: Array<{ url: string }> }).images[0].url;
+    wanted.job = job({ hourly_rate_offer: 297 });
+    const after = ((await generateMetadata({ params: Promise.resolve({ slug: "plumbers-fyresdal-telemark-am-j-2026-a398c" }) })).openGraph as { images: Array<{ url: string }> }).images[0].url;
+    expect(after).not.toBe(before);
   });
 });
