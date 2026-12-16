@@ -2041,7 +2041,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   );
 
   return (
-    <div className="glimt" role="region" aria-label="Glimt: jobs one at a time" data-rail={wide && railOpen ? "open" : undefined} style={{ position: "fixed", inset: 0, zIndex: 1000, overflow: "hidden", background: "#050B12", color: "#fff", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
+    <div className="glimt" role="region" aria-label="Glimt: jobs one at a time" data-rail={wide && railOpen ? "open" : undefined} style={{ position: "fixed", inset: 0, zIndex: 1000, overflow: "hidden", background: "#050B12", color: "#fff", fontFamily: "var(--font-sans), 'Plus Jakarta Sans', system-ui, sans-serif" }}>
       <style>{GLIMT_CSS}</style>
       {wide ? desk : (
       <>

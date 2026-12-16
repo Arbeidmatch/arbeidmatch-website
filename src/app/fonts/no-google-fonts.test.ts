@@ -21,4 +21,15 @@ describe("the site's fonts come from our own host", () => {
     expect(named).toHaveLength(8);
     for (const file of named) expect(here).toContain(file);
   });
+
+  it("no page asks for the family by its old name alone: the file is known only through --font-sans", () => {
+    const alone = readdirSync(SRC, { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.(tsx|css)$/.test(f) && !f.includes("share-picture"))
+      .filter((f) =>
+        readFileSync(path.join(SRC, f), "utf8")
+          .split("\n")
+          .some((l) => /["']Plus Jakarta Sans["']/.test(l.replace(/var\(--font-sans\),\s*["']Plus Jakarta Sans["']/g, ""))),
+      );
+    expect(alone).toEqual([]);
+  });
 });
