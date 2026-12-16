@@ -14,6 +14,7 @@ import { loadGlimtMarketAdvert } from "@/lib/glimt/market-action";
 import type { GlimtMarketAdvert } from "@/lib/glimt/market-advert";
 import { MARKET_TEXTS } from "@/lib/market-jobs/i18n";
 import { readPlace, writePlace } from "@/lib/glimt/place";
+import { createHintController, hintSteps, type HintController, type HintTarget } from "@/lib/glimt/tap-hints";
 import { createWindowHistory } from "@/lib/glimt/window-history";
 import type { MarketEventKind } from "@/lib/market-jobs/types";
 import {
@@ -78,8 +79,8 @@ const LOGIN = "https://www.arbeidmatch.no/candidate-login";
  * window (ApplyGateButton), with the doors the job page builds (stilling/[slug])
  * and the five-tap check carried to the registration when it was done.
  */
-function GlimtApply({ job, check, tall = false, className, label = "Apply" }: { job: GlimtJob; check: string | null; tall?: boolean; className?: string; label?: string }) {
-  const cls = className ?? `gl-btn gl-gold${tall ? " gl-tall" : ""}`;
+function GlimtApply({ job, check, tall = false, className, label = "Apply", pulse = false }: { job: GlimtJob; check: string | null; tall?: boolean; className?: string; label?: string; pulse?: boolean }) {
+  const cls = `${className ?? `gl-btn gl-gold${tall ? " gl-tall" : ""}`}${pulse ? " gh-pulse" : ""}`;
   if (!job.slug) {
     return (
       <a href={`${job.href}#apply`} className={cls}>
@@ -103,7 +104,7 @@ const W = ({ ph, pc }: { ph: string; pc: string }) => (
   </>
 );
 
-const GLIMT_CSS = `
+export const GLIMT_CSS = `
 /* A phone says tap and swipe; the computer feed (ORDER 857) is drawn by its own pieces below. */
 .glimt .gl-pc{display:none}
 /* ORDER 858, his words of 8 December 2026: "vezi ca nu este ce am aprobat pe mobil". A job on a phone
@@ -228,7 +229,20 @@ const GLIMT_CSS = `
 .glimt .gd-prose p{margin:0 0 10px}
 .glimt .gd-cols>*{min-height:0}
 .glimt .gd-dlg{scrollbar-width:thin}
-@media (prefers-reduced-motion: reduce){.glimt *{animation:none!important}.glimt .gl-we i{display:none}}
+/* ORDER 958 (board glimt-tap-hint-2026-12-10): the three arrows are gold round buttons, a finger shows
+   once a day that they can be pressed, Apply and Recommend me pulse. The press area stays 44 x 44. */
+.glimt .gh-ar{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:50%;background:rgba(226,196,114,.2);box-shadow:inset 0 0 0 1.5px #E2C472;vertical-align:middle}
+.glimt .gh-ar::after{content:"";position:absolute;inset:-10px}
+.glimt .gh-rp{position:absolute;inset:-3px;border-radius:50%;border:2px solid #E2C472;opacity:0;pointer-events:none;animation:ghRing 3.2s 1 both}
+.glimt .gh-fg{position:absolute;left:8px;top:10px;width:36px;height:36px;opacity:0;pointer-events:none;transform-origin:8px 2px;z-index:6;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));animation:ghFinger 3.2s 1 both}
+.glimt .gh-ov{position:absolute;pointer-events:none;z-index:6}
+.glimt .gh-acts,.glimt .gl-acts{position:relative}
+.glimt .gh-pulse{animation:ghPulse 2.4s ease-in-out infinite}
+.glimt .gh-foot{transition:opacity .7s}
+@keyframes ghFinger{0%{opacity:0;transform:translate(16px,20px)}15.15%{opacity:1}36.35%{transform:translate(0,0)}48.5%{transform:translate(0,0) scale(.86)}60.6%{transform:translate(0,0) scale(1)}87.9%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(16px,20px)}}
+@keyframes ghRing{0%,45.45%{opacity:0;transform:scale(1)}51.5%{opacity:.9;transform:scale(1)}90.9%,100%{opacity:0;transform:scale(1.9)}}
+@keyframes ghPulse{0%,100%{box-shadow:0 0 0 0 rgba(226,196,114,.5)}55%{box-shadow:0 0 0 9px rgba(226,196,114,0)}}
+@media (prefers-reduced-motion: reduce){.glimt *{animation:none!important}.glimt .gl-we i{display:none}.glimt .gh-foot{opacity:1!important}}
 `;
 const LAST_VISIT_KEY = "am.glimt.lastVisit";
 /** Where the computer layout starts: the width above which the phone feed is no longer used (GlimtGate's PHONE). */
@@ -249,6 +263,71 @@ function Svg({ d, size = 18, stroke = "#E2C472", width = 2, fill = "none", style
     <svg aria-hidden="true" viewBox="0 0 24 24" style={{ flex: "none", width: size, height: size, fill, stroke, strokeWidth: width, strokeLinecap: "round", strokeLinejoin: "round", ...style }}>
       <path d={d} />
     </svg>
+  );
+}
+
+const FINGER = "M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15V4a2 2 0 0 1 4 0v5.5V9a2 2 0 0 1 4 0v1a2 2 0 0 1 3 1z";
+
+/** The finger of the tap hint: a navy hand with a white outline, pointing down-left at what it presses. */
+function FingerIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width={36} height={36} fill="#0D1B2A" stroke="#fff" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+      <path d={FINGER} />
+    </svg>
+  );
+}
+
+/**
+ * ORDER 958: the round gold button that says "more choices here" (category, role, city). It is a drawing
+ * inside the button that opens the picker; its ::after makes the press area 44 x 44. While the finger
+ * taps it (`active`), the finger and the ring are drawn inside it, once, for one 3.2 second step.
+ */
+export function HintArrow({ active = false, style }: { active?: boolean; style?: CSSProperties }) {
+  return (
+    <span className="gh-ar" aria-hidden="true" style={style}>
+      <Svg d={CHEVRON} size={13} width={3} />
+      {active ? (
+        <>
+          <span className="gh-rp" />
+          <span className="gh-fg">
+            <FingerIcon />
+          </span>
+        </>
+      ) : null}
+    </span>
+  );
+}
+
+/** The finger over a whole button (Recommend me, Details): placed on the button's own box, never in its way. */
+function HintOverlay({ find }: { find: () => HTMLElement | null }) {
+  const [box, setBox] = useState<{ l: number; t: number; w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = find();
+    if (el) setBox({ l: el.offsetLeft, t: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+    // The button does not move while its own 3.2 second step runs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!box) return null;
+  return (
+    <span className="gh-ov" aria-hidden="true" style={{ left: box.l, top: box.t, width: box.w, height: box.h }}>
+      <span className="gh-rp" style={{ borderRadius: 16 }} />
+      <span className="gh-fg" style={{ left: box.w / 2 - 4, top: box.h / 2 - 2 }}>
+        <FingerIcon />
+      </span>
+    </span>
+  );
+}
+
+/** Details, with the finger over it while the tap hint is at this button. */
+function HintDetails({ onClick, className, finger }: { onClick: () => void; className: string; finger: boolean }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button ref={ref} type="button" onClick={onClick} className={className}>
+        Details
+      </button>
+      {finger ? <HintOverlay find={() => ref.current} /> : null}
+    </>
   );
 }
 
@@ -376,8 +455,10 @@ const MARKET_ADVERTS = new Map<string, GlimtMarketAdvert | "missing">();
  * advert's questions are read when it comes on screen; a press made before they arrive is kept and
  * carried out when they do.
  */
-function GlimtRecommend({ id, advert, check, className }: { id: string; advert: GlimtMarketAdvert | "missing" | undefined; check: string | null; className: string }) {
+function GlimtRecommend({ id, advert, check, className: base, pulse = false, finger = false }: { id: string; advert: GlimtMarketAdvert | "missing" | undefined; check: string | null; className: string; pulse?: boolean; finger?: boolean }) {
+  const className = `${base}${pulse ? " gh-pulse" : ""}`;
   const box = useRef<HTMLSpanElement>(null);
+  const lone = useRef<HTMLButtonElement>(null);
   const pressed = useRef(false);
   const [waiting, setWaiting] = useState(false);
   useEffect(() => {
@@ -385,17 +466,24 @@ function GlimtRecommend({ id, advert, check, className }: { id: string; advert: 
     pressed.current = false;
     box.current?.querySelector("button")?.click();
   }, [advert]);
+  const hand = finger ? <HintOverlay find={() => lone.current ?? box.current?.querySelector("button") ?? null} /> : null;
   if (advert === undefined) {
     return (
-      <button type="button" className={className} aria-busy={waiting} onClick={() => ((pressed.current = true), setWaiting(true))}>
-        Recommend me
-      </button>
+      <>
+        <button ref={lone} type="button" className={className} aria-busy={waiting} onClick={() => ((pressed.current = true), setWaiting(true))}>
+          Recommend me
+        </button>
+        {hand}
+      </>
     );
   }
   return (
-    <span ref={box} className="ams" style={{ display: "contents" }}>
-      <RecommendButton id={id} fit={advert === "missing" ? [] : advert.fit} check={check} className={className} label="Recommend me" />
-    </span>
+    <>
+      <span ref={box} className="ams" style={{ display: "contents" }}>
+        <RecommendButton id={id} fit={advert === "missing" ? [] : advert.fit} check={check} className={className} label="Recommend me" />
+      </span>
+      {hand}
+    </>
   );
 }
 
@@ -1093,6 +1181,75 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     swipeSaved?.id === j.id ? <span key={swipeSaved.n} className="gl-on" style={{ display: "flex" }}>{icon}</span> : icon;
 
   const cur = jobsIn(screens[index])[0] ?? null;
+
+  // ORDER 958: the tap hints. One pass a day per browser: 4 s of stillness, then a finger taps each target of
+  // the job in view in turn (tap-hints.ts holds the rules); the bottom line waits until the pass is over.
+  const hintEligible = jobsIn(screens[index]).length === 1 && (!wide || perPage === 1 || Boolean(cur?.video));
+  const [hint, setHint] = useState<HintTarget | null>(null);
+  const [hintOver, setHintOver] = useState(false);
+  const hintCtl = useRef<HintController | null>(null);
+  const hintActed = useRef(false);
+  const hintLive = useRef({ eligible: false, hasRecommend: false, blocked: false });
+  useEffect(() => {
+    hintLive.current = {
+      eligible: hintEligible,
+      hasRecommend: Boolean(cur?.advert),
+      blocked: Boolean(qp || quiz || details || askSave || filtersOpen || payOpen),
+    };
+  });
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setHintOver(true);
+      return;
+    }
+    let store: Storage | null = null;
+    try {
+      store = window.localStorage;
+    } catch {
+      store = null;
+    }
+    const ctl = createHintController({
+      store,
+      now: () => new Date(),
+      timers: { set: (fn, ms) => window.setTimeout(fn, ms), clear: (id) => window.clearTimeout(id as number) },
+      steps: () => hintSteps(hintLive.current.hasRecommend),
+      canStart: () => {
+        const l = hintLive.current;
+        return l.eligible && !l.blocked && document.visibilityState === "visible" && !document.querySelector('.glimt [role="dialog"]');
+      },
+      onStep: setHint,
+      onEnd: () => setHintOver(true),
+    });
+    hintCtl.current = ctl;
+    const touched = () => {
+      hintActed.current = true;
+      ctl.activity();
+    };
+    const events = ["pointerdown", "touchstart", "keydown", "wheel"] as const;
+    for (const e of events) window.addEventListener(e, touched, { capture: true, passive: true });
+    document.addEventListener("scroll", touched, true);
+    const visibility = () => (document.visibilityState === "hidden" ? ctl.cancel() : ctl.arm());
+    document.addEventListener("visibilitychange", visibility);
+    if (document.visibilityState === "visible") ctl.arm();
+    return () => {
+      for (const e of events) window.removeEventListener(e, touched, { capture: true });
+      document.removeEventListener("scroll", touched, true);
+      document.removeEventListener("visibilitychange", visibility);
+      ctl.cancel();
+      hintCtl.current = null;
+    };
+  }, []);
+  // A person who swiped to another job already knows how it works: no pass today, the bottom line shows.
+  const hintIndex = useRef(index);
+  useEffect(() => {
+    if (hintIndex.current === index) return;
+    hintIndex.current = index;
+    if (hintActed.current) hintCtl.current?.dismiss();
+  }, [index]);
+  const hintOn = (j: GlimtJob, target: HintTarget) => hint === target && cur?.id === j.id;
+  const hintPulse = (j: GlimtJob) => cur?.id === j.id;
+  /** The line at the bottom of a job screen stays hidden while a pass may still come or is running. */
+  const footHidden = hintEligible && !hintOver;
   const jobsUpTo = jobsBefore(index + 1);
   const filtered = Boolean(filter.city || filter.role || filter.industry || fitOnly);
   const filterCount = [filter.city, filter.role, filter.industry, fitOnly].filter(Boolean).length;
@@ -1255,16 +1412,14 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <button type="button" onClick={() => setQp("industry")} aria-label="Choose another category" className="gl-unset gl-cat" style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#E2C472" }}>
                   {j.industry}
-                  <Svg d={CHEVRON} size={12} width={3} />
+                  <HintArrow active={hintOn(j, "category")} />
                 </button>
                 {isNew ? <span style={{ height: 18, padding: "0 7px", borderRadius: 999, background: "#5FD39A", color: "#0D1B2A", fontSize: 10, fontWeight: 800, letterSpacing: ".08em", display: "flex", alignItems: "center" }}>NEW</span> : null}
               </div>
               <button type="button" onClick={() => setQp("role")} aria-label="Choose another role" className="gl-unset" style={{ textAlign: "left" }}>
                 <h2 className="gl-title" style={{ margin: 0, fontSize: 24, lineHeight: 1.14, fontWeight: 800, letterSpacing: "-.02em" }}>
                   {j.role}
-                  <span style={{ display: "inline-flex", verticalAlign: "middle", marginLeft: 6, width: 22, height: 22, borderRadius: "50%", background: "rgba(226,196,114,.18)", alignItems: "center", justifyContent: "center" }}>
-                    <Svg d={CHEVRON} size={14} width={2.8} />
-                  </span>
+                  <HintArrow active={hintOn(j, "role")} style={{ marginLeft: 8 }} />
                 </h2>
               </button>
               <p className="gl-pay" style={{ margin: "2px 0 0", fontSize: 19, fontWeight: 800, color: "#E2C472" }}>{j.pay}</p>
@@ -1279,7 +1434,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                   <span style={{ fontSize: 14, fontWeight: 800, lineHeight: 1.25 }}>
                     {j.city ? <>{j.city}, <W ph={countryName(j.country)} pc={j.country} /></> : countryName(j.country)}
                   </span>
-                  <Svg d={CHEVRON} size={14} width={2.8} />
+                  <HintArrow active={hintOn(j, "city")} />
                 </button>
                 <div className="gl-line" style={{ display: "flex", alignItems: "center", gap: 9, padding: "2px 0" }}>
                   <Svg d={BUILDING} />
@@ -1302,15 +1457,13 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           <div className="gl-gap" style={{ flex: 1, minHeight: 22 }} />
           <div className="gl-acts" style={{ flex: "none", display: "flex", gap: 10, padding: "0 18px" }}>
             {j.advert ? (
-              <GlimtRecommend id={j.advert.id} advert={adverts[j.advert.id]} check={fitAns ? encodeCheck(fitAns) : null} className="gl-unset gl-btn gl-white" />
+              <GlimtRecommend id={j.advert.id} advert={adverts[j.advert.id]} check={fitAns ? encodeCheck(fitAns) : null} className="gl-unset gl-btn gl-white" pulse={hintPulse(j)} finger={hintOn(j, "recommend")} />
             ) : (
-              <GlimtApply job={j} check={fitAns ? encodeCheck(fitAns) : null} />
+              <GlimtApply job={j} check={fitAns ? encodeCheck(fitAns) : null} pulse={hintPulse(j)} />
             )}
-            <button type="button" onClick={() => setDetails(j)} className="gl-btn gl-ghost">
-              Details
-            </button>
+            <HintDetails onClick={() => setDetails(j)} className="gl-btn gl-ghost" finger={hintOn(j, "details")} />
           </div>
-          <div className="gl-foot" style={{ flex: "none", height: 64, display: "flex", alignItems: "center", justifyContent: "center", ["--gl-fh" as string]: `${footH}px`, ["--gl-fp" as string]: `${Math.round(footH * 0.3)}px` }}>
+          <div className="gl-foot gh-foot" style={{ opacity: footHidden ? 0 : 1, flex: "none", height: 64, display: "flex", alignItems: "center", justifyContent: "center", ["--gl-fh" as string]: `${footH}px`, ["--gl-fp" as string]: `${Math.round(footH * 0.3)}px` }}>
             <span className="gl-nudge" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "#DDE5EE" }}>
               <Svg d="M6 15l6-6 6 6" size={16} width={3} />
               <span>
@@ -1642,15 +1795,13 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
 
   /** Apply (or Recommend me on a public advert) and Details, 160 x 44 side by side, as drawn. */
   const deskActs = (j: GlimtJob, marginTop: number | string = 28) => (
-    <div style={{ marginTop, display: "flex", gap: 12 }}>
+    <div className="gh-acts" style={{ marginTop, display: "flex", gap: 12 }}>
       {j.advert ? (
-        <GlimtRecommend id={j.advert.id} advert={adverts[j.advert.id]} check={fitAns ? encodeCheck(fitAns) : null} className="gl-unset gl-btn gl-white gd-btn" />
+        <GlimtRecommend id={j.advert.id} advert={adverts[j.advert.id]} check={fitAns ? encodeCheck(fitAns) : null} className="gl-unset gl-btn gl-white gd-btn" pulse={hintPulse(j)} finger={hintOn(j, "recommend")} />
       ) : (
-        <GlimtApply job={j} check={fitAns ? encodeCheck(fitAns) : null} className="gl-btn gl-gold gd-btn" />
+        <GlimtApply job={j} check={fitAns ? encodeCheck(fitAns) : null} className="gl-btn gl-gold gd-btn" pulse={hintPulse(j)} />
       )}
-      <button type="button" onClick={() => setDetails(j)} className="gl-btn gl-ghost gd-btn">
-        Details
-      </button>
+      <HintDetails onClick={() => setDetails(j)} className="gl-btn gl-ghost gd-btn" finger={hintOn(j, "details")} />
     </div>
   );
 
@@ -1758,7 +1909,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         ? `Video jobs come first, one per screen · Scroll down: next ${NUM[nextJobs.length] ?? nextJobs.length} jobs`
         : `Scroll down · Next: ${nextJobs.map((j) => j.title.split(" (")[0]).join(", ")}`;
     return (
-      <div className="gd-foot gd-shift" style={{ position: "absolute", right: 0, bottom: 30, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 13, color: "#DDE5EE" }}>
+      <div className="gd-foot gd-shift gh-foot" style={{ opacity: footHidden ? 0 : 1, position: "absolute", right: 0, bottom: 30, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 13, color: "#DDE5EE" }}>
         <Svg d={CHEVRON} size={16} width={3} />
         {text}
       </div>
@@ -1815,15 +1966,13 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <button type="button" onClick={() => setQp("industry")} aria-label="Choose another category" className="gl-unset" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 800, letterSpacing: ".14em", color: "#E2C472" }}>
                 {j.industry}
-                <Svg d={CHEVRON} size={13} width={3} />
+                <HintArrow active={hintOn(j, "category")} />
               </button>
               {isNewJob(j) ? newTag(true) : null}
             </div>
             <button type="button" onClick={() => setQp("role")} aria-label="Choose another role" className="gl-unset" style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <h2 style={{ margin: 0, fontSize: 36, lineHeight: 1.14, fontWeight: 800, letterSpacing: "-.02em" }}>{j.role}</h2>
-              <span style={{ flex: "none", width: 26, height: 26, borderRadius: "50%", background: "rgba(226,196,114,.18)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Svg d={CHEVRON} size={16} width={2.8} />
-              </span>
+              <HintArrow active={hintOn(j, "role")} />
             </button>
             <p style={{ margin: "4px 0 0", fontSize: 26, fontWeight: 800, color: "#E2C472" }}>{j.pay}</p>
             {local ? <span style={{ fontSize: 14, fontWeight: 600, color: "#B9C6D3" }}>{local}</span> : null}
@@ -1835,7 +1984,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
               <button type="button" onClick={() => setQp("city")} aria-label={j.city ? `Show only jobs in ${j.city}` : "Choose a city"} className="gl-unset" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 15, fontWeight: 800 }}>
                 <Svg d={PIN} />
                 {placeOf(j)}
-                <Svg d={CHEVRON} size={14} width={2.8} />
+                <HintArrow active={hintOn(j, "city")} />
               </button>
               {employerLine(j)}
               {moreLines(j)}
