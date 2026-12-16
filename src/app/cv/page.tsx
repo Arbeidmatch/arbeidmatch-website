@@ -124,7 +124,7 @@ export default function CvGuidePage() {
               disappears entirely. Columns and text boxes shuffle the reading order, so your job
               title ends up separated from the dates that belong to it. Letter spacing on a
               heading turns SUMMARY into S U M M A R Y, which matches nothing. Every layout here
-              is built and tested against that.
+              is built against that, and the one older systems read less reliably says so.
             </p>
           </div>
         </div>
@@ -229,15 +229,13 @@ export default function CvGuidePage() {
               nothing is saved on our side, and no analytics event carries what you typed.
             </p>
             <p>
-              When you press download, we ask for two confirmations: that you have read the privacy
-              notice, and that you agree we create a work profile for you so we can match you with
-              jobs. Then we send a six digit code to your email and you type it back. That code is
-              the moment your data first reaches us, and the record of your consent.
+              To save and download the PDF, you sign in to your profile, or create one if you are
+              new. Your consent is given once, when the profile is created. Saving is the moment
+              your CV first reaches us: it is kept in your profile so we can match you with jobs.
             </p>
             <p>
-              If you decline, or close the window, everything is deleted from your browser and
-              nothing was ever stored. If you consent, the email with your CV also carries a link
-              where you can see everything we hold, export it as a file, or delete all of it.
+              If you close the window without saving, nothing was ever stored on our side. From
+              your profile you can download everything we hold about you, or delete it.
             </p>
             <p>
               We do not send your CV to an employer automatically. That takes a separate, explicit
@@ -275,8 +273,8 @@ export default function CvGuidePage() {
         <div className="mx-auto max-w-content">
           <h2 className="text-2xl font-bold sm:text-3xl">Ready when you are</h2>
           <p className="mx-auto mt-3 max-w-xl text-[16px] leading-relaxed text-[#C2CAD3]">
-            Fifteen minutes, no account, and a PDF an employer can read from the first line to the
-            last.
+            Fifteen minutes, free, and a PDF an employer can read from the first line to the
+            last. You sign in or create your profile when you save it.
           </p>
           <div className="mt-7">
             <Cta />

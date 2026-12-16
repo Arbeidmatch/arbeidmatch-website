@@ -123,15 +123,15 @@ export const COMMON_MISTAKES = [
 export const NORWEGIAN_SPECIFICS = [
   {
     title: "The certificates employers ask for",
-    body: "HMS-kort is required to be on most sites. Varme arbeider is needed for hot work. Stillaskurs covers scaffolding, truckforerbevis covers forklifts, and vatrom certification covers wet rooms. If you hold one, name it in English with the Norwegian term in brackets.",
+    body: "HMS-kort is required to be on most sites. Varme arbeider is needed for hot work. Stillaskurs covers scaffolding, truckførerbevis covers forklifts, and våtrom certification covers wet rooms. If you hold one, name it in English with the Norwegian term in brackets.",
   },
   {
     title: "How to present your work permit",
-    body: "If you are an EU or EEA citizen, say so plainly. It answers the first question an employer has. We recruit EU and EEA citizens only (passport or national ID card) and do not sponsor visas.",
+    body: "If you are an EU or EEA citizen, say so plainly. If you hold a Norwegian work permit, write its type and the date it runs to. It answers the first question an employer has. We do not sponsor visas.",
   },
   {
     title: "Give a Norwegian mobile number if you have one",
-    body: "A Norwegian number gets answered faster and costs the employer nothing to call. If you do not have one yet, write your own number in full international format.",
+    body: "A Norwegian number gets answered faster and is cheaper for the employer to call. If you do not have one yet, write your own number in full international format.",
   },
   {
     title: "References",
@@ -143,7 +143,7 @@ export const FAQ = [
   {
     question: "Is the CV builder free?",
     answer:
-      "Yes. Building your CV and downloading the PDF costs nothing, and there is no account to create.",
+      "Yes. Building your CV costs nothing, and you can fill it in without an account. To save and download the PDF, you sign in or create your free profile with us.",
   },
   {
     question: "How long does it take?",
@@ -163,7 +163,7 @@ export const FAQ = [
   {
     question: "Do you keep my data?",
     answer:
-      "Nothing reaches our servers while you fill the form. When you download, you confirm with a code sent to your email and we create a work profile for you so we can match you with jobs. You can see, export or delete everything at any time from the link in that email.",
+      "Nothing reaches our servers while you fill the form; the draft stays in your browser. When you save and download, you sign in or create your profile, and the CV is saved to it so we can match you with jobs. You can download or delete your data at any time from your profile.",
   },
   {
     question: "Do you send my CV to employers automatically?",
@@ -173,7 +173,7 @@ export const FAQ = [
   {
     question: "Do I need a cover letter?",
     answer:
-      "It is optional but strongly recommended. Applications that include one are given higher priority.",
+      "It is optional. A short letter that names the employer tells them why you want this job and when you can start, before they open the CV.",
   },
   {
     question: "Which layout should I choose?",
