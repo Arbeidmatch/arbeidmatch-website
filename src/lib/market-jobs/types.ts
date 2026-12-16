@@ -140,7 +140,8 @@ export type AdvertWords = { requirements: string[]; tasks: string[]; gives: stri
 
 export type MapPoint ={ lat: number; lon: number };
 
-export type MarketJobsList = { jobs: MarketSiteCard[]; privateTest: boolean; staff: boolean };
+/** ok: false when RecOS did not answer; the empty list then says nothing about the jobs and must not be kept. */
+export type MarketJobsList = { jobs: MarketSiteCard[]; privateTest: boolean; staff: boolean; ok: boolean };
 
 export type MarketEventKind = "view" | "keep" | "interested" | "pass" | "send" | "recommend" | "check_source" | "report";
 export type PassReason = "pay" | "place" | "trade" | "language" | "housing" | "other";

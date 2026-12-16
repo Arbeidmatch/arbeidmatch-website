@@ -19,7 +19,7 @@ describe("ORDER 1067: /jobs/glimt.json", () => {
     board.mockReset();
     market.mockReset();
     token.mockReset();
-    market.mockResolvedValue({ jobs: [{ id: "M-1" }], privateTest: false, staff: false });
+    market.mockResolvedValue({ jobs: [{ id: "M-1" }], privateTest: false, staff: false, ok: true });
     token.mockResolvedValue("tok");
   });
 
@@ -37,6 +37,14 @@ describe("ORDER 1067: /jobs/glimt.json", () => {
     expect(token).not.toHaveBeenCalled();
     expect(market).toHaveBeenCalledWith(null);
     expect((await res.json()).jobs).toEqual([{ id: "o1" }, { id: "M-1" }]);
+  });
+
+  it("without the market jobs answers our own for this visitor and keeps nothing", async () => {
+    board.mockResolvedValue({ jobs: [{ id: "o1" }], ok: true, glimt: { trades: [] } });
+    market.mockResolvedValue({ jobs: [], privateTest: false, staff: false, ok: false });
+    const res = await GET(req("/jobs/glimt.json"));
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect((await res.json()).jobs).toEqual([{ id: "o1" }]);
   });
 
   it("a staff preview is read with the visitor's own cookie and never kept anywhere", async () => {

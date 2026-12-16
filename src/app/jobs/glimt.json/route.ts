@@ -16,6 +16,7 @@ import { fetchMarketJobs, previewTokenFromCookies } from "@/lib/market-jobs/fetc
  * Cached exactly as /jobs/index.json is, for the same reasons: five minutes at
  * the CDN, never when the board could not be read, and ?preview=1 (a member of
  * staff's market preview) read with the visitor's own cookie and kept nowhere.
+ * Without the market jobs our own are still answered, for this visitor only.
  */
 export const dynamic = "force-dynamic";
 
@@ -29,5 +30,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "board_unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
   const jobs = glimtFeedJobs(board.jobs.map(glimtJobOf), market.jobs, board.glimt.trades ?? []);
-  return NextResponse.json({ jobs }, { headers: { "Cache-Control": preview ? "private, no-store" : PUBLIC_CACHE } });
+  return NextResponse.json({ jobs }, { headers: { "Cache-Control": preview ? "private, no-store" : market.jobs.length ? PUBLIC_CACHE : "no-store" } });
 }

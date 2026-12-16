@@ -18,7 +18,8 @@ import { marketRow, ownRow } from "@/lib/market-jobs/job-list";
  * no-store: the page then keeps the server's list and its filters as page loads,
  * and the next request tries again. An empty index in the cache would tell
  * every visitor for five minutes that there is no work (the reason written on
- * the /jobs page).
+ * the /jobs page). The same holds for the market jobs: a failed read of them
+ * answers 503 too, and an index without any is sent but not kept.
  *
  * ?preview=1 is the staff preview of the market jobs while the Go public switch
  * is off: read with the visitor's own preview cookie and never kept anywhere,
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
   const preview = request.nextUrl.searchParams.get("preview") === "1";
   const token = preview ? await previewTokenFromCookies() : null;
   const [board, market] = await Promise.all([getBoard(), fetchMarketJobs(token)]);
-  if (!board.ok) {
+  if (!board.ok || !market.ok) {
     return NextResponse.json({ error: "board_unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
   const body: JobIndex = {
@@ -44,5 +45,5 @@ export async function GET(request: NextRequest) {
     staff: market.staff,
     ats: atsBaseUrl(),
   };
-  return NextResponse.json(body, { headers: { "Cache-Control": preview ? "private, no-store" : PUBLIC_CACHE } });
+  return NextResponse.json(body, { headers: { "Cache-Control": preview ? "private, no-store" : market.jobs.length ? PUBLIC_CACHE : "no-store" } });
 }

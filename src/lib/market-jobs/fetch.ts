@@ -28,27 +28,45 @@ function previewHeaders(token: string | null): Record<string, string> {
   return token ? { [PREVIEW_HEADER]: token } : {};
 }
 
-const EMPTY: MarketJobsList = { jobs: [], privateTest: false, staff: false };
+const FAILED: MarketJobsList = { jobs: [], privateTest: false, staff: false, ok: false };
+
+/** Two tries: a list RecOS is still building when the first one gives up is usually ready for the second. */
+const LIST_TRIES = 2;
+const LIST_TIMEOUT_MS = 5_000;
 
 /**
- * The market jobs for this request. Empty, never an error, when the ATS has none or does not answer.
+ * The market jobs for this request. Never throws. `ok` tells "there are none" from "RecOS did not answer":
+ * on 16 December 2026 one slow answer, read as an empty list, was kept at the edge and every visitor saw
+ * 7 jobs instead of 493. Whoever keeps the answer for others checks `ok` first.
  * keepSeconds (ORDER 1067): the visitors' copy of /jobs kept at the edge reads them kept that long;
  * a read with a preview token is never kept.
  */
 export async function fetchMarketJobs(token: string | null, keepSeconds?: number): Promise<MarketJobsList> {
-  try {
-    const res = await fetch(`${atsBaseUrl()}/api/public/market-jobs`, {
-      headers: previewHeaders(token),
-      ...(keepSeconds && !token ? { next: { revalidate: keepSeconds } } : { cache: "no-store" as const }),
-      signal: AbortSignal.timeout(3_000),
-    });
-    if (!res.ok) return EMPTY;
-    const body = (await res.json()) as { data?: Partial<MarketJobsList> };
-    const jobs = Array.isArray(body.data?.jobs) ? body.data.jobs.filter((j) => j && j.kind === "market" && typeof j.id === "string") : [];
-    return { jobs, privateTest: body.data?.privateTest === true, staff: body.data?.staff === true };
-  } catch {
-    return EMPTY;
+  let why = "";
+  for (let i = 0; i < LIST_TRIES; i++) {
+    try {
+      const res = await fetch(`${atsBaseUrl()}/api/public/market-jobs`, {
+        headers: previewHeaders(token),
+        ...(keepSeconds && !token ? { next: { revalidate: keepSeconds } } : { cache: "no-store" as const }),
+        signal: AbortSignal.timeout(LIST_TIMEOUT_MS),
+      });
+      if (!res.ok) {
+        why = `status ${res.status}`;
+        continue;
+      }
+      const body = (await res.json()) as { data?: Partial<MarketJobsList> };
+      if (!Array.isArray(body.data?.jobs)) {
+        why = "no list in the answer";
+        continue;
+      }
+      const jobs = body.data.jobs.filter((j) => j && j.kind === "market" && typeof j.id === "string");
+      return { jobs, privateTest: body.data.privateTest === true, staff: body.data.staff === true, ok: true };
+    } catch (e) {
+      why = e instanceof Error ? e.name : "unreachable";
+    }
   }
+  console.error("[market-jobs] the list could not be read:", why);
+  return FAILED;
 }
 
 /**

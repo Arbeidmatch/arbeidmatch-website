@@ -114,7 +114,7 @@ export default async function FacetJobsPage({
   // any change moves on to /jobs with the choices in the address; an industry
   // page is a list of its own (only our jobs carry an industry) and filters in place.
   const token = facet.kind === "industry" ? null : await previewTokenFromCookies();
-  const market = facet.kind === "industry" ? { jobs: [], privateTest: false, staff: false } : await fetchMarketJobs(token);
+  const market = facet.kind === "industry" ? { jobs: [], privateTest: false, staff: false, ok: true } : await fetchMarketJobs(token);
   const withMarket = market.jobs.length > 0;
   const lang: MarketLang = withMarket ? parseMarketLang(query.lang) : "en";
   const parsed = parseFilters(query);

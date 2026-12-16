@@ -61,6 +61,9 @@ export async function JobsBoard({ params, token, cached }: { params: Record<stri
   // cookie and never cached. Without a staff preview the ATS returns none, so a
   // visitor sees exactly our own list while the Go public switch is off.
   const market = await fetchMarketJobs(token, cached ? EDGE_KEEP_SECONDS : undefined);
+  // The same rule as the board above: a list missing the market jobs is never kept for everybody;
+  // a failed refresh leaves the last good copy in place.
+  if (cached && !market.ok) throw new Error("market jobs unavailable; not kept at the edge");
   // EN | NO | RO (rule 7) only where market jobs are on the list: a staff preview
   // today, everyone after Go public. Until then a visitor's /jobs is exactly the
   // English page it was, whatever ?lang= says.
