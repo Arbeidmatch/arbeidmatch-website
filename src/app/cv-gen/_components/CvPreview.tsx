@@ -95,11 +95,13 @@ function Certifications({ doc }: { doc: CvDocument }) {
 function Languages({ doc }: { doc: CvDocument }) {
   return (
     <>
-      {doc.languages.map((entry, index) => (
-        <p key={index}>
-          {entry.language}: {entry.level}
-        </p>
-      ))}
+      {doc.languages
+        .filter((entry) => entry.language.trim())
+        .map((entry, index) => (
+          <p key={index}>
+            {entry.language}: {entry.level}
+          </p>
+        ))}
     </>
   );
 }

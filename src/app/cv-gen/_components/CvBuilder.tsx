@@ -313,7 +313,7 @@ export function CvBuilder({ demo }: { demo: CvDocument | null }) {
         </div>
       </div>
 
-      <MobileBar onDownload={() => setStep(STEPS.length - 1)} />
+      <MobileBar onNext={step < STEPS.length - 1 ? () => goToStep(step + 1) : null} />
 
       {showSignIn ? <SignInGate onClose={() => setShowSignIn(false)} /> : null}
     </div>
@@ -361,7 +361,7 @@ function Stepper({ step, onSelect }: { step: number; onSelect: (index: number) =
                 type="button"
                 onClick={() => onSelect(index)}
                 aria-current={index === step ? "step" : undefined}
-                className={`whitespace-nowrap rounded px-3 py-1.5 text-[13px] font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[#C9A84C] ${
+                className={`min-h-[44px] whitespace-nowrap rounded px-3 py-1.5 text-[13px] font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[#C9A84C] ${
                   index === step ? "bg-[#0D1B2A] text-white" : "text-[#55616D] hover:bg-[#F5F6F8]"
                 }`}
               >
@@ -375,7 +375,12 @@ function Stepper({ step, onSelect }: { step: number; onSelect: (index: number) =
   );
 }
 
-function MobileBar({ onDownload }: { onDownload: () => void }) {
+/**
+ * The phone's bar at the bottom, in thumb reach (the owner, 8 December 2026: on a
+ * phone the buttons sit bottom right). Next walks the steps; on the last step the
+ * save button lives in the review itself, so the bar keeps only Preview.
+ */
+function MobileBar({ onNext }: { onNext: (() => void) | null }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 flex gap-3 border-t border-[#E2E5EA] bg-white p-3 lg:hidden">
       <a
@@ -386,9 +391,11 @@ function MobileBar({ onDownload }: { onDownload: () => void }) {
       >
         Preview
       </a>
-      <button type="button" onClick={onDownload} className={`${primaryButton} flex-1`}>
-        Download
-      </button>
+      {onNext ? (
+        <button type="button" onClick={onNext} className={`${primaryButton} flex-1`}>
+          Next
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -415,7 +422,7 @@ function TemplateStep({ doc, update }: StepProps) {
         title="Choose a layout"
         intro="All five carry the same information in the same order. They differ in how it looks. Classic is the safest choice when you do not know which system will read your CV."
       />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         {TEMPLATE_IDS.map((id: TemplateId) => {
           const meta = TEMPLATE_META[id];
           const badge = BADGE_COPY[meta.badge];

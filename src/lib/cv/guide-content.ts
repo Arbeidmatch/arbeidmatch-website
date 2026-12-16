@@ -131,7 +131,7 @@ export const NORWEGIAN_SPECIFICS = [
   },
   {
     title: "Give a Norwegian mobile number if you have one",
-    body: "A Norwegian number gets answered faster and is cheaper for the employer to call. If you do not have one yet, write your own number in full international format.",
+    body: "An employer in Norway can then call you as a local call. If you do not have one yet, write your own number in full international format.",
   },
   {
     title: "References",
