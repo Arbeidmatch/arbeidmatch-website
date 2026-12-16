@@ -28,12 +28,12 @@ import { jobImage, rateLine, type PublicJob } from "@/lib/jobs-fetch";
 export const SHARE_WIDTH = 1200;
 export const SHARE_HEIGHT = 630;
 
-const PAD = 64;
-const PHOTO = 502;
+export const PAD = 64;
+export const PHOTO = 502;
 /** The right column: what is left of 1200 after the padding, the photo and the gap. */
 export const TEXT_WIDTH = SHARE_WIDTH - PAD * 2 - PHOTO - PAD;
 
-const GOLD = "#E2C472";
+export const GOLD = "#E2C472";
 
 export type ShareInputs = {
   category: string;
@@ -83,7 +83,7 @@ export function textEm(text: string): number {
     else if (/[iljtfr'.,:;!|()\-]/.test(ch)) em += 0.36;
     else if (/[mwMW]/.test(ch)) em += 0.9;
     else if (/[A-Z0-9]/.test(ch)) em += 0.7;
-    else em += 0.58;
+    else em += 0.61;
   }
   return em;
 }
@@ -104,25 +104,27 @@ export function wrapLines(text: string, size: number, width = TEXT_WIDTH): strin
   return lines;
 }
 
-const TITLE_SIZES = [60, 54, 48, 44, 40, 36, 32, 30, 28, 26, 24, 22, 20];
+const TITLE_SIZES = [64, 60, 54, 48, 44, 40, 36, 32, 30, 28, 26, 24, 22, 20];
 
 /**
  * The title's size: the mockup's 60 px when it fits, smaller until it takes at
  * most three lines and no single word runs past the column. Never cut with dots.
+ * `start` and `width` are the largest size and the column of another board (ORDER 954).
  */
-export function titleSize(title: string): number {
-  for (const size of TITLE_SIZES) {
-    const lines = wrapLines(title, size);
+export function titleSize(title: string, start = 60, width = TEXT_WIDTH): number {
+  const sizes = TITLE_SIZES.filter((s) => s <= start);
+  for (const size of sizes) {
+    const lines = wrapLines(title, size, width);
     const widest = Math.max(0, ...title.split(/\s+/).map((w) => textEm(w) * size));
-    if (lines.length <= 3 && widest <= TEXT_WIDTH) return size;
+    if (lines.length <= 3 && widest <= width) return size;
   }
-  return TITLE_SIZES[TITLE_SIZES.length - 1];
+  return sizes[sizes.length - 1];
 }
 
-/** The pay's size: the mockup's 44 px, smaller only when the line would not fit on one row. */
-export function paySize(pay: string): number {
+/** The pay's size: the mockup's 44 px (`max`), smaller only when the line would not fit on one row. */
+export function paySize(pay: string, max = 44): number {
   const fit = Math.floor(TEXT_WIDTH / textEm(pay));
-  return Math.max(28, Math.min(44, fit));
+  return Math.max(28, Math.min(max, fit));
 }
 
 const FONT_DIR = join(process.cwd(), "src", "lib", "share-picture", "fonts");
@@ -140,10 +142,10 @@ export async function shareFonts() {
 }
 
 const STAR = "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z";
-const PIN = ["M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"];
-const BUILDING = ["M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z", "M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2", "M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2", "M10 6h4", "M10 10h4", "M10 14h4", "M10 18h4"];
+export const PIN = ["M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"];
+export const BUILDING = ["M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z", "M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2", "M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2", "M10 6h4", "M10 10h4", "M10 14h4", "M10 18h4"];
 
-function Icon({ paths, circle }: { paths: string[]; circle?: boolean }) {
+export function Icon({ paths, circle }: { paths: string[]; circle?: boolean }) {
   return (
     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke={GOLD} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}>
       {paths.map((d) => (
@@ -223,12 +225,19 @@ export function GlimtShareCard({ inputs, photoSrc }: { inputs: ShareInputs; phot
             </div>
           ) : null}
         </div>
-        <div style={{ display: "flex", paddingTop: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, height: 44, padding: "0 20px", borderRadius: 999, fontSize: 20, fontWeight: 800, background: "rgba(13,27,42,.7)", boxShadow: "0 0 0 1px rgba(255,255,255,.14)" }}>
-            <div style={{ width: 10, height: 10, borderRadius: 5, background: GOLD }} />
-            Glimt
-          </div>
-        </div>
+        <GlimtPill />
+      </div>
+    </div>
+  );
+}
+
+/** The small Glimt pill under the facts, on every board. */
+export function GlimtPill() {
+  return (
+    <div style={{ display: "flex", paddingTop: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, height: 44, padding: "0 20px", borderRadius: 999, fontSize: 20, fontWeight: 800, background: "rgba(13,27,42,.7)", boxShadow: "0 0 0 1px rgba(255,255,255,.14)" }}>
+        <div style={{ width: 10, height: 10, borderRadius: 5, background: GOLD }} />
+        Glimt
       </div>
     </div>
   );

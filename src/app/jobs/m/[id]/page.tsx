@@ -32,6 +32,8 @@ import {
 import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, marketJobPath, marketPageIndexable, openMapUrl, pageEyebrow, photoPosition } from "@/lib/market-jobs/pure";
 import { TEST_PHOTO, photoOf } from "@/lib/market-jobs/list-item";
 import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
+import { SHARE_HEIGHT, SHARE_WIDTH } from "@/lib/share-picture/glimt-share";
+import { marketShareInputs, marketShareVersion } from "@/lib/share-picture/market-share";
 
 /**
  * One job from the Norwegian market, on our own site (ORDER 514, boards 3, 4
@@ -70,6 +72,8 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: s
 
 const NOINDEX: Metadata["robots"] = { index: false, follow: false };
 
+const SITE = "https://www.arbeidmatch.no";
+
 async function load(id: string) {
   if (!isMarketId(id)) return null;
   const token = await previewTokenFromCookies();
@@ -82,24 +86,39 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const asked = (await searchParams).lang;
   const found = await load(id);
   const lang = pageLang(asked, found?.job);
-  if (!found) return { title: `${MARKET_TEXTS[lang].notFound} | ArbeidMatch`, robots: NOINDEX };
+  // ORDER 954: the link card's picture (share-image/route.tsx), the same English picture for every ?lang.
+  const pageUrl = `${SITE}${marketJobPath(id)}`;
+  const picture = (version: string, alt: string) => ({ url: `${pageUrl}/share-image?v=${version}`, width: SHARE_WIDTH, height: SHARE_HEIGHT, type: "image/png", alt });
+  // ORDER 652: a closed job or a missing one shares nothing of the advert, only the page's own words on the plain tile.
+  const plain = (words: string, version: string, title: Metadata["title"]): Metadata => ({
+    title,
+    robots: NOINDEX,
+    openGraph: { title: words, url: pageUrl, type: "website", images: [picture(version, words)] },
+    twitter: { card: "summary_large_image", title: words, images: [picture(version, words)] },
+  });
+  if (!found) return plain(MARKET_TEXTS[lang].notFound, "notfound", `${MARKET_TEXTS[lang].notFound} | ArbeidMatch`);
   const { job, staff, token } = found;
   // ORDER 652: a closed job names nothing of the advert, not even its place.
-  if (job.state === "closed") return { title: { absolute: `${MARKET_TEXTS[lang].closed} | ArbeidMatch` }, robots: NOINDEX };
+  if (job.state === "closed") return plain(MARKET_TEXTS[lang].closed, "closed", { absolute: `${MARKET_TEXTS[lang].closed} | ArbeidMatch` });
   const view = marketCardView(job, false, lang);
-  const title = view.title;
+  const title = fitTitle(`${view.title}${job.place ? `, ${job.place}` : ""} | ArbeidMatch`);
+  // ORDER 713: a description of its own, from the card's facts in the page's language.
+  const description = fitDescription(
+    [[view.title, view.placeLine].filter(Boolean).join(", "), ...view.badges.map((b) => b.label)]
+      .map((s) => s.trim().replace(/[.\s]+$/, ""))
+      .filter(Boolean)
+      .join(". ") + ".",
+  );
+  const image = picture(marketShareVersion(marketShareInputs(job)), title);
   return {
-    title: { absolute: fitTitle(`${title}${job.place ? `, ${job.place}` : ""} | ArbeidMatch`) },
-    // ORDER 713: a description of its own, from the card's facts in the page's language.
-    description: fitDescription(
-      [[title, view.placeLine].filter(Boolean).join(", "), ...view.badges.map((b) => b.label)]
-        .map((s) => s.trim().replace(/[.\s]+$/, ""))
-        .filter(Boolean)
-        .join(". ") + ".",
-    ),
+    title: { absolute: title },
+    description,
     robots: marketPageIndexable(job, staff, token) ? { index: true, follow: true } : NOINDEX,
     // The address without ?lang, so the three languages are one page to a search engine.
     alternates: marketPageIndexable(job, staff, token) ? { canonical: marketJobPath(job.id) } : undefined,
+    // ORDER 954: the job's own title and description on a shared link, never the site's.
+    openGraph: { title, description, url: pageUrl, type: "article", images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
 
