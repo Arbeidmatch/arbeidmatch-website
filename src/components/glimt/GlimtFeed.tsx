@@ -690,6 +690,58 @@ function BottomSheet({ onClose, label, children, z = 6 }: { onClose: () => void;
   );
 }
 
+type Pt = { x: number; y: number };
+
+/**
+ * ORDER 957: what a finger's path on the phone feed means sideways. A start within 24 px of the
+ * left edge is the browser's own back swipe and is left alone; otherwise a sideways move of more
+ * than 50 px that is at least 1.5 times its vertical part is a side swipe: to the right opens
+ * Details, to the left saves.
+ */
+export function sideSwipe(start: Pt, end: Pt): "details" | "save" | null {
+  if (start.x < 24) return null;
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  if (Math.abs(dx) <= 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return null;
+  return dx > 0 ? "details" : "save";
+}
+
+type TouchLike = { touches: ArrayLike<{ clientX: number; clientY: number }>; changedTouches: ArrayLike<{ clientX: number; clientY: number }> };
+
+/**
+ * ORDER 957: the touch handlers of the side swipe, shared by the feed and the round buttons over
+ * it (a swipe to the left naturally starts on them). The direction is decided once the finger has
+ * moved 12 px; a vertical start stays the feed's scroll. The last point seen is kept, so a gesture
+ * the browser cancels still counts by how far it moved.
+ */
+export function sideSwipeHandlers(onSide: (s: "details" | "save") => void) {
+  let g: { from: Pt; at: Pt; axis: "x" | "y" | null } | null = null;
+  const point = (l: TouchLike["touches"]): Pt | null => (l[0] ? { x: l[0].clientX, y: l[0].clientY } : null);
+  const finish = (to: Pt | null) => {
+    const d = g;
+    g = null;
+    if (!d || d.axis === "y") return;
+    const s = sideSwipe(d.from, to ?? d.at);
+    if (s) onSide(s);
+  };
+  return {
+    onTouchStart: (e: TouchLike) => {
+      const p = e.touches.length === 1 ? point(e.touches) : null;
+      g = p ? { from: p, at: p, axis: null } : null;
+    },
+    onTouchMove: (e: TouchLike) => {
+      const p = point(e.touches);
+      if (!g || !p) return;
+      g.at = p;
+      const dx = Math.abs(p.x - g.from.x);
+      const dy = Math.abs(p.y - g.from.y);
+      if (!g.axis && Math.max(dx, dy) >= 12) g.axis = dx > dy ? "x" : "y";
+    },
+    onTouchEnd: (e: TouchLike) => finish(point(e.changedTouches)),
+    onTouchCancel: () => finish(null),
+  };
+}
+
 export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Props) {
   const feedRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -1019,17 +1071,26 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     });
   };
 
-  const touch = useRef<{ x: number; y: number; edge: boolean } | null>(null);
-  const side = (dx: number) => {
+  // The Save button's small bump when a swipe to the left saves, so the swipe is seen to have done something.
+  const [swipeSaved, setSwipeSaved] = useState<{ id: string; n: number } | null>(null);
+  const side = (s: "details" | "save") => {
     const j = jobsIn(screens[index])[0];
     if (!j) return;
-    if (dx < 0) setDetails(j);
-    else if (j.advert) keepAdvert(j);
+    if (s === "details") return setDetails(j);
+    setSwipeSaved((b) => ({ id: j.id, n: (b?.n ?? 0) + 1 }));
+    if (j.advert) keepAdvert(j);
     else {
       navigator.vibrate?.(12);
       setAskSave(true);
     }
   };
+  const sideRef = useRef(side);
+  useEffect(() => {
+    sideRef.current = side;
+  });
+  const [swipe] = useState(() => sideSwipeHandlers((s) => sideRef.current(s)));
+  const saveIcon = (j: GlimtJob, icon: ReactNode) =>
+    swipeSaved?.id === j.id ? <span key={swipeSaved.n} className="gl-on" style={{ display: "flex" }}>{icon}</span> : icon;
 
   const cur = jobsIn(screens[index])[0] ?? null;
   const jobsUpTo = jobsBefore(index + 1);
@@ -2114,20 +2175,9 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         ref={feedRef}
         className="gl-feed"
         onScroll={onScroll}
-        onTouchStart={(e) => {
-          const t = e.touches[0];
-          touch.current = t ? { x: t.clientX, y: t.clientY, edge: t.clientX < 24 } : null;
-        }}
-        onTouchEnd={(e) => {
-          const t = e.changedTouches[0];
-          const from = touch.current;
-          touch.current = null;
-          if (!t || !from || from.edge) return;
-          const dx = from.x - t.clientX;
-          const dy = from.y - t.clientY;
-          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) side(dx);
-        }}
-        style={{ position: "absolute", inset: 0, overflowY: lock > 0 ? "hidden" : "scroll", touchAction: lock > 0 ? "none" : "auto", scrollSnapType: "y mandatory", scrollbarWidth: "none" }}
+        {...swipe}
+        // pan-y: the vertical scroll stays the browser's, a sideways move comes to the page (ORDER 957).
+        style={{ position: "absolute", inset: 0, overflowY: lock > 0 ? "hidden" : "scroll", touchAction: lock > 0 ? "none" : "pan-y", scrollSnapType: "y mandatory", scrollbarWidth: "none" }}
       >
         {screens.map((s, i) => {
           // Pages of 20 ahead of the swipe: what lies further down is drawn when the person gets near it.
@@ -2158,7 +2208,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
       </div>
 
       {cur && index < endIndex ? (
-        <div className="gl-rail" data-card={cur.video ? undefined : ""} style={{ position: "absolute", right: 14, bottom: 136, zIndex: 3, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, ["--gl-rt" as string]: `${railTop}px` }}>
+        <div className="gl-rail" data-card={cur.video ? undefined : ""} {...swipe} style={{ position: "absolute", right: 14, bottom: 136, zIndex: 3, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, ["--gl-rt" as string]: `${railTop}px` }}>
           <div role="img" aria-label={`${cur.views + (viewed[cur.id] ? 1 : 0)} views`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
             {railBtn(
               <svg aria-hidden="true" viewBox="0 0 24 24" style={{ width: 22, height: 22, fill: "none", stroke: "#fff", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }}>
@@ -2192,11 +2242,11 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           {cur.advert ? (
             // Save on a public advert is its market page's Keep, which needs no account.
             <button type="button" aria-label={kept[cur.id] ? "Saved" : "Save"} aria-pressed={Boolean(kept[cur.id])} className="gl-unset gl-railbtn" onClick={() => keepAdvert(cur)}>
-              {railBtn(<Svg d="M6 3h12v18l-6-4.5L6 21z" size={21} stroke="#fff" fill={kept[cur.id] ? "#fff" : "none"} />, kept[cur.id] ? "Saved" : "Save")}
+              {railBtn(saveIcon(cur, <Svg d="M6 3h12v18l-6-4.5L6 21z" size={21} stroke="#fff" fill={kept[cur.id] ? "#fff" : "none"} />), kept[cur.id] ? "Saved" : "Save")}
             </button>
           ) : (
             <button type="button" aria-label="Save" className="gl-unset gl-railbtn" onClick={() => (navigator.vibrate?.(12), setAskSave(true))}>
-              {railBtn(<Svg d="M6 3h12v18l-6-4.5L6 21z" size={21} stroke="#fff" />, "Save")}
+              {railBtn(saveIcon(cur, <Svg d="M6 3h12v18l-6-4.5L6 21z" size={21} stroke="#fff" />), "Save")}
             </button>
           )}
         </div>
