@@ -8,7 +8,7 @@
 :where(.ams) :is(ul,ol){list-style:none}
 .ams .w{width:100%;max-width:1200px;margin:0 auto;padding:0 40px}
 
-.ams .s-h{position:sticky;top:0;z-index:5;background:rgba(13,27,42,.93);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 -1px 0 rgba(255,255,255,.08),0 8px 24px rgba(4,8,13,.18)}
+.ams .s-h{position:sticky;top:0;z-index:5;background:rgba(13,27,42,.93);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 -1px 0 rgba(255,255,255,.08),0 8px 24px rgba(4,8,13,.18)}
 .ams .s-hrow{display:flex;align-items:center;gap:14px;height:68px}
 .ams .s-h .btn{padding:0 16px}
 .ams .logo{display:flex;align-items:center;gap:10px;color:var(--gold);font-weight:700;font-size:19px}
@@ -22,7 +22,7 @@
 .ams .dd > button{display:flex;align-items:center;gap:6px}
 .ams .dd > button svg{width:15px;height:15px;transition:transform .2s}
 .ams .dd > button[aria-expanded="true"] svg{transform:rotate(180deg)}
-.ams .ddp{position:absolute;top:50px;left:-6px;min-width:230px;padding:6px;border-radius:18px;display:flex;flex-direction:column;background:rgba(19,36,58,.97);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px rgba(255,255,255,.08),0 6px 12px rgba(4,8,13,.3),0 30px 60px rgba(4,8,13,.5)}
+.ams .ddp{position:absolute;top:50px;left:-6px;min-width:230px;padding:6px;border-radius:18px;display:flex;flex-direction:column;background:rgba(19,36,58,.97);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px rgba(255,255,255,.08),0 6px 12px rgba(4,8,13,.3),0 30px 60px rgba(4,8,13,.5)}
 .ams .ddp::before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}
 .ams .ddp button{height:46px;padding:0 14px;border-radius:12px;text-align:left;font-size:15px}
 .ams .s-nav button[aria-current="page"]{color:var(--gold)}
@@ -199,7 +199,7 @@
 .ams .fors .eb{color:var(--gold)}
 .ams .fors h2{font:800 52px/1.05 var(--font-sans),"Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.035em;margin:20px 0 18px;text-wrap:balance}
 .ams .fors h2 em{font-style:normal;color:var(--gold)}
-.ams .fpanel{margin-top:32px;padding:22px 24px;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.08),0 2px 4px rgba(4,8,13,.3),0 30px 60px rgba(4,8,13,.5);display:flex;flex-direction:column;gap:18px}
+.ams .fpanel{margin-top:32px;padding:22px 24px;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.08),0 2px 4px rgba(4,8,13,.3),0 30px 60px rgba(4,8,13,.5);display:flex;flex-direction:column;gap:18px}
 .ams .fp-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .ams .fp-h h3{font:800 24px/1.2 var(--font-sans),"Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.02em}
 .ams .fp-h p{color:var(--dim);font-size:15px}
@@ -280,7 +280,7 @@
 /* ---------------- sheets ---------------- */
 .ams .scrim{position:absolute;inset:0;z-index:20;background:rgba(4,8,13,.18);opacity:0;pointer-events:none;transition:opacity .3s}
 .ams.has-sheet .scrim{opacity:1;pointer-events:auto}
-.ams .sheet{position:absolute;z-index:21;left:50%;top:50%;width:540px;max-height:calc(100% - 56px);display:flex;flex-direction:column;border-radius:28px;background:var(--glass);backdrop-filter:blur(34px) saturate(1.8);-webkit-backdrop-filter:blur(34px) saturate(1.8);
+.ams .sheet{position:absolute;z-index:21;left:50%;top:50%;width:540px;max-height:calc(100% - 56px);display:flex;flex-direction:column;border-radius:28px;background:var(--glass);-webkit-backdrop-filter:blur(34px) saturate(1.8);backdrop-filter:blur(34px) saturate(1.8);
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.4),inset 0 -24px 40px -30px rgba(13,27,42,.18),0 0 0 1px rgba(13,27,42,.12),0 3px 6px rgba(4,8,13,.14),0 20px 40px rgba(4,8,13,.26),0 70px 130px rgba(4,8,13,.5);
   transform:translate(-50%,-46%) rotateX(9deg) scale(.94);opacity:0;pointer-events:none;transition:transform .5s cubic-bezier(.2,.9,.2,1),opacity .28s;transform-origin:50% 100%}
 .ams.has-sheet .sheet{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
@@ -334,7 +334,7 @@
 .ams .done .disc svg{width:32px;height:32px;stroke-width:2.4}
 .ams .done h4{font:800 22px/1.2 var(--font-sans),"Plus Jakarta Sans",system-ui,sans-serif}
 .ams .done p{color:var(--soft);font-size:15px;max-width:340px}
-.ams .ck{position:absolute;z-index:15;left:16px;right:16px;bottom:16px;max-width:860px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 10px 10px 18px;border-radius:18px;background:rgba(19,36,58,.86);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);color:var(--dim);font-size:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 1px rgba(255,255,255,.08),0 20px 44px rgba(4,8,13,.45)}
+.ams .ck{position:absolute;z-index:15;left:16px;right:16px;bottom:16px;max-width:860px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 10px 10px 18px;border-radius:18px;background:rgba(19,36,58,.86);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);color:var(--dim);font-size:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 1px rgba(255,255,255,.08),0 20px 44px rgba(4,8,13,.45)}
 .ams .ck p{flex:1}
 .ams .ck .btn{height:40px;padding:0 14px;font-size:13px;border-radius:11px}
 .ams .fab{display:none}
@@ -369,7 +369,7 @@
   .ams.has-sheet .sheet{transform:none}
   .ams .grab{display:block} .ams .sh-bar{padding-top:6px}
   .ams .ck{left:8px;right:8px;bottom:8px;flex-wrap:wrap;padding:14px;border-radius:24px} .ams .ck p{flex:1 1 100%} .ams .ck .btn{flex:1;height:44px}
-  .ams .fab.show{display:block;position:absolute;z-index:14;left:0;right:0;bottom:0;padding:12px 16px 16px;background:rgba(245,244,240,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 -1px 0 var(--hair),0 -12px 30px rgba(13,27,42,.1)}
+  .ams .fab.show{display:block;position:absolute;z-index:14;left:0;right:0;bottom:0;padding:12px 16px 16px;background:rgba(245,244,240,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 -1px 0 var(--hair),0 -12px 30px rgba(13,27,42,.1)}
   .ams .fab .btn{width:100%;height:52px;border-radius:16px}
 }
 @media (prefers-reduced-motion: reduce){ .ams *{transition:none !important} .ams .bub .ring{animation:none;opacity:0} }
@@ -411,7 +411,7 @@
 .ams.page,.ams .page{background:var(--paper);color:var(--text)}
 .ams [hidden]{display:none!important}
 
-.ams.sheet-host .scrim{position:fixed;z-index:500;background:rgba(4,8,13,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.ams.sheet-host .scrim{position:fixed;z-index:500;background:rgba(4,8,13,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .ams.sheet-host .sheet{position:fixed;z-index:501;max-height:calc(100dvh - 56px);color:var(--text)}
 .ams.sheet-host:not(.has-sheet) .sheet{visibility:hidden;transition:transform .5s cubic-bezier(.2,.9,.2,1),opacity .28s,visibility 0s .5s}
 .ams .row a.plink,.ams .plink{color:var(--goldink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
@@ -426,7 +426,7 @@
   .ams .s-nav,.ams .s-h .btn,.ams .login{display:none}
   .ams .burger{display:flex}
   /* Where the header's action gives way to the menu button, it waits in a bar at the foot of the window (the mockup's fab). */
-  .ams .fab.show{display:block;position:fixed;z-index:190;left:0;right:0;bottom:0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:rgba(245,244,240,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 -1px 0 var(--hair),0 -12px 30px rgba(13,27,42,.1)}
+  .ams .fab.show{display:block;position:fixed;z-index:190;left:0;right:0;bottom:0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:rgba(245,244,240,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 -1px 0 var(--hair),0 -12px 30px rgba(13,27,42,.1)}
   .ams .fab .btn{display:flex;width:100%;max-width:560px;margin:0 auto;height:52px;border-radius:16px;font-size:16px}
   body:has(.ams .fab.show) .ams .s-f{padding-bottom:84px}
   body:has(.ams .fab.show) .ams .ck{bottom:92px}
@@ -505,7 +505,7 @@
 .ams .req li{display:flex;gap:10px;padding:6px 0;font-size:15px}
 .ams .req li svg{color:var(--goldink);width:18px;height:18px;margin-top:3px}
 .ams .req li.opt{color:var(--soft)}
-.ams .jobbar{position:sticky;bottom:0;z-index:4;display:none;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 var(--hair)}
+.ams .jobbar{position:sticky;bottom:0;z-index:4;display:none;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 var(--hair)}
 .ams .jobbar .btn{flex:1;height:52px;font-size:16px;border-radius:16px}
 .ams .jobbar span{display:flex;flex-direction:column;min-width:0;font-weight:800;color:var(--goldink)}
 .ams .jobbar small{font-size:13px;color:var(--soft);font-weight:500}
@@ -865,7 +865,8 @@ html:has(.ams.mjpage),body:has(.ams.mjpage),html:has(.ams.jobpage),body:has(.ams
 .ams .jp-apart .jp-rail{right:auto;top:0;left:min(calc(50% + 576px),calc(100% - 56px))}
 @media (max-width:1023px){
   /* Tablet and phone: bottom right, in thumb reach. */
-  .ams .jp-apart{top:calc(100dvh - 300px)}
+  /* Four 56px buttons and their gaps end above the 76px Apply bar, never over it (mobile audit, 17 December 2026). */
+  .ams .jp-apart{top:calc(100dvh - 350px - env(safe-area-inset-bottom))}
   .ams .jp-apart .jp-rail{left:auto;right:10px}
 }
 .ams .jp-round{all:unset;box-sizing:border-box;width:44px;height:56px;flex:none;border-radius:22px;background:rgba(13,27,42,.82);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font-variant-numeric:tabular-nums;transition:transform .15s}

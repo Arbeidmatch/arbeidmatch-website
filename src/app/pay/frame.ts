@@ -4,4 +4,5 @@ export function payFramed(raw: string | string[] | undefined): boolean {
 }
 
 /** Inside Glimt's frame the site's own header and footer would be drawn a second time under Glimt's close button. */
-export const PAY_FRAME_CSS = ".am-skip,.s-h,.s-f,.fab{display:none!important}";
+/** Glimt's close button sits 14px from the top right, 40px wide: the pay check's header keeps clear of it. */
+export const PAY_FRAME_CSS = ".am-skip,.s-h,.s-f,.fab{display:none!important}.pc .hd{padding-right:68px!important}";
