@@ -10,7 +10,6 @@ import { KeyFacts, NorwegianCourseBox } from "@/components/jobs/MarketJobParts";
 import { MarketLanguageSwitch } from "@/components/jobs/MarketLanguageSwitch";
 import {
   ApplyDirectButton,
-  CheckMyPayButton,
   MarketReactions,
   MarketViewBeacon,
   PhoneGroups,
@@ -19,11 +18,12 @@ import {
 } from "@/components/jobs/MarketJobClient";
 import { Icon } from "@/components/site/Icon";
 import { fetchMarketJob, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
+import { fetchPayCheck } from "@/lib/pay/fetch";
+import { payHrefForJobTrade } from "@/lib/pay/pure";
 import {
   MARKET_LANG_TAG,
   MARKET_TEXTS,
   fitQuestionsShown,
-  fixedPhrase,
   marketLangHref,
   parseMarketLang,
   tradeName,
@@ -258,10 +258,16 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
       ) : null}
     </div>
   );
-  const minimum = job.legalMinimum;
-  const place = job.zone ? fixedPhrase(job.zone, lang) : job.place;
+  // His words, 17 December 2026: Check my pay opens what the role pays in Norway, in a new tab, never a window
+  // inside the job that reads like this employer's conditions. No pay check answers: no button.
+  const payCheck = await fetchPayCheck(found.token, found.token ? undefined : 300);
+  const payHref = payCheck ? payHrefForJobTrade(payCheck, job.trade?.key, lang === "no" ? "no" : "en") : null;
   const payButton = (className: string) =>
-    minimum ? <CheckMyPayButton id={job.id} title={v.title} place={place} minimum={minimum} fit={fit} className={className} lang={lang} /> : null;
+    payHref ? (
+      <a className={className} href={payHref} target="_blank" rel="noopener">
+        {t.checkMyPay}
+      </a>
+    ) : null;
   const applyButton = applyUrl ? <ApplyDirectButton id={job.id} url={applyUrl} lang={lang} /> : null;
   const where = Boolean(job.map);
   const similar = similarOf(job).length > 0;

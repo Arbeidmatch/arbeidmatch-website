@@ -774,9 +774,11 @@ html:has(.ams.mjpage),body:has(.ams.mjpage){overflow-x:clip}
 .ams .mj-grp-s{display:none}
 .ams .mj-grp-b{display:flex;flex-direction:column;gap:12px}
 .ams .mj-foot{margin-top:8px;padding-top:4px;border-top:0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;color:var(--soft);font-size:14px}
-/* The four reactions: four round white buttons down the right edge, on every screen (his words, 8 December 2026). */
+/* The four reactions: four round white buttons (his words, 8 December 2026). On a computer they stand right of the
+   advert, at the inner edge of the action column under its card (his words, 17 December 2026: "in dreapta dar mai la
+   stanga langa anunt"); on a tablet and a phone down the right edge, in thumb reach. */
 .ams .mj-react{position:sticky;bottom:24px;z-index:5;height:0;width:auto;max-width:none;margin:0}
-.ams .mj-react-b{display:flex;position:absolute;right:max(12px,calc((100% - 1200px)/2 - 64px));bottom:0;flex-direction:column;gap:12px;padding:0;background:none;box-shadow:none;border-radius:0}
+.ams .mj-react-b{display:flex;position:absolute;left:calc(100% - max(40px,(100% - 1120px)/2) - 300px);bottom:0;flex-direction:column;gap:12px;padding:0;background:none;box-shadow:none;border-radius:0}
 .ams .mj-ract{flex-direction:column;gap:3px;height:auto;padding:0;color:var(--navy)}
 .ams .mj-ract:hover,.ams .mj-ract[aria-pressed="true"]{background:none}
 .ams .mj-ri{width:48px;height:48px;border-radius:999px;background:var(--white);color:var(--navy);align-items:center;justify-content:center;box-shadow:0 0 0 1px rgba(13,27,42,.08),0 8px 20px rgba(13,27,42,.22)}
@@ -789,8 +791,8 @@ html:has(.ams.mjpage),body:has(.ams.mjpage){overflow-x:clip}
 .ams .mj-ract[aria-pressed="true"] .mj-ri svg.i{color:var(--gold-hi)}
 .ams .mj-ri{display:inline-flex}
 .ams .mj-rn{font-variant-numeric:tabular-nums}
-/* A computer narrower than 1280: the page gives up room on the right so the buttons never cover the action card. */
-@media (min-width:1024px) and (max-width:1279px){.ams .mj-grid{padding-right:76px}}
+/* A short computer screen: the four sit in a row under the action card, so they never cover it. */
+@media (min-width:1024px) and (max-height:780px){.ams .mj-react-b{flex-direction:row}}
 @media (max-width:1023px){
   .ams .mj-grid{grid-template-columns:1fr}
   .ams .mj-side{display:none}
@@ -798,7 +800,7 @@ html:has(.ams.mjpage),body:has(.ams.mjpage){overflow-x:clip}
   .ams.mjpage .jobbar{display:flex}
   /* Tablet and phone: the same buttons, above the bottom bar. */
   .ams .mj-react{bottom:calc(96px + env(safe-area-inset-bottom))}
-  .ams .mj-react-b{right:10px}
+  .ams .mj-react-b{left:auto;right:10px;flex-direction:column}
 }
 @media (max-width:760px){
   .ams .mj-hero{flex-direction:column;align-items:stretch;gap:12px}

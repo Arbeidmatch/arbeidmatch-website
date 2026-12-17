@@ -135,6 +135,7 @@ const FIXED: Record<string, { no: string; ro: string }> = {
   "Provided, deducted from pay": { no: "Ordnes av arbeidsgiver, trekkes fra lønnen", ro: "Asigurată, cu reținere din salariu" },
   "Not provided": { no: "Ordnes ikke", ro: "Nu este asigurată" },
   "Paid to the site": { no: "Betalt til arbeidsstedet", ro: "Plătit până la locul de muncă" },
+  "The employer pays your daily trip to the work site": { no: "Arbeidsgiveren betaler den daglige reisen til arbeidsstedet", ro: "Angajatorul plătește drumul zilnic până la locul de muncă" },
   "Travel home paid": { no: "Reise hjem betalt", ro: "Drumul acasă plătit" },
   "Not paid": { no: "Ikke betalt", ro: "Nu se plătește" },
 };

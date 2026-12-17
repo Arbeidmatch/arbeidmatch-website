@@ -22,6 +22,17 @@ export function tradeBySlug(payload: PayPayload, slug: string | undefined | null
   return payload.trades.find((t) => tradeSlug(t.key) === slug) ?? null;
 }
 
+/**
+ * Check my pay on a market job (his words, 17 December 2026): the pay check for the
+ * job's trade, opened in a new tab, so the figures never read as this employer's
+ * conditions. /pay/<trade> when a pay trade is the job's trade, else /pay.
+ */
+export function payHrefForJobTrade(payload: PayPayload, jobTradeKey: string | null | undefined, lang: PayLang): string {
+  const trade = jobTradeKey ? payload.trades.find((t) => t.jobTradeKey === jobTradeKey) : undefined;
+  const path = trade ? `/pay/${tradeSlug(trade.key)}` : "/pay";
+  return lang === "no" ? `${path}?lang=no` : path;
+}
+
 export const comboKey = (cert: Cert, exp: Experience) => `${cert}|${exp}`;
 
 export function resultFor(trade: PayTrade, cert: Cert, exp: Experience): PayResult | null {
