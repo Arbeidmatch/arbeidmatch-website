@@ -285,22 +285,30 @@ export default async function StillingPage({ params }: Props) {
                 <p>{nextStep}</p>
               </div>
             </div>
-            {/* The drawn card repeats the title beside it and a 4:3 crop cuts its words: only a photograph is shown here.
-                His words, 16 December 2026: the views, Like, Share and Save sit on the photo's right, as on Glimt. */}
-            <JobPageEngagement
-              id={job.id}
-              title={title}
-              path={`/stilling/${encodeURIComponent(slug)}`}
-              initial={{ views: job.public_views ?? 0, likes: job.public_likes ?? 0, shares: job.public_shares ?? 0 }}
-              photo={job.image_kind === "card" ? null : jobCardImage(job)}
-              loginHref={loginHref}
-              registerHref={registerHref}
-            />
+            {/* The drawn card repeats the title beside it and a 4:3 crop cuts its words: only a photograph is shown here. */}
+            {job.image_kind === "card" ? null : (
+              <div className="jp-media">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="ph" style={{ aspectRatio: "4 / 3", objectPosition: "50% 28%" }} src={jobCardImage(job)} alt="" />
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       <section className="sec">
+        {/* His words, 17 December 2026: the views, Like, Share and Save stand beside the advert's details,
+            on its right, and stay in sight while the details are read; never on the photo. */}
+        <JobPageEngagement
+          id={job.id}
+          title={title}
+          path={`/stilling/${encodeURIComponent(slug)}`}
+          initial={{ views: job.public_views ?? 0, likes: job.public_likes ?? 0, shares: job.public_shares ?? 0 }}
+          photo={null}
+          apart
+          loginHref={loginHref}
+          registerHref={registerHref}
+        />
         <div className="w">
           <div className="advert">
             {moreFacts.length > 0 ? (

@@ -624,10 +624,8 @@ export default function PayCheck(props: PayCheckProps) {
       <div className="frame">
         <div className="site">
           <div className="hd">
-            <span className="logo">
-              <img className="coin" src="/brand/arbeidmatch-a-emblem.png" alt="ArbeidMatch Norge" width={30} height={30} />ArbeidMatch
-            </span>
-            <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            {/* His words, 17 December 2026: no duplicates; the site's header already carries the name and the logo. */}
+            <span style={{ display: "flex", gap: 8, alignItems: "center", marginLeft: "auto" }}>
               <span className="lng">
                 {lang === "en" ? <b>EN</b> : <a href={props.langHref.en}>EN</a>}
                 {lang === "no" ? <b>NO</b> : <a href={props.langHref.no}>NO</a>}

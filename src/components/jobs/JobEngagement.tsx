@@ -165,6 +165,7 @@ export function JobPageEngagement({
   loginHref,
   registerHref,
   lang = "en",
+  apart = false,
 }: {
   id: string;
   title: string;
@@ -172,6 +173,8 @@ export function JobPageEngagement({
   initial: Counts;
   /** The advert's photograph, or null when it has none to show. */
   photo: string | null;
+  /** His words, 17 December 2026: the buttons stand beside the advert's details, not on the photo. */
+  apart?: boolean;
   loginHref: string;
   registerHref: string;
   lang?: MarketLang;
@@ -230,8 +233,8 @@ export function JobPageEngagement({
   };
 
   return (
-    <div className={photo ? "jp-media" : "jp-media bare"}>
-      {photo ? (
+    <div className={apart ? "jp-apart" : photo ? "jp-media" : "jp-media bare"}>
+      {photo && !apart ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img className="ph" style={{ aspectRatio: "4 / 3", objectPosition: "50% 28%" }} src={photo} alt="" />
       ) : null}

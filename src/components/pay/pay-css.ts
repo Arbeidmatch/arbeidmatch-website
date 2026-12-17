@@ -15,9 +15,9 @@ export const PAY_CSS = `
 .pc *{box-sizing:border-box}
 .pc [hidden]{display:none!important}
 .pc button:focus-visible,.pc a:focus-visible,.pc input:focus-visible,.pc select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.pc .frame{margin:0 auto;max-width:1160px;border:1px solid var(--line);border-radius:16px;overflow:clip;background:var(--stage)}
+.pc .frame{margin:0 auto;max-width:1400px;border:1px solid var(--line);border-radius:16px;overflow:clip;background:var(--stage)}
 @media (max-width:600px){.pc{padding:0}.pc .frame{border:0;border-radius:0}}
-.pc .site{container-type:inline-size;min-height:720px;display:flex;flex-direction:column;
+.pc .site{container-type:inline-size;min-height:max(720px,calc(100dvh - 150px));display:flex;flex-direction:column;
   background:
     linear-gradient(var(--stage),transparent 30%),
     repeating-linear-gradient(0deg,transparent 0 47px,rgba(201,168,76,.05) 47px 48px),
@@ -36,9 +36,9 @@ export const PAY_CSS = `
 .pc .rail div.now{color:var(--gold)}
 .pc .screen{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head side" "body side";grid-template-rows:auto 1fr;gap:0 56px;align-content:start;padding:36px 28px 28px}
 .pc .a-head{grid-area:head}.pc .a-body{grid-area:body}.pc .a-side{grid-area:side;align-self:start;position:sticky;top:16px}
-.pc h2{font-size:54px;line-height:1.0;letter-spacing:-.04em;font-weight:900;margin:0 0 8px;text-wrap:balance}
+.pc h2{font-size:clamp(54px,4.6vw,76px);line-height:1.0;letter-spacing:-.04em;font-weight:900;margin:0 0 8px;text-wrap:balance}
 .pc h2 em{font-style:normal;color:var(--gold)}
-.pc .sub{color:var(--dim);font-size:16px;line-height:1.55;max-width:46ch;margin:10px 0 0}
+.pc .sub{color:var(--dim);font-size:clamp(16px,1.2vw,20px);line-height:1.55;max-width:46ch;margin:10px 0 0}
 .pc .q{font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:22px 0 10px}
 .pc .chips{display:flex;flex-wrap:wrap;gap:8px}
 .pc .chips button{border:1.5px solid var(--line);background:rgba(13,27,42,.6);color:var(--fg);border-radius:999px;font:600 15px var(--font);padding:9px 15px;cursor:pointer}
