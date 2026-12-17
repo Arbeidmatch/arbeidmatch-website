@@ -20,6 +20,8 @@ import { readPlace, writePlace } from "@/lib/glimt/place";
 import { BUMP_FRAMES, BUMP_MS, GOLD_MS, GONE_EASING, GONE_RADIUS, MOVE_MS, TURN_EASING, TURN_MS, decideSave, goneFrames, turnFrames } from "@/lib/glimt/save-move";
 import { createHintController, hintSteps, type HintController, type HintTarget } from "@/lib/glimt/tap-hints";
 import { createWindowHistory } from "@/lib/glimt/window-history";
+import { markVisitTold, PROFILE_NOTE, readVisitSaves, saveStep, sendProfileSaves, setVisitSaved, VISIT_NOTE, visitTold, type VisitSaves } from "@/lib/glimt/visit-saves";
+import { candidateSignedIn } from "@/lib/candidateSession";
 import type { MarketEventKind } from "@/lib/market-jobs/types";
 import {
   FIT_TAG_TEXT,
@@ -183,6 +185,8 @@ export const GLIMT_CSS = `
 .glimt .gl-media{animation:glKen 14s ease-in-out infinite alternate}
 .glimt .gl-txt>*{animation:glUp .7s cubic-bezier(.2,.8,.2,1) both}
 .glimt .gl-on svg{animation:glPop .35s ease-out}
+@keyframes glNote{0%{opacity:0}100%{opacity:1}}
+.glimt .gl-note{animation:glNote .25s ease-out}
 .glimt [data-gl-save].gl-flash .gl-rb{background:#E2C472 !important}
 .glimt [data-gl-save].gl-flash:not(.gl-railbtn){background:#E2C472 !important}
 .glimt [data-gl-save].gl-flash svg{stroke:#0D1B2A !important}
@@ -916,7 +920,12 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
   const [details, setDetails] = useState<GlimtJob | null>(null);
   // ORDER 860: the public adverts read in this visit (questions, facts, text) and the ones kept with Save.
   const [adverts, setAdverts] = useState<Record<string, GlimtMarketAdvert | "missing">>(() => Object.fromEntries(MARKET_ADVERTS));
-  const [kept, setKept] = useState<Record<string, true>>({});
+  // ORDER 959: the jobs saved in this tab's visit (sessionStorage, own jobs and adverts apart), our own jobs a
+  // signed-in candidate saved to the profile here, and the short message in the centre of the photo.
+  const [visitSaves, setVisitSaves] = useState<VisitSaves>(() => readVisitSaves());
+  const [onProfile, setOnProfile] = useState<Record<string, true>>({});
+  const [signedIn, setSignedIn] = useState(false);
+  const [note, setNote] = useState<{ text: string; n: number } | null>(null);
   const hearted = useRef<Record<string, true>>({});
   // NEW: jobs posted since this phone's last visit (the feed is drawn in the browser only, after the gate opens).
   const [lastVisit] = useState<number | null>(() => {
@@ -967,6 +976,17 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
   useEffect(() => {
     windows.current?.sync(openWindows ? openWindows.split(",") : []);
   }, [openWindows]);
+
+  // ORDER 959: a signed-in candidate's Save of our own job goes to the profile; anything but RecOS's clear yes is a visitor.
+  useEffect(() => {
+    let gone = false;
+    void candidateSignedIn().then((yes) => {
+      if (!gone) setSignedIn(yes);
+    });
+    return () => {
+      gone = true;
+    };
+  }, []);
 
   // This visit's start is kept for the next one.
   useEffect(() => {
@@ -1199,16 +1219,55 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
     // eslint-disable-next-line react-hooks/exhaustive-deps -- jobsIn reads screens and shown, both listed
   }, [index, screens, shown]);
 
-  /** Save on a public advert is its market page's Keep: no account is needed for it. */
-  const keepAdvert = (j: GlimtJob, from?: HTMLElement | null) => {
-    if (!j.advert || kept[j.id] || movingRef.current) return;
+  /** ORDER 959: a job is saved for this visit, or (our own job, signed in) on the profile. */
+  const isSaved = (j: GlimtJob) => (j.advert ? visitSaves.adverts.includes(j.id) : visitSaves.own.includes(j.id) || Boolean(onProfile[j.id]));
+  const say = (text: string) => setNote((t) => ({ text, n: (t?.n ?? 0) + 1 }));
+
+  /**
+   * ORDER 959, his words of 10 December 2026: "se salveaza temporar joburile in acel save daca nu are cont".
+   * Anyone can save any job. A visitor's save is kept for the visit; the first one in a visit opens the window
+   * "Saved for this visit", every later one shows the short message on the photo. A signed-in candidate's save of
+   * our own job goes to the profile through RecOS's saved-job route with his own session; a public advert cannot
+   * be on a profile, so it is kept for the visit for him too. A second press takes the job off again; a swipe to
+   * the left only ever saves.
+   */
+  const saveJob = (j: GlimtJob, from?: HTMLElement | null, swipe = false) => {
+    if (movingRef.current) return;
+    const step = saveStep({ saved: isSaved(j), swipe, advert: Boolean(j.advert), signedIn, told: visitSaves.told || visitTold() });
+    if (step === "unsave") return unsaveJob(j);
+    if (step === "none") return;
     navigator.vibrate?.(12);
-    setKept((k) => ({ ...k, [j.id]: true }));
-    void marketEvent(j.advert.id, "keep").then((ok) => {
-      if (!ok) setKept(({ [j.id]: _gone, ...rest }) => (void _gone, rest));
-    });
+    // A public advert's Keep counter moves as before; nothing about the visitor goes with it.
+    if (j.advert) void marketEvent(j.advert.id, "keep");
+    if (step === "profile") {
+      setOnProfile((p) => ({ ...p, [j.id]: true }));
+      void sendProfileSaves([j.id]).then((a) => {
+        if (a?.saved.includes(j.id)) return;
+        setOnProfile(({ [j.id]: _gone, ...rest }) => (void _gone, rest));
+        // Not written: kept for the visit, so the next page of the visit moves it (a closed job is not kept).
+        if (!a?.closed.includes(j.id)) setVisitSaves(setVisitSaved("own", j.id, true));
+      });
+      say(PROFILE_NOTE);
+    } else {
+      // Kept in memory too, for a browser that refuses sessionStorage.
+      const next = setVisitSaved(j.advert ? "advert" : "own", j.id, true);
+      if (step === "window") {
+        markVisitTold();
+        setAskSave(true);
+      } else say(VISIT_NOTE);
+      setVisitSaves({ ...next, told: true });
+    }
     // The save is stored above; what follows only shows it and never decides it.
     savedMove(from);
+  };
+
+  const unsaveJob = (j: GlimtJob) => {
+    setVisitSaves(setVisitSaved(j.advert ? "advert" : "own", j.id, false));
+    if (j.advert || !onProfile[j.id]) return;
+    setOnProfile(({ [j.id]: _gone, ...rest }) => (void _gone, rest));
+    void sendProfileSaves([j.id], false).then((a) => {
+      if (!a) setOnProfile((p) => ({ ...p, [j.id]: true }));
+    });
   };
 
   /** The Save button of the screen in view: the rail on a phone, the round button on the card. */
@@ -1330,11 +1389,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
     if (!j || movingRef.current) return;
     if (s === "details") return setDetails(j);
     setSwipeSaved((b) => ({ id: j.id, n: (b?.n ?? 0) + 1 }));
-    if (j.advert) keepAdvert(j);
-    else {
-      navigator.vibrate?.(12);
-      setAskSave(true);
-    }
+    saveJob(j, null, true);
   };
   const sideRef = useRef(side);
   useEffect(() => {
@@ -1567,12 +1622,12 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,11,18,.35) 0%, rgba(5,11,18,.15) 40%, rgba(5,11,18,.85) 100%)" }} />
         <div className="gl-body" style={{ position: "absolute", left: 0, right: 0, top: contentTop, bottom: 0, display: "flex", flexDirection: "column", transition: "top .3s" }}>
           {j.video ? (
-            <div className="gl-photo gl-vid" style={{ flex: 1, position: "relative" }} onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))}>
+            <div className="gl-photo gl-vid" data-gl-pic="" style={{ flex: 1, position: "relative" }} onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))}>
               {j.engagement === "staffing" ? <div aria-hidden="true" style={{ position: "absolute", inset: "0 18px", borderRadius: 22, boxShadow: "inset 0 0 0 2px #E2C472", pointerEvents: "none" }} /> : null}
               <EngagementSign engagement={j.engagement} />
             </div>
           ) : j.advert ? (
-            <div onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} className="gl-photo gl-pub" style={{ position: "relative", flex: "0 1 auto", minHeight: 180, width: "100%", height: cardH, ["--gl-ph" as string]: `${cardH}px` }}>
+            <div onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} className="gl-photo gl-pub" data-gl-pic="" style={{ position: "relative", flex: "0 1 auto", minHeight: 180, width: "100%", height: cardH, ["--gl-ph" as string]: `${cardH}px` }}>
               <div style={{ position: "relative", width: "100%", height: "100%" }}>
                 <Poster advert={j.advert} />
                 <PublicSign />
@@ -1580,7 +1635,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
               {burst === j.id ? <Svg d={HEART} size={110} stroke="none" fill="#fff" style={{ position: "absolute", left: "50%", top: "50%", animation: "glBurst .8s ease-out both" }} /> : null}
             </div>
           ) : (
-            <div onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} className="gl-photo" style={{ position: "relative", flex: "0 1 auto", minHeight: 180, width: "100%", height: cardH, ["--gl-ph" as string]: `${cardH}px` }}>
+            <div onDoubleClick={() => (setBurst(j.id), toggleLike(j, true), window.setTimeout(() => setBurst(null), 820))} className="gl-photo" data-gl-pic="" style={{ position: "relative", flex: "0 1 auto", minHeight: 180, width: "100%", height: cardH, ["--gl-ph" as string]: `${cardH}px` }}>
               <div aria-hidden="true" className="gl-glow" style={{ position: "absolute", left: "50%", top: "50%", width: 330, height: 300, margin: "-150px 0 0 -165px", borderRadius: "50%", background: t, filter: "blur(64px)", opacity: 0.7, transition: "background .8s" }} />
               {Math.abs(si - index) <= 2 ? (
                 <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -1929,8 +1984,29 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
     ) : (
       <JobShareButton key={`s-${j.id}`} id={j.id} title={j.title} path={j.href} className={className} onCounted={onShared(j)} trigger={trigger} />
     );
-  const onSave = (j: GlimtJob, from?: HTMLElement) => (j.advert ? keepAdvert(j, from) : (navigator.vibrate?.(12), setAskSave(true)));
-  const saved = (j: GlimtJob) => Boolean(j.advert && kept[j.id]);
+  const onSave = (j: GlimtJob, from?: HTMLElement) => saveJob(j, from);
+  const saved = isSaved;
+  /** ORDER 959: where the saved message sits: the centre of the photo in view, or of Details' photo when it is open. */
+  const notePlace = (): DOMRect | null => {
+    const root = feedRef.current?.parentElement;
+    if (!root) return null;
+    const box = root.getBoundingClientRect();
+    if (details) return root.querySelector<HTMLElement>("[data-gl-pic-details]")?.getBoundingClientRect() ?? box;
+    let best: DOMRect | null = null;
+    let area = 0;
+    for (const el of Array.from(root.querySelectorAll<HTMLElement>("[data-gl-pic]"))) {
+      const r = el.getBoundingClientRect();
+      // The job going into the Save button is shrinking; the message stays on the screen in view.
+      if (r.width < el.offsetWidth * 0.9) continue;
+      const w = Math.min(r.right, box.right) - Math.max(r.left, box.left);
+      const h = Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top);
+      if (w > 0 && h > 0 && w * h > area) {
+        area = w * h;
+        best = r;
+      }
+    }
+    return best ?? box;
+  };
   const like = (j: GlimtJob) => (
     <Svg d={HEART} size={23} stroke={liked[j.id] ? "#FF4D6D" : "#fff"} fill={liked[j.id] ? "#FF4D6D" : "none"} width={2} />
   );
@@ -1958,7 +2034,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
           <span>{sharesOf(j)}</span>
         </>,
       )}
-      <button type="button" aria-label={saved(j) ? "Saved" : "Save"} aria-pressed={j.advert ? saved(j) : undefined} className="gl-unset gd-round" data-gl-save="" onClick={(e) => onSave(j, e.currentTarget)}>
+      <button type="button" aria-label={saved(j) ? "Saved" : "Save"} aria-pressed={saved(j)} className="gl-unset gd-round" data-gl-save="" onClick={(e) => onSave(j, e.currentTarget)}>
         <span>
           <Svg d={BOOKMARK} size={21} stroke="#fff" fill={saved(j) ? "#fff" : "none"} />
         </span>
@@ -1986,7 +2062,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
           {sharesOf(j)}
         </>,
       )}
-      <button type="button" aria-label={saved(j) ? "Saved" : "Save"} aria-pressed={j.advert ? saved(j) : undefined} className="gl-unset gd-mini" data-gl-save="" onClick={(e) => onSave(j, e.currentTarget)}>
+      <button type="button" aria-label={saved(j) ? "Saved" : "Save"} aria-pressed={saved(j)} className="gl-unset gd-mini" data-gl-save="" onClick={(e) => onSave(j, e.currentTarget)}>
         <Svg d={BOOKMARK} size={18} stroke="#fff" fill={saved(j) ? "#fff" : "none"} />
       </button>
     </div>
@@ -2129,7 +2205,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
       <section key={slotKey(screens[si], si)} className="gl-slide">
         {screenGround(j, near)}
         <div className="gd-stage gd-shift" style={{ position: "absolute", top: 112, bottom: 84, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ position: "relative", flex: "none", width: "var(--gd-pic)", height: "var(--gd-pic)" }}>
+          <div data-gl-pic="" style={{ position: "relative", flex: "none", width: "var(--gd-pic)", height: "var(--gd-pic)" }}>
             <div aria-hidden="true" style={{ position: "absolute", left: "7%", top: "11%", width: "86%", height: "78%", borderRadius: "50%", background: t, filter: "blur(80px)", opacity: 0.7, transition: "background .8s" }} />
             {j.video ? (
               deskVideo(j)
@@ -2604,16 +2680,10 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
               <JobShareButton id={cur.id} title={cur.title} path={cur.href} className="gl-unset gl-railbtn" onCounted={onCounted} trigger={trigger} />
             );
           })()}
-          {cur.advert ? (
-            // Save on a public advert is its market page's Keep, which needs no account.
-            <button type="button" aria-label={kept[cur.id] ? "Saved" : "Save"} aria-pressed={Boolean(kept[cur.id])} className="gl-unset gl-railbtn" data-gl-save="" onClick={(e) => keepAdvert(cur, e.currentTarget)}>
-              {railBtn(saveIcon(cur, <Svg d="M6 3h12v18l-6-4.5L6 21z" size={21} stroke="#fff" fill={kept[cur.id] ? "#fff" : "none"} />), kept[cur.id] ? "Saved" : "Save")}
-            </button>
-          ) : (
-            <button type="button" aria-label="Save" className="gl-unset gl-railbtn" data-gl-save="" onClick={() => (navigator.vibrate?.(12), setAskSave(true))}>
-              {railBtn(saveIcon(cur, <Svg d="M6 3h12v18l-6-4.5L6 21z" size={21} stroke="#fff" />), "Save")}
-            </button>
-          )}
+          {/* ORDER 959: Save needs no account; a visitor's save is kept for the visit. */}
+          <button type="button" aria-label={saved(cur) ? "Saved" : "Save"} aria-pressed={saved(cur)} className="gl-unset gl-railbtn" data-gl-save="" onClick={(e) => onSave(cur, e.currentTarget)}>
+            {railBtn(saveIcon(cur, <Svg d="M6 3h12v18l-6-4.5L6 21z" size={21} stroke="#fff" fill={saved(cur) ? "#fff" : "none"} />), saved(cur) ? "Saved" : "Save")}
+          </button>
         </div>
       ) : null}
 
@@ -2749,36 +2819,10 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
           )
         : null}
 
-      {askSave
-        ? sheet(
-            () => setAskSave(false),
-            "Sign in to save",
-            <>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginRight: wide ? 52 : 0 }}>
-                <span style={{ flex: "none", width: 44, height: 44, borderRadius: 14, background: "#FBF3DC", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Svg d="M6 3h12v18l-6-4.5L6 21z" size={22} stroke="#8A6D1E" />
-                </span>
-                <span style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.25 }}>Sign in to save this job to your profile</span>
-              </div>
-              {/* His report, 10 December 2026: the two doors are the page's own buttons (160 x 44, gold and navy, an icon each), not bars stretched over the window. */}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: wide ? "center" : "flex-end", marginTop: 4 }}>
-                <a href={`${REG}?source=glimt${fitAns ? `&check=${encodeURIComponent(encodeCheck(fitAns))}` : ""}`} className="gl-btn" style={{ flex: "none", width: 160, height: 44, borderRadius: 14, fontSize: 15, gap: 8, background: "#fff", boxShadow: "inset 0 0 0 1.5px #0D1B2A", color: "#0D1B2A" }}>
-                  <Svg d={USER_PLUS} size={18} stroke="#0D1B2A" />
-                  Create a profile
-                </a>
-                <a href={signInHref} className="gl-btn gl-gold" style={{ flex: "none", width: 160, height: 44, borderRadius: 14, fontSize: 15, gap: 8, boxShadow: "0 10px 26px rgba(201,168,76,.35)" }}>
-                  <Svg d={LOG_IN} size={18} stroke="#0D1B2A" />
-                  Sign in
-                </a>
-              </div>
-              <button type="button" onClick={() => setAskSave(false)} className="gl-unset" style={{ alignSelf: "center", fontSize: 14, fontWeight: 700, color: "#5B6B7B", padding: 6 }}>
-                Not now
-              </button>
-            </>,
-            // Above the Details screen (7): Save pressed there opened this sheet behind it.
-            8,
-          )
-        : null}
+      {/* ORDER 959: the first save of a visit, in the words and look of the approved board (Phone-first-save-window). */}
+      {askSave ? <VisitSaveWindow wide={wide} regHref={regHref} signInHref={signInHref} onClose={() => setAskSave(false)} /> : null}
+
+      {note ? <SavedNote key={note.n} text={note.text} find={notePlace} onDone={() => setNote(null)} /> : null}
 
       {quiz
         ? sheet(
@@ -2925,8 +2969,8 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
             advert={adverts[details.advert.id]}
             check={fitAns ? encodeCheck(fitAns) : null}
             onBack={() => setDetails(null)}
-            onSave={(el) => keepAdvert(details, el)}
-            saved={Boolean(kept[details.id])}
+            onSave={(el?: HTMLElement, swipe?: boolean) => saveJob(details, el, swipe)}
+            saved={saved(details)}
             liked={Boolean(liked[details.id])}
             likes={likeOf(details)}
             views={viewsOf(details)}
@@ -2940,7 +2984,8 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
             pay={pay}
             check={fitAns ? encodeCheck(fitAns) : null}
             onBack={() => setDetails(null)}
-            onSave={() => setAskSave(true)}
+            onSave={(el?: HTMLElement, swipe?: boolean) => saveJob(details, el, swipe)}
+            saved={saved(details)}
             liked={Boolean(liked[details.id])}
             likes={likeOf(details)}
             views={viewsOf(details)}
@@ -2955,8 +3000,8 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
           advert={adverts[details.advert.id]}
           check={fitAns ? encodeCheck(fitAns) : null}
           onBack={() => setDetails(null)}
-          onSave={(el) => keepAdvert(details, el)}
-          saved={Boolean(kept[details.id])}
+          onSave={(el?: HTMLElement, swipe?: boolean) => saveJob(details, el, swipe)}
+          saved={saved(details)}
           liked={Boolean(liked[details.id])}
           likes={likeOf(details)}
           views={viewsOf(details)}
@@ -2964,7 +3009,89 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
           onLike={() => toggleLike(details)}
           onShared={onShared(details)}
         />
-      ) : details ? <GlimtDetails job={details} pay={pay} check={fitAns ? encodeCheck(fitAns) : null} onBack={() => setDetails(null)} onSave={() => setAskSave(true)} liked={Boolean(liked[details.id])} likes={likeOf(details)} views={viewsOf(details)} shares={sharesOf(details)} onLike={() => toggleLike(details)} onShared={onShared(details)} /> : null}
+      ) : details ? <GlimtDetails job={details} pay={pay} check={fitAns ? encodeCheck(fitAns) : null} onBack={() => setDetails(null)} onSave={(el?: HTMLElement, swipe?: boolean) => saveJob(details, el, swipe)} saved={saved(details)} liked={Boolean(liked[details.id])} likes={likeOf(details)} views={viewsOf(details)} shares={sharesOf(details)} onLike={() => toggleLike(details)} onShared={onShared(details)} /> : null}
+    </div>
+  );
+}
+
+/**
+ * ORDER 959: the window of a visitor's first save in a visit, in the words and look of the approved board
+ * (Phone-first-save-window, Main-first-save-window). It replaces the sheet "Sign in to save". Create profile is the
+ * registration with source=glimt and the check answers, Sign in the sign-in the feed uses, Not now closes.
+ */
+export function VisitSaveWindow({ wide, regHref, signInHref, onClose }: { wide: boolean; regHref: string; signInHref: string; onClose: () => void }) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gl-visit-save"
+      onClick={(e) => (e.target === e.currentTarget ? onClose() : undefined)}
+      onKeyDown={(e) => (e.key === "Escape" ? onClose() : undefined)}
+      style={{ position: "absolute", inset: 0, zIndex: 8, background: "rgba(5,11,18,.72)", display: "flex", alignItems: wide ? "center" : "flex-end", justifyContent: "center", padding: 16, boxSizing: "border-box" }}
+    >
+      <div style={{ width: "100%", maxWidth: 420, boxSizing: "border-box", background: "#fff", color: "#0D1B2A", borderRadius: 22, padding: 22, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ flex: "none", width: 44, height: 44, borderRadius: 14, background: "#FBF3DC", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Svg d={BOOKMARK} size={22} stroke="#8A6D1E" />
+          </span>
+          <span id="gl-visit-save" style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.25 }}>
+            Saved for this visit
+          </span>
+        </div>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "#3D4A58" }}>Your saved jobs wait under Save until you close the page. Create a free profile and they move into it.</p>
+        <a href={regHref} className="gl-unset" style={{ height: 52, borderRadius: 16, fontWeight: 800, fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center", background: "#0D1B2A", color: "#fff" }}>
+          Create profile
+        </a>
+        <a href={signInHref} className="gl-unset" style={{ height: 52, borderRadius: 16, fontWeight: 800, fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center", background: "#fff", boxShadow: "inset 0 0 0 1.5px #0D1B2A", color: "#0D1B2A" }}>
+          Sign in
+        </a>
+        <button type="button" autoFocus onClick={() => onClose()} className="gl-unset" style={{ alignSelf: "center", fontSize: 14, fontWeight: 700, color: "#5B6B7B", padding: 6 }}>
+          Not now
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** ORDER 959: how long the saved message stays on the photo (the boards: about 2.6 seconds). */
+export const SAVED_NOTE_MS = 2600;
+
+/**
+ * ORDER 959: the short gold message after a save ("Saved for this visit", or "Saved. Find it in your profile"
+ * for a signed-in candidate), in the centre of the photo in view, as drawn in Phone-saved-message and
+ * Main-saved-message. It follows the photo while the page turns, and is a status message for screen readers.
+ */
+export function SavedNote({ text, find, onDone }: { text: string; find: () => DOMRect | null; onDone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const findRef = useRef(find);
+  const doneRef = useRef(onDone);
+  useEffect(() => {
+    findRef.current = find;
+    doneRef.current = onDone;
+  });
+  useEffect(() => {
+    let raf = 0;
+    const place = () => {
+      const el = ref.current;
+      const host = el?.offsetParent?.getBoundingClientRect();
+      const r = findRef.current();
+      if (el && host && r) {
+        el.style.left = `${r.left + r.width / 2 - host.left}px`;
+        el.style.top = `${r.top + r.height / 2 - host.top}px`;
+      }
+      raf = window.requestAnimationFrame(place);
+    };
+    place();
+    const t = window.setTimeout(() => doneRef.current(), SAVED_NOTE_MS);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+    };
+  }, []);
+  return (
+    <div ref={ref} role="status" className="gl-note" style={{ position: "absolute", left: "50%", top: "40%", transform: "translate(-50%,-50%)", zIndex: 9, height: 44, padding: "0 18px 0 14px", borderRadius: 999, background: "#E2C472", color: "#0D1B2A", display: "flex", alignItems: "center", gap: 8, fontSize: 14.5, fontWeight: 800, whiteSpace: "nowrap", boxShadow: "0 10px 30px rgba(0,0,0,.45)", pointerEvents: "none" }}>
+      <Svg d="M20 6 9 17l-5-5" size={18} stroke="#0D1B2A" width={3} />
+      {text}
     </div>
   );
 }
@@ -3154,7 +3281,7 @@ function detailsData(job: GlimtJob, pay: GlimtPayFacts, advert: GlimtAdvert | "l
   return { full, embed, rows, certificates, chips };
 }
 
-export function GlimtDetails({ job, pay, check, onBack, onSave, liked, likes, views, shares, onLike, onShared }: { job: GlimtJob; pay: GlimtPayFacts; check: string | null; onBack: () => void; onSave: (el?: HTMLElement) => void; liked: boolean; likes: number; views: number; shares: number; onLike: () => void; onShared: () => void }) {
+export function GlimtDetails({ job, pay, check, onBack, onSave, saved = false, liked, likes, views, shares, onLike, onShared }: { job: GlimtJob; pay: GlimtPayFacts; check: string | null; onBack: () => void; onSave: (el?: HTMLElement, swipe?: boolean) => void; saved?: boolean; liked: boolean; likes: number; views: number; shares: number; onLike: () => void; onShared: () => void }) {
   const [play, setPlay] = useState(false);
   const advert = useGlimtAdvert(job);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -3184,14 +3311,14 @@ export function GlimtDetails({ job, pay, check, onBack, onSave, liked, likes, vi
           const dx = from.x - t.clientX;
           if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(from.y - t.clientY) * 1.5) {
             if (dx < 0) onBack();
-            else onSave();
+            else onSave(undefined, true);
           }
         }}
         className="gl-details"
         style={{ position: "absolute", inset: 0, zIndex: 7, background: "#F4F2EE", color: "#0D1B2A", display: "flex", flexDirection: "column", overflow: "hidden" }}
       >
         <div className="gl-dscroll" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-          <div className="gl-dhead" style={{ position: "relative", flex: "none", height: 300, background: "#050B12", overflow: "hidden" }}>
+          <div className="gl-dhead" data-gl-pic-details="" style={{ position: "relative", flex: "none", height: 300, background: "#050B12", overflow: "hidden" }}>
             <img src={job.photo} alt="" style={{ position: "absolute", inset: -60, width: "calc(100% + 120px)", height: 420, objectFit: "cover", filter: "blur(30px) brightness(.55)" }} />
             <img src={job.photo} alt={job.title} style={{ position: "relative", width: "100%", height: "100%", objectFit: "contain" }} />
             <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,11,18,.2), rgba(5,11,18,.85))" }} />
@@ -3304,8 +3431,8 @@ export function GlimtDetails({ job, pay, check, onBack, onSave, liked, likes, vi
             <small>{likes}</small>
           </button>
           <JobShareButton id={job.id} title={job.title} path={job.href} className="gl-unset gl-dround" onCounted={onShared} trigger={<><Svg d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" size={20} stroke="#fff" /><small>{shares}</small></>} />
-          <button type="button" aria-label="Save" data-gl-save="" onClick={(e) => onSave(e.currentTarget)} className="gl-unset gl-dround">
-            <Svg d="M6 3h12v18l-6-4.5L6 21z" size={20} stroke="#fff" />
+          <button type="button" aria-label={saved ? "Saved" : "Save"} aria-pressed={saved} data-gl-save="" onClick={(e) => onSave(e.currentTarget)} className="gl-unset gl-dround">
+            <Svg d="M6 3h12v18l-6-4.5L6 21z" size={20} stroke="#fff" fill={saved ? "#fff" : "none"} />
           </button>
         </div>
         <div className="gl-dbar" style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 2, padding: "12px 18px 22px", background: "linear-gradient(180deg, rgba(244,242,238,0), #F4F2EE 30%)" }}>
@@ -3366,7 +3493,7 @@ export function GlimtPublicDetails({
   advert: GlimtMarketAdvert | "missing" | undefined;
   check: string | null;
   onBack: () => void;
-  onSave: (el?: HTMLElement) => void;
+  onSave: (el?: HTMLElement, swipe?: boolean) => void;
   saved: boolean;
   liked: boolean;
   likes: number;
@@ -3397,14 +3524,14 @@ export function GlimtPublicDetails({
           const dx = from.x - p.clientX;
           if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(from.y - p.clientY) * 1.5) {
             if (dx < 0) onBack();
-            else onSave();
+            else onSave(undefined, true);
           }
         }}
         className="gl-details"
         style={{ position: "absolute", inset: 0, zIndex: 7, background: "#F4F2EE", color: "#0D1B2A", display: "flex", flexDirection: "column", overflow: "hidden" }}
       >
         <div className="gl-dscroll" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-          <div className="gl-dhead" style={{ position: "relative", flex: "none", height: 300, background: "#050B12", overflow: "hidden" }}>
+          <div className="gl-dhead" data-gl-pic-details="" style={{ position: "relative", flex: "none", height: 300, background: "#050B12", overflow: "hidden" }}>
             <Poster advert={pub} radius={0} small />
             <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,11,18,.1), rgba(5,11,18,.7))" }} />
             <button type="button" onClick={onBack} aria-label="Back to the feed" className="gl-unset gl-glass" style={{ position: "absolute", left: 16, top: 18, width: 40, height: 40, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -3764,7 +3891,7 @@ function DeskDetailsShell({
         style={{ position: "absolute", zIndex: 7, left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: "min(1120px, calc(100% - 48px))", height: "min(810px, calc(100% - 48px))", borderRadius: 28, overflow: "hidden", background: "#F4F2EE", color: "#0D1B2A", display: "flex", flexDirection: "column", boxShadow: "0 30px 80px rgba(0,0,0,.5)" }}
       >
         <div style={{ flex: "none", minHeight: 132, boxSizing: "border-box", padding: "16px 24px", background: "#0D1B2A", color: "#fff", display: "flex", alignItems: "center", gap: 20 }}>
-          <span style={{ flex: "none", width: 134, height: 100, borderRadius: 14, overflow: "hidden", display: "block" }}>{thumb}</span>
+          <span data-gl-pic-details="" style={{ flex: "none", width: 134, height: 100, borderRadius: 14, overflow: "hidden", display: "block" }}>{thumb}</span>
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
             <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: "#E2C472" }}>{industry}</span>
             <h1 style={{ margin: 0, fontSize: 26, lineHeight: 1.15, fontWeight: 800, letterSpacing: "-.02em" }}>{title}</h1>
@@ -3810,7 +3937,7 @@ function DeskPills({ job, views, liked, likes, shares, onLike, onSave, saved, sh
           {shares}
         </>,
       )}
-      <button type="button" aria-label={saved ? "Saved" : "Save"} aria-pressed={job.advert ? saved : undefined} data-gl-save="" onClick={(e) => onSave(e.currentTarget)} className="gl-unset gd-pill">
+      <button type="button" aria-label={saved ? "Saved" : "Save"} aria-pressed={saved} data-gl-save="" onClick={(e) => onSave(e.currentTarget)} className="gl-unset gd-pill">
         <Svg d={BOOKMARK} size={19} stroke="#fff" fill={saved ? "#fff" : "none"} />
         {saved ? "Saved" : "Save"}
       </button>
@@ -3821,7 +3948,7 @@ function DeskPills({ job, views, liked, likes, shares, onLike, onSave, saved, sh
 const CHECK = "M5 12l5 5L19 7";
 
 /** Our own job opened on a computer: the same advert record and the same rows as the phone's Details (detailsData). */
-function GlimtDeskDetails({ job, pay, check, onBack, onSave, liked, likes, views, shares, onLike, share }: { job: GlimtJob; pay: GlimtPayFacts; check: string | null; onBack: () => void; onSave: (el?: HTMLElement) => void; liked: boolean; likes: number; views: number; shares: number; onLike: () => void; share: (className: string, trigger: ReactNode) => ReactNode }) {
+function GlimtDeskDetails({ job, pay, check, onBack, onSave, saved, liked, likes, views, shares, onLike, share }: { job: GlimtJob; pay: GlimtPayFacts; check: string | null; onBack: () => void; onSave: (el?: HTMLElement) => void; saved: boolean; liked: boolean; likes: number; views: number; shares: number; onLike: () => void; share: (className: string, trigger: ReactNode) => ReactNode }) {
   const [play, setPlay] = useState(false);
   const advert = useGlimtAdvert(job);
   const { full, embed, rows, certificates, chips } = detailsData(job, pay, advert);
@@ -3930,7 +4057,7 @@ function GlimtDeskDetails({ job, pay, check, onBack, onSave, liked, likes, views
           </span>
         ) : null
       }
-      pills={<DeskPills job={job} views={views} liked={liked} likes={likes} shares={shares} onLike={onLike} onSave={onSave} saved={false} share={share} />}
+      pills={<DeskPills job={job} views={views} liked={liked} likes={likes} shares={shares} onLike={onLike} onSave={onSave} saved={saved} share={share} />}
       onBack={onBack}
       cols={[
         <>

@@ -50,8 +50,12 @@ describe("the movement of a saved job in Glimt (ORDER 960)", () => {
   });
 
   it("the save is stored before the movement, and a movement ignores presses, swipes, arrows and scroll", () => {
-    const keep = feedSource.slice(feedSource.indexOf("const keepAdvert = "));
-    expect(keep.indexOf("setKept((k) => ({ ...k, [j.id]: true }))")).toBeLessThan(keep.indexOf("savedMove(from)"));
+    // ORDER 959: Save is saveJob for every job; the visit set or the profile is written before the movement.
+    const keep = feedSource.slice(feedSource.indexOf("const saveJob = "));
+    const stored = keep.indexOf('setVisitSaved(j.advert ? "advert" : "own", j.id, true)');
+    expect(stored).toBeGreaterThan(-1);
+    expect(stored).toBeLessThan(keep.indexOf("savedMove(from)"));
+    expect(keep.indexOf("sendProfileSaves([j.id])")).toBeLessThan(keep.indexOf("savedMove(from)"));
     expect(keep.slice(0, 200)).toContain("movingRef.current");
     expect(feedSource).toContain("if (!el || movingRef.current) return;");
     expect(feedSource).toContain("if (!el || lock > 0 || movingRef.current) return;");

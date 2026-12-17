@@ -10,6 +10,7 @@ import ScrollProgressBar from "@/components/ScrollProgressBar";
 import NavigationProgressBar from "@/components/NavigationProgressBar";
 import CookieConsent from "@/components/CookieConsent";
 import { TrafficBeacon } from "@/components/TrafficBeacon";
+import { GlimtVisitCarry } from "@/components/glimt/GlimtVisitCarry";
 import HomeJsonLd from "@/components/seo/HomeJsonLd";
 import HtmlLang from "@/components/HtmlLang";
 import PortalDialogs from "@/components/prosjekter/PortalDialogs";
@@ -111,6 +112,8 @@ export default async function RootLayout({
           <RaskForesporselRoot />
           <CookieConsent />
           <TrafficBeacon />
+          {/* ORDER 959: jobs saved in Glimt for this visit move into the profile once the person is signed in. */}
+          <GlimtVisitCarry />
           <HomeJsonLd numbers={numbers} />
         </NumbersProvider>
       </body>
