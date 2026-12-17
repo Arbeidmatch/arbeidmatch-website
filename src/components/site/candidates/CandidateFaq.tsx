@@ -5,11 +5,11 @@ import { useId, useState } from "react";
 
 import { Icon } from "@/components/site/Icon";
 import { SITE_PATHS } from "@/components/site/siteNav";
-import { CANDIDATE_FAQ } from "@/lib/candidate-faq";
+import { CANDIDATE_FAQ, PAY_CHECK_QUESTION } from "@/lib/candidate-faq";
 
 /**
  * The candidates' questions and answers, as in the approved mockup (ORDER 295,
- * stage 3): all eighteen, in four groups, one answer open at a time across the
+ * stage 3): all eighteen, in four groups (and a nineteenth, the pay check, only while it is public), one answer open at a time across the
  * page, and each answer followed by the one link that gets the reader what
  * they need. The answers are the live ones of src/lib/candidate-faq.ts.
  */
@@ -27,7 +27,7 @@ export const FAQ_GROUPS: readonly { title: string; questions: readonly string[] 
     ],
   },
   { title: "Your application", questions: ["Where do I send my CV?", "I need help writing a CV.", "I applied earlier. What happens now?", "How do I talk to a recruiter?", "Do I pay anything?"] },
-  { title: "Pay and contract", questions: ["Who will employ me?", "How much is the pay?", "When can I start?"] },
+  { title: "Pay and contract", questions: ["Who will employ me?", "How much is the pay?", PAY_CHECK_QUESTION, "When can I start?"] },
   { title: "Moving to Norway", questions: ["Where are the jobs?", "Is accommodation included?", "Do you pay for the trip to Norway?", "Do I need a D-number?"] },
 ];
 
@@ -39,6 +39,7 @@ export const FAQ_LINKS: Record<string, FaqLink> = {
   "Which trades do you recruit for?": { label: "See the open jobs", href: SITE_PATHS.jobs },
   "Who will employ me?": { label: "How employment works", href: SITE_PATHS.candidates },
   "How much is the pay?": { label: "See pay in each advert", href: SITE_PATHS.jobs },
+  [PAY_CHECK_QUESTION]: { label: "Check your pay", href: "/pay" },
   "Is accommodation included?": { label: "See what each job includes", href: SITE_PATHS.jobs },
   "Do you pay for the trip to Norway?": { label: "See what each job includes", href: SITE_PATHS.jobs },
   "Where are the jobs?": { label: "See jobs by place", href: SITE_PATHS.jobs },
@@ -76,7 +77,7 @@ function AnswerLink({ link }: { link: FaqLink }) {
   );
 }
 
-export function CandidateFaq() {
+export function CandidateFaq({ payCheckPublic = false }: { payCheckPublic?: boolean }) {
   const [open, setOpen] = useState<string | null>(FAQ_GROUPS[0]?.questions[0] ?? null);
   const base = useId();
   return (
@@ -85,7 +86,9 @@ export function CandidateFaq() {
         <div key={g.title} className="fg">
           <h2 className="h3">{g.title}</h2>
           <div className="acc">
-            {g.questions.map((q, i) => {
+            {g.questions
+              .filter((q) => payCheckPublic || q !== PAY_CHECK_QUESTION)
+              .map((q, i) => {
               const item = CANDIDATE_FAQ.find((f) => f.question === q);
               if (!item) return null;
               const isOpen = open === q;

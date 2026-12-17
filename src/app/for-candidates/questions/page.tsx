@@ -3,7 +3,8 @@ import Link from "next/link";
 
 import { CandidateFaq } from "@/components/site/candidates/CandidateFaq";
 import { SITE_PATHS } from "@/components/site/siteNav";
-import { CANDIDATE_FAQ } from "@/lib/candidate-faq";
+import { faqFor } from "@/lib/candidate-faq";
+import { fetchPayCheck } from "@/lib/pay/fetch";
 
 const TITLE = "Questions and answers for candidates | ArbeidMatch";
 const DESCRIPTION = "What candidates ask us most about working in Norway: who can apply, CVs and applications, pay and contract, and moving to Norway.";
@@ -17,7 +18,9 @@ export const metadata: Metadata = {
 };
 
 /** Questions and answers for candidates, from the approved mockup (ORDER 295, stage 3). */
-export default function CandidateQuestionsPage() {
+export default async function CandidateQuestionsPage() {
+  // ORDER 1128: the pay check question shows exactly when the visitor's view of the pay check is public.
+  const payCheckPublic = (await fetchPayCheck(null, 300)) !== null;
   return (
     <div className="ams page" lang="en">
       <script
@@ -26,7 +29,7 @@ export default function CandidateQuestionsPage() {
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "FAQPage",
-            mainEntity: CANDIDATE_FAQ.map((item) => ({
+            mainEntity: faqFor(payCheckPublic).map((item) => ({
               "@type": "Question",
               name: item.question,
               acceptedAnswer: { "@type": "Answer", text: item.answer },
@@ -45,7 +48,7 @@ export default function CandidateQuestionsPage() {
       </section>
       <section className="sec">
         <div className="w">
-          <CandidateFaq />
+          <CandidateFaq payCheckPublic={payCheckPublic} />
         </div>
       </section>
       <section className="sec" style={{ background: "var(--sage)" }}>

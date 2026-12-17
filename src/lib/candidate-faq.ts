@@ -15,6 +15,9 @@
 
 export type CandidateFaqItem = { question: string; answer: string };
 
+/** Shown only while the pay check is public (ORDER 1128); see faqFor. */
+export const PAY_CHECK_QUESTION = "What could I earn with my experience?";
+
 export const CANDIDATE_FAQ: CandidateFaqItem[] = [
   {
     question: "Is the position I saw still open?",
@@ -34,6 +37,11 @@ export const CANDIDATE_FAQ: CandidateFaqItem[] = [
   {
     question: "How much is the pay?",
     answer: "Pay differs from position to position, and we present all the conditions before any employment.",
+  },
+  {
+    question: PAY_CHECK_QUESTION,
+    answer:
+      "Pay in Norway depends on your trade and your experience. The pay check shows the minimum and the usual pay for your trade, so you know what to expect before you talk about pay.",
   },
   {
     question: "Is accommodation included?",
@@ -100,3 +108,8 @@ export const CANDIDATE_FAQ: CandidateFaqItem[] = [
     answer: "Recruitment through ArbeidMatch is free for candidates, at every stage.",
   },
 ];
+
+/** The questions a visitor sees: the pay check question only when the pay check is public. */
+export function faqFor(payCheckPublic: boolean): CandidateFaqItem[] {
+  return payCheckPublic ? CANDIDATE_FAQ : CANDIDATE_FAQ.filter((f) => f.question !== PAY_CHECK_QUESTION);
+}

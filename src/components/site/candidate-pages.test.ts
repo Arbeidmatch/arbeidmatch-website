@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { CANDIDATE_FAQ } from "@/lib/candidate-faq";
+import { CANDIDATE_FAQ, faqFor, PAY_CHECK_QUESTION } from "@/lib/candidate-faq";
 
 import { FAQ_GROUPS, FAQ_LINKS } from "./candidates/CandidateFaq";
 import { SITE_PATHS, activeCandidateTab, hidesFooter, isCandidatePath, pageAction, siteLang } from "./siteNav";
@@ -37,12 +37,26 @@ describe("the candidate pages", () => {
 
   it("show all eighteen questions, each once, each with its link", () => {
     const grouped = FAQ_GROUPS.flatMap((g) => g.questions);
-    expect(grouped).toHaveLength(18);
-    expect(new Set(grouped).size).toBe(18);
+    expect(grouped).toHaveLength(19);
+    expect(new Set(grouped).size).toBe(19);
     for (const item of CANDIDATE_FAQ) {
       expect(grouped, item.question).toContain(item.question);
       expect(FAQ_LINKS[item.question], item.question).toBeTruthy();
     }
+    expect(faqFor(false)).toHaveLength(18);
+  });
+
+  it("show the pay check question only while the pay check is public, after the pay question, with its link", () => {
+    const pay = FAQ_GROUPS.find((g) => g.title === "Pay and contract")?.questions ?? [];
+    expect(pay.indexOf(PAY_CHECK_QUESTION)).toBe(pay.indexOf("How much is the pay?") + 1);
+    expect(FAQ_LINKS[PAY_CHECK_QUESTION]).toMatchObject({ label: "Check your pay", href: "/pay" });
+    expect(faqFor(false).map((f) => f.question)).not.toContain(PAY_CHECK_QUESTION);
+    expect(faqFor(true).map((f) => f.question)).toContain(PAY_CHECK_QUESTION);
+    const page = read("src/app/for-candidates/questions/page.tsx");
+    expect(page).toContain("faqFor(payCheckPublic).map(");
+    expect(page).toContain("<CandidateFaq payCheckPublic={payCheckPublic} />");
+    const comp = read("src/components/site/candidates/CandidateFaq.tsx");
+    expect(comp).toContain("payCheckPublic || q !== PAY_CHECK_QUESTION");
   });
 
   it("send a candidate with a question to the support page, never to Facebook", () => {
