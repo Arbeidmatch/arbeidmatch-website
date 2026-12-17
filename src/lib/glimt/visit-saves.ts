@@ -126,16 +126,22 @@ export const CARRY_FAILED_TEXT = "We could not move your saved jobs. Save them a
 
 export type CarryResult = "nothing" | "not-signed-in" | "moved" | "retry" | "failed";
 
+/** RecOS takes at most this many job ids in one call; a longer set moves over the next pages of the visit. */
+export const CARRY_MAX_IDS = 50;
+
+/** Said on the window when jobs of the visit set were written into the profile (detail: their ids). */
+export const VISIT_MOVED_EVENT = "am-glimt-visit-moved";
+
 /**
  * The carry-over: when this tab holds own jobs saved for the visit and RecOS says the browser is signed in as
  * a candidate, they are sent once, in one call. What RecOS wrote or answered as closed leaves the set; the rest
  * stays. A failure is counted; from the second one on the answer is "failed" and the error is logged.
  */
-export async function carryVisitSaves(opts: { signedIn: () => Promise<boolean>; send?: (ids: string[]) => Promise<ProfileAnswer>; storage?: Store; log?: (msg: string) => void }): Promise<CarryResult> {
+export async function carryVisitSaves(opts: { signedIn: () => Promise<boolean>; send?: (ids: string[]) => Promise<ProfileAnswer>; storage?: Store; log?: (msg: string) => void; onMoved?: (saved: string[]) => void }): Promise<CarryResult> {
   const first = readVisitSaves(opts.storage);
   if (!first.own.length) return "nothing";
   if (!(await opts.signedIn())) return "not-signed-in";
-  const sending = [...first.own];
+  const sending = first.own.slice(0, CARRY_MAX_IDS);
   const answer = await (opts.send ?? ((jobIds: string[]) => sendProfileSaves(jobIds)))(sending);
   const now = readVisitSaves(opts.storage);
   if (!answer) {
@@ -147,5 +153,7 @@ export async function carryVisitSaves(opts: { signedIn: () => Promise<boolean>; 
   }
   const done = new Set([...answer.saved, ...answer.closed].map((id) => id.toLowerCase()));
   write({ ...now, own: now.own.filter((id) => !(sending.includes(id) && done.has(id.toLowerCase()))), tries: 0 }, opts.storage);
+  const saved = sending.filter((id) => answer.saved.some((x) => x.toLowerCase() === id.toLowerCase()));
+  if (saved.length) opts.onMoved?.(saved);
   return "moved";
 }

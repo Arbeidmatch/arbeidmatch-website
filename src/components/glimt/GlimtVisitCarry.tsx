@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { candidateSignedIn } from "@/lib/candidateSession";
-import { CARRY_FAILED_TEXT, carryVisitSaves, readVisitSaves } from "@/lib/glimt/visit-saves";
+import { CARRY_FAILED_TEXT, carryVisitSaves, readVisitSaves, VISIT_MOVED_EVENT } from "@/lib/glimt/visit-saves";
 
 /**
  * ORDER 959: where the jobs saved in Glimt for this visit move into the profile.
@@ -24,7 +24,9 @@ export function GlimtVisitCarry() {
   useEffect(() => {
     if (running.current || !readVisitSaves().own.length) return;
     running.current = true;
-    void carryVisitSaves({ signedIn: () => candidateSignedIn() })
+    // An open Glimt is told, so the moved jobs show as saved on the profile and a press takes them off there.
+    const onMoved = (saved: string[]) => window.dispatchEvent(new CustomEvent(VISIT_MOVED_EVENT, { detail: saved }));
+    void carryVisitSaves({ signedIn: () => candidateSignedIn(), onMoved })
       .then((r) => {
         if (r === "failed") setFailed(true);
       })

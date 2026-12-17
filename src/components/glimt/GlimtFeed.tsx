@@ -20,7 +20,7 @@ import { readPlace, writePlace } from "@/lib/glimt/place";
 import { BUMP_FRAMES, BUMP_MS, GOLD_MS, GONE_EASING, GONE_RADIUS, MOVE_MS, TURN_EASING, TURN_MS, decideSave, goneFrames, turnFrames } from "@/lib/glimt/save-move";
 import { createHintController, hintSteps, type HintController, type HintTarget } from "@/lib/glimt/tap-hints";
 import { createWindowHistory } from "@/lib/glimt/window-history";
-import { markVisitTold, PROFILE_NOTE, readVisitSaves, saveStep, sendProfileSaves, setVisitSaved, VISIT_NOTE, visitTold, type VisitSaves } from "@/lib/glimt/visit-saves";
+import { markVisitTold, PROFILE_NOTE, readVisitSaves, saveStep, sendProfileSaves, setVisitSaved, VISIT_MOVED_EVENT, VISIT_NOTE, visitTold, type VisitSaves } from "@/lib/glimt/visit-saves";
 import { candidateSignedIn } from "@/lib/candidateSession";
 import type { MarketEventKind } from "@/lib/market-jobs/types";
 import {
@@ -988,6 +988,17 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
     };
   }, []);
 
+  // ORDER 959: jobs of the visit moved into the profile while Glimt is open are now saved there.
+  useEffect(() => {
+    const onMoved = (e: Event) => {
+      const ids = (e as CustomEvent<string[]>).detail ?? [];
+      setVisitSaves(readVisitSaves());
+      setOnProfile((p) => ({ ...p, ...Object.fromEntries(ids.map((id) => [id, true as const])) }));
+    };
+    window.addEventListener(VISIT_MOVED_EVENT, onMoved);
+    return () => window.removeEventListener(VISIT_MOVED_EVENT, onMoved);
+  }, []);
+
   // This visit's start is kept for the next one.
   useEffect(() => {
     try {
@@ -1249,7 +1260,6 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
       });
       say(PROFILE_NOTE);
     } else {
-      // Kept in memory too, for a browser that refuses sessionStorage.
       const next = setVisitSaved(j.advert ? "advert" : "own", j.id, true);
       if (step === "window") {
         markVisitTold();

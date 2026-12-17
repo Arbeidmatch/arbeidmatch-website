@@ -107,6 +107,18 @@ describe("the saved jobs move into the profile", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it("sends at most 50 ids in one call and tells which were written", async () => {
+    const s = tab();
+    const many = Array.from({ length: 60 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+    for (const id of many) setVisitSaved("own", id, true, s);
+    const send = vi.fn(async (ids: string[]): Promise<ProfileAnswer> => ({ saved: ids.slice(1), closed: ids.slice(0, 1) }));
+    const onMoved = vi.fn();
+    expect(await carryVisitSaves({ signedIn: async () => true, send, storage: s, onMoved })).toBe("moved");
+    expect(send.mock.calls[0][0]).toHaveLength(50);
+    expect(onMoved).toHaveBeenCalledWith(many.slice(1, 50));
+    expect(readVisitSaves(s).own).toEqual(many.slice(50));
+  });
+
   it("sends nothing while the browser is not signed in", async () => {
     const s = tab();
     setVisitSaved("own", A, true, s);
