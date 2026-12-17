@@ -6,6 +6,7 @@ import { ApplyGateButton } from "@/components/jobs/ApplyGateButton";
 import { cardImageAt, cardImageWidthFor } from "@/components/jobs/card-image";
 import { JobShareButton } from "@/components/jobs/JobEngagement";
 import { Dialog, marketShareUrl, RecommendButton, ShareLinks } from "@/components/jobs/MarketJobClient";
+import { SupportButton } from "@/components/support/SupportRequest";
 import { shareNatively } from "@/components/jobs/native-share";
 import { LANGUAGE_LABELS } from "@/lib/job-advert-languages";
 import { loadGlimtAdvert } from "@/lib/glimt/advert-action";
@@ -162,6 +163,9 @@ export const GLIMT_CSS = `
 .glimt .gl-h3{margin:0 0 8px;font-size:18px;font-weight:800}
 .glimt .gl-dround{all:unset;cursor:pointer;box-sizing:border-box;width:44px;height:56px;flex:none;border-radius:22px;background:rgba(13,27,42,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;color:#fff}
 .glimt .gl-dround small{font-size:11px;font-weight:700}
+.glimt .gl-btn.gl-tell{flex:none;width:160px;height:44px;border-radius:14px;font-size:15px}
+.glimt .gl-beta{all:unset;cursor:pointer;box-sizing:border-box;flex:none;height:20px;padding:0 8px;border-radius:999px;background:#E2C472;color:#0D1B2A;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;position:relative}
+.glimt .gl-beta::before{content:"";position:absolute;inset:-12px -6px}
 .glimt .gl-sheet{animation:glUp .35s cubic-bezier(.2,.8,.2,1) both;scrollbar-width:none}
 .glimt .gl-sheet::-webkit-scrollbar{display:none}
 .glimt .gl-dscrim{display:none}
@@ -834,6 +838,37 @@ export function sideSwipeHandlers(onSide: (s: "details" | "save") => void) {
   };
 }
 
+/** ORDER 961: the small Beta badge beside the name Glimt; it opens the window that says what beta means. */
+export function GlimtBetaBadge({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} aria-label="Glimt is in beta. What does that mean?" aria-haspopup="dialog" className="gl-beta">
+      Beta
+    </button>
+  );
+}
+
+export const GLIMT_BETA_HEADING = "Glimt is in beta";
+export const GLIMT_BETA_TEXT = "Glimt is new and still being built. If something does not work as it should, tell support and we fix it.";
+
+/** The words of the beta window: Close, and the site's own support request (it collects nothing here). */
+export function GlimtBetaBody({ onClose }: { onClose: () => void }) {
+  return (
+    <>
+      <span style={{ alignSelf: "flex-start", height: 20, padding: "0 8px", borderRadius: 999, background: "#E2C472", fontSize: 10.5, fontWeight: 800, letterSpacing: ".08em", display: "flex", alignItems: "center" }}>BETA</span>
+      <h2 style={{ margin: 0, fontSize: 20, lineHeight: 1.2, fontWeight: 800 }}>{GLIMT_BETA_HEADING}</h2>
+      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "#3B4A5A" }}>{GLIMT_BETA_TEXT}</p>
+      <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 6 }}>
+        <button type="button" onClick={onClose} className="gl-unset" style={{ width: 160, height: 44, borderRadius: 14, boxShadow: "inset 0 0 0 1px #0D1B2A", background: "#fff", fontSize: 15, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          Close
+        </button>
+        <SupportButton lang="en" showIcon={false} className="gl-btn gl-gold gl-tell">
+          Tell support
+        </SupportButton>
+      </div>
+    </>
+  );
+}
+
 export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Props) {
   const feedRef = useRef<HTMLDivElement>(null);
   // ORDER 960: a saved job's movement is running (about 0.7 s); the feed takes no press or swipe meanwhile.
@@ -895,6 +930,8 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     }
   });
   const [railOpen, setRailOpen] = useState(false);
+  // ORDER 961: the window the Beta badge beside the name opens.
+  const [betaOpen, setBetaOpen] = useState(false);
 
   // ORDER 952: every window over the feed is one step in the browser's history, so the phone's Back closes
   // the window and leaves the visitor on the same job with the same filters.
@@ -906,6 +943,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     save: () => setAskSave(false),
     quiz: () => setQuiz(null),
     pay: () => setPayOpen(false),
+    beta: () => setBetaOpen(false),
   };
   const windows = useRef<ReturnType<typeof createWindowHistory> | null>(null);
   useEffect(() => {
@@ -914,7 +952,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
-  const openWindows = [details && "details", filtersOpen && "filters", qp && "picker", askSave && "save", quiz && "quiz", payOpen && "pay"].filter(Boolean).join(",");
+  const openWindows = [details && "details", filtersOpen && "filters", qp && "picker", askSave && "save", quiz && "quiz", payOpen && "pay", betaOpen && "beta"].filter(Boolean).join(",");
   useEffect(() => {
     windows.current?.sync(openWindows ? openWindows.split(",") : []);
   }, [openWindows]);
@@ -2404,6 +2442,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           <div style={{ ...glass, height: 44, padding: "0 18px", borderRadius: 999, display: "flex", alignItems: "center", gap: 9, boxSizing: "border-box" }}>
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#C9A84C", boxShadow: "0 0 10px #C9A84C" }} />
             <span style={{ fontSize: 16, fontWeight: 800, letterSpacing: ".02em" }}>Glimt</span>
+            <GlimtBetaBadge onOpen={() => setBetaOpen(true)} />
             <span style={{ fontSize: 14, color: "#B9C6D3", fontWeight: 600 }}>{deskCounter}</span>
           </div>
           <PerPageSwitch value={perPage} onChange={setPerPage} style={glass} />
@@ -2517,6 +2556,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           <div className="gl-glass" style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 14px", borderRadius: 999 }}>
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#C9A84C", boxShadow: "0 0 10px #C9A84C" }} />
             <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: ".02em" }}>Glimt</span>
+            <GlimtBetaBadge onOpen={() => setBetaOpen(true)} />
             <span style={{ fontSize: 13, color: "#B9C6D3", fontWeight: 600 }}>{`${Math.min(jobsUpTo, shown.length)} of ${shown.length}`}</span>
           </div>
           <button type="button" onClick={() => setFiltersOpen(true)} aria-label="Filters" className="gl-unset gl-glass" style={{ height: 40, padding: "0 14px", borderRadius: 999, display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 800 }}>
@@ -2612,6 +2652,18 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                 })}
               </div>
             </>,
+          )
+        : null}
+
+      {betaOpen
+        ? sheet(
+            () => setBetaOpen(false),
+            "Glimt is in beta",
+            <>
+              <GlimtBetaBody onClose={() => setBetaOpen(false)} />
+            </>,
+            // Above the Details screen (7), like the sign-in window.
+            8,
           )
         : null}
 
