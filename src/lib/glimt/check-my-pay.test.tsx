@@ -31,6 +31,12 @@ describe("Glimt's Check my pay opens (DEV-SBY7V8)", () => {
     expect(csp).toMatch(/frame-src 'self' /);
   });
 
+  it("every page may frame this site, because moving to /jobs inside the site keeps the first page's policy (DEV-6756ZB)", async () => {
+    for (const path of ["/", "/pay", "/pay/carpenter", "/stilling/x", "/for-candidates", "/prosjekter", "/recos"]) {
+      expect((await headersFor(path))["Content-Security-Policy"]).toMatch(/frame-src 'self' /);
+    }
+  });
+
   it("/pay and /pay/<trade> may be framed by this site and by no other", async () => {
     for (const path of ["/pay", "/pay/electrician"]) {
       const h = await headersFor(path);
@@ -97,5 +103,7 @@ describe("Glimt's Check my pay opens (DEV-SBY7V8)", () => {
     expect(html).toContain('href="/pay/electrician"');
     expect(html).toContain('target="_blank"');
     expect(html).toContain("Open in a new tab");
+    // .gl-btn grows (flex:1); in this column the button filled the whole screen (DEV-6756ZB).
+    expect(html).toContain("flex:none");
   });
 });

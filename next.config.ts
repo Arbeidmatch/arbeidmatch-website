@@ -8,7 +8,9 @@ const contentSecurityPolicy = [
   "img-src 'self' data: https:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
-  "frame-src https://challenges.cloudflare.com",
+  // 'self' on every page, not only /jobs: moving inside the site keeps the policy of the page first opened, so a
+  // visitor who came to /jobs from the home page or /pay had Glimt's Check my pay blocked (DEV-6756ZB).
+  "frame-src 'self' https://challenges.cloudflare.com",
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com`,
   // The pageview beacon is same-origin now (/api/track). ats.arbeidmatch.no was listed for
   // BeforeYouGo.tsx, removed with the orphan components (ORDER 295 stage 7); it stays until no browser call is left.
@@ -19,8 +21,7 @@ const contentSecurityPolicy = [
 
 const projectMapPolicy = contentSecurityPolicy.replace("connect-src 'self'", "connect-src 'self' https://tiles.maps.eox.at https://cache.kartverket.no") + "; worker-src 'self' blob:";
 
-/** /jobs may frame this site's own pages (Glimt's Check my pay); /pay may be framed by this site only. */
-const glimtJobsPolicy = contentSecurityPolicy.replace("frame-src https:", "frame-src 'self' https:");
+/** /pay may be framed by this site only (Glimt's Check my pay). */
 const payPolicy = contentSecurityPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
 
 const nextConfig: NextConfig = {
@@ -84,26 +85,13 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
-      {
-        source: "/recos",
-        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy.replace("frame-src https:", "frame-src 'self' https:") }],
-      },
-      // DEV-SBY7V8: Glimt on /jobs opens Check my pay as /pay in a frame of its own. The global
-      // frame-src left it out and /pay refused every frame (DENY), so the window showed a broken page.
-      {
-        source: "/jobs",
-        headers: [{ key: "Content-Security-Policy", value: glimtJobsPolicy }],
-      },
+      // DEV-SBY7V8: Glimt on /jobs opens Check my pay as /pay in a frame of its own, so /pay accepts this site's frames.
       {
         source: "/pay/:path*",
         headers: [
           { key: "Content-Security-Policy", value: payPolicy },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
         ],
-      },
-      {
-        source: "/recos-experience/index.html",
-        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy.replace("frame-src https:", "frame-src 'self' https:") }],
       },
       {
         source: "/recos-experience/product-preview.html",

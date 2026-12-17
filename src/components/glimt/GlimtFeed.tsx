@@ -3702,7 +3702,7 @@ export function GlimtPayFailed({ href }: { href: string }) {
   return (
     <div role="alert" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, padding: 24, textAlign: "center" }}>
       <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "#fff" }}>The pay check could not be opened</p>
-      <a href={href} target="_blank" rel="noopener" className="gl-unset gl-btn gl-gold" style={{ height: 48, padding: "0 22px", display: "inline-flex", alignItems: "center" }}>
+      <a href={href} target="_blank" rel="noopener" className="gl-unset gl-btn gl-gold" style={{ flex: "none", height: 48, padding: "0 22px", display: "inline-flex", alignItems: "center" }}>
         Open in a new tab
       </a>
     </div>
