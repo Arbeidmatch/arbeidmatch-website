@@ -114,6 +114,47 @@ describe("one list function for the server and the browser", () => {
   });
 });
 
+describe("ORDER 955: the ids of every job the choices leave", () => {
+  const many: MarketSiteCard[] = Array.from({ length: 25 }, (_, i) =>
+    card({
+      id: `M-${100 + i}`,
+      trade: i % 5 === 0 ? { key: "welder", en: "Welder", no: "sveiser" } : { key: "carpenter", en: "Carpenter", no: "tomrer" },
+      place: i % 2 ? "Bergen" : "Narvik",
+      postedAt: `2026-11-${String(i + 1).padStart(2, "0")}T00:00:00Z`,
+    }),
+  );
+  const items = indexItems([], many, "en");
+
+  it("returns every matching id in sort order, across pages, and none that does not match", () => {
+    const s: FilterState = { ...EMPTY_FILTERS, trade: ["carpenter"], per: 10, page: 1 };
+    const page1 = selectList(items, s);
+    const page3 = selectList(items, { ...s, page: 3 });
+    // 20 carpenters in 2 pages of 10: the page holds 10, the ids hold all 20.
+    expect(page1.entries).toHaveLength(10);
+    expect(page1.shown).toBe(20);
+    expect(page1.ids).toHaveLength(20);
+    expect(page3.ids).toEqual(page1.ids);
+    expect(page1.ids.every((id) => many.find((c) => c.id === id)?.trade.key === "carpenter")).toBe(true);
+    expect(new Set(page1.ids).size).toBe(20);
+    // The page is the first ten of those ids, in the same order.
+    expect(page1.entries.map((e) => (e.kind === "market" ? e.card.id : e.job.id))).toEqual(page1.ids.slice(0, 10));
+    // Newest first, as the list sorts it.
+    expect(page1.ids[0]).toBe("M-124");
+  });
+
+  it("holds every job with no choice, and none when the choices leave nothing", () => {
+    expect(selectList(items, { ...EMPTY_FILTERS, per: 10 }).ids).toHaveLength(25);
+    expect(selectList(items, { ...EMPTY_FILTERS, trade: ["welder"], town: ["nowhere"] }).ids).toEqual([]);
+  });
+
+  it("the server's answer carries the same ids", () => {
+    const s = parseFilters({ trade: "carpenter" });
+    const server = buildJobList(OWN, MARKET, s, "en");
+    expect(server.ids).toEqual(selectList(indexItems(OWN.map(ownRow), MARKET, "en"), s).ids);
+    expect(server.ids).toHaveLength(server.shown);
+  });
+});
+
 describe("loading the index", () => {
   it("answers null, never an empty list, when the index fails to load", async () => {
     const down = vi.fn(async () => new Response("{}", { status: 503 }));

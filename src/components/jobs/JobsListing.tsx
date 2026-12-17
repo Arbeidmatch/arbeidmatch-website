@@ -173,6 +173,7 @@ export function JobsListing({
               shown={list.shown}
               page={list.page}
               pages={list.pages}
+              ids={list.ids}
               emailHref={newsletterHref(state)}
               facetHrefs={facetHrefs}
               live={indexUrl ? { url: indexUrl } : undefined}

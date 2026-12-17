@@ -11,6 +11,7 @@ import { shareNatively } from "@/components/jobs/native-share";
 import { LANGUAGE_LABELS } from "@/lib/job-advert-languages";
 import { loadGlimtAdvert } from "@/lib/glimt/advert-action";
 import { countryName, groupNb, jobsMatching, payInEuro, placeOf, plainOptions, POSTER_TONES, roleLabelOf, roleOptions, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
+import { listChipsShown, narrowToListIds, useListLink } from "@/lib/glimt/list-link";
 import { loadGlimtMarketAdvert } from "@/lib/glimt/market-action";
 import type { GlimtMarketAdvert } from "@/lib/glimt/market-advert";
 import { MARKET_TEXTS } from "@/lib/market-jobs/i18n";
@@ -869,7 +870,12 @@ export function GlimtBetaBody({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Props) {
+
+export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClose }: Props) {
+  // ORDER 955: with a choice or a search active in the job list, the feed's base is exactly the jobs the list leaves,
+  // in its order; everything below (Glimt's own filters, the counts, the counter, the screens) works from that base.
+  const link = useListLink();
+  const jobs = useMemo(() => narrowToListIds(allJobs, link), [allJobs, link]);
   const feedRef = useRef<HTMLDivElement>(null);
   // ORDER 960: a saved job's movement is running (about 0.7 s); the feed takes no press or swipe meanwhile.
   const movingRef = useRef(false);
@@ -887,6 +893,8 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   const [fitAns, setFitAns] = useState<GlimtAnswers | null>(null);
   const [fitOnly, setFitOnly] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // ORDER 955: the computer's Filters list, anchored under its button in the job frame.
+  const [deskFilters, setDeskFilters] = useState(false);
   // ORDER 951: the chips band's measured height, and the measured width of each chip (the phone header).
   const chipsRef = useRef<HTMLDivElement | null>(null);
   const chipSizeRef = useRef<HTMLDivElement | null>(null);
@@ -1394,16 +1402,50 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
   /** The line at the bottom of a job screen stays hidden while a pass may still come or is running. */
   const footHidden = hintEligible && !hintOver;
   const jobsUpTo = jobsBefore(index + 1);
-  const filtered = Boolean(filter.city || filter.role || filter.industry || fitOnly);
-  const filterCount = [filter.city, filter.role, filter.industry, fitOnly].filter(Boolean).length;
+  const filtered = Boolean(filter.city || filter.role || filter.industry || fitOnly || link.active);
+  const filterCount = [filter.city, filter.role, filter.industry, fitOnly].filter(Boolean).length + link.chips.length;
+  const openFilters = () => (wide ? setDeskFilters(true) : setFiltersOpen(true));
+  /** The job list's choices as Glimt shows them: up to three, else the first two and "+N more" (ORDER 955). */
+  const listShown = listChipsShown(link.chips);
+  const listChipItems: PhoneChip[] = [
+    ...listShown.shown.map((c) => ({ key: `l-${c.key}`, label: c.label, green: false, clear: () => (c.remove(), setIndex(0), toTop()) })),
+    ...(listShown.more ? [{ key: "l-more", label: `+${listShown.more} more`, green: false, more: true, clear: openFilters }] : []),
+  ];
+  const closeDeskFilters = useCallback(() => setDeskFilters(false), []);
+  /** Might fit, on the phone's rule: without answers the check starts, with them the switch flips. */
+  const pressFit = () => {
+    setFiltersOpen(false);
+    setDeskFilters(false);
+    if (!fitAns) return setQuiz({ step: 0 });
+    setFitOnly((v) => !v);
+    setIndex(0);
+    toTop();
+  };
+  /** The computer's Filters list: each row shows the chosen value or "All" and opens the existing picker. */
+  const deskFilterRows = (["city", "role", "industry"] as const).map((k) => {
+    const v = filter[k];
+    const value = !v ? "All" : k === "industry" ? v.charAt(0) + v.slice(1).toLowerCase() : k === "role" ? roleLabelOf(jobs, v) : v;
+    return { key: k, label: { city: "City", role: "Role", industry: "Industry" }[k], value, onPress: () => (setDeskFilters(false), setQp(k)) };
+  });
+  /** "Clear" and the end card's gold button: Glimt's own filters and the job list's choices (ORDER 955). */
+  const clearAll = () => {
+    setFilter({ city: null, role: null, industry: null });
+    setFitOnly(false);
+    link.clear();
+    setDeskFilters(false);
+    setFiltersOpen(false);
+    setIndex(0);
+    toTop();
+  };
   const contentTop = phoneContentTop(filtered ? chipsH : 0);
   // ORDER 951: the chosen filters as chips, in this order, for the phone's own band above the photo.
-  const chipList = [
+  const chipList: PhoneChip[] = [
+    ...listChipItems,
     filter.city ? { key: "city", label: filter.city, green: false, clear: () => (setFilter((f) => ({ ...f, city: null })), setIndex(0)) } : null,
     fitOnly ? { key: "fit", label: "Might fit you", green: true, clear: () => (setFitOnly(false), setIndex(0)) } : null,
     filter.role ? { key: "role", label: roleLabelOf(jobs, filter.role), green: false, clear: () => (setFilter((f) => ({ ...f, role: null })), setIndex(0)) } : null,
     filter.industry ? { key: "industry", label: filter.industry.charAt(0) + filter.industry.slice(1).toLowerCase(), green: false, clear: () => (setFilter((f) => ({ ...f, industry: null })), setIndex(0)) } : null,
-  ].filter((c): c is { key: string; label: string; green: boolean; clear: () => void } => c !== null);
+  ].filter((c): c is PhoneChip => c !== null);
   const chipKey = chipList.map((c) => c.label).join("|");
   const chipsShown = chipWidths.length === chipList.length ? chipsThatFit(chipWidths, Math.max(0, width - 32), 6, 56) : chipList.length;
   const endIndex = screens.length;
@@ -2106,6 +2148,15 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
             {burst === j.id ? <Svg d={HEART} size={120} stroke="none" fill="#fff" style={{ position: "absolute", left: "50%", top: "50%", animation: "glBurst .8s ease-out both" }} /> : null}
           </div>
           <div style={{ flex: "0 1 420px", minWidth: 300, display: "flex", flexDirection: "column", gap: 8 }}>
+            <DeskFilters
+              open={deskFilters}
+              count={filterCount}
+              rows={deskFilterRows}
+              fit={{ on: fitOnly, onPress: pressFit }}
+              fromList={link.chips.map((c) => ({ key: c.key, label: c.label, onClear: () => (c.remove(), setIndex(0), toTop()) }))}
+              onToggle={() => setDeskFilters((v) => !v)}
+              onClose={closeDeskFilters}
+            />
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <button type="button" onClick={() => setQp("industry")} aria-label="Choose another category" className="gl-unset" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 800, letterSpacing: ".14em", color: "#E2C472" }}>
                 {j.industry}
@@ -2377,7 +2428,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         <h2 style={{ margin: "24px 0 0", fontSize: 40, lineHeight: 1.15, fontWeight: 800, letterSpacing: "-.02em" }}>{filtered ? "You have seen every job for this choice" : "You have seen every job"}</h2>
         <p style={{ margin: "12px 0 0", width: 520, maxWidth: "100%", fontSize: 17, lineHeight: 1.5, color: "#C5D0DB" }}>{filtered ? "There are more jobs in other cities and roles." : "New jobs show up here first, marked New. With a profile, we show you the ones that might fit you"}</p>
         {filtered ? (
-          <button type="button" onClick={() => (setFilter({ city: null, role: null, industry: null }), setFitOnly(false), setIndex(0), toTop())} className="gl-unset gl-btn gl-gold" style={{ marginTop: 28, width: 200, height: 44, borderRadius: 14, flex: "none" }}>
+          <button type="button" onClick={() => clearAll()} className="gl-unset gl-btn gl-gold" style={{ marginTop: 28, width: 200, height: 44, borderRadius: 14, flex: "none" }}>
             Show all jobs
           </button>
         ) : (
@@ -2448,6 +2499,11 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           <PerPageSwitch value={perPage} onChange={setPerPage} style={glass} />
         </div>
         <div style={{ display: "flex", justifyContent: "center", gap: 6, flexWrap: "wrap", pointerEvents: "auto" }}>
+          {listChipItems.map((c) => (c.more ? (
+            <button key={c.key} type="button" onClick={c.clear} className="gl-unset" style={{ display: "flex", alignItems: "center", height: 30, padding: "0 12px", borderRadius: 999, background: "#E2C472", color: "#0D1B2A", fontSize: 12, fontWeight: 800 }}>
+              {c.label}
+            </button>
+          ) : <Chip key={c.key} label={c.label} onClear={c.clear} />))}
           {filter.city ? <Chip label={filter.city} onClear={() => (setFilter((f) => ({ ...f, city: null })), setIndex(0), toTop())} /> : null}
           {fitOnly ? <Chip label="Might fit you" green onClear={() => (setFitOnly(false), setIndex(0), toTop())} /> : null}
           {filter.role ? <Chip label={roleLabelOf(jobs, filter.role)} onClear={() => (setFilter((f) => ({ ...f, role: null })), setIndex(0), toTop())} /> : null}
@@ -2486,7 +2542,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           <h2 style={{ margin: "22px 0 0", fontSize: 26, lineHeight: 1.18, fontWeight: 800, letterSpacing: "-.02em" }}>{filtered ? "You have seen every job for this choice" : "You have seen every job"}</h2>
           <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.5, color: "#C5D0DB" }}>{filtered ? "There are more jobs in other cities and roles." : "New jobs show up here first, marked New. With a profile, we show you the ones that might fit you"}</p>
           {filtered ? (
-            <button type="button" onClick={() => (setFilter({ city: null, role: null, industry: null }), setFitOnly(false), setIndex(0), toTop())} className="gl-unset gl-btn gl-gold" style={{ marginTop: 26, width: "100%", height: 54, flex: "none" }}>
+            <button type="button" onClick={() => clearAll()} className="gl-unset gl-btn gl-gold" style={{ marginTop: 26, width: "100%", height: 54, flex: "none" }}>
               Show all jobs
             </button>
           ) : (
@@ -2570,7 +2626,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           // photo starts 8 px under its measured height (phoneContentTop), so no chip is ever on it.
           <div ref={chipsRef} data-testid="gl-chips" style={{ marginTop: -12, paddingTop: 12, pointerEvents: "none" }}>
             <div style={{ display: "flex", justifyContent: "flex-start", gap: 6, flexWrap: "wrap", pointerEvents: "auto" }}>
-              {chipList.slice(0, chipsShown).map((c) => <Chip key={c.key} label={c.label} green={c.green} onClear={c.clear} phone />)}
+              {chipList.slice(0, chipsShown).map(phoneChip)}
               {chipsShown < chipList.length ? (
                 <button type="button" onClick={() => setFiltersOpen(true)} aria-label={`${chipList.length - chipsShown} more filters, open Filters`} className="gl-unset gl-chip" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 32, minWidth: 44, padding: "0 12px", borderRadius: 999, background: "#E2C472", color: "#0D1B2A", fontSize: 12, fontWeight: 800 }}>
                   {`+${chipList.length - chipsShown}`}
@@ -2579,7 +2635,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
             </div>
             {/* The chips drawn once, unseen, to learn each one's width. */}
             <div ref={chipSizeRef} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, visibility: "hidden", pointerEvents: "none", display: "flex", gap: 6, whiteSpace: "nowrap" }}>
-              {chipList.map((c) => <Chip key={c.key} label={c.label} green={c.green} onClear={c.clear} phone />)}
+              {chipList.map(phoneChip)}
             </div>
           </div>
         ) : null}
@@ -2591,6 +2647,16 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
         ? sheet(() => setFiltersOpen(false), "Filters", (
             <>
               <div style={{ fontSize: 18, fontWeight: 800, marginRight: wide ? 52 : 0 }}>Filters</div>
+              {link.chips.length ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: ".08em", color: "#5B6B7B" }}>From the job list</span>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    {link.chips.map((c) => (
+                      <Chip key={c.key} label={c.label} onClear={() => (c.remove(), setFiltersOpen(false), setIndex(0), toTop())} />
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {(["industry", "role", "city"] as const).map((k) => (
                 <button key={k} type="button" className="gl-unset gl-qprow" style={{ background: "#fff", color: "#0D1B2A" }} onClick={() => (setFiltersOpen(false), setQp(k))}>
                   <span>{{ industry: "Category", role: "Role", city: "City" }[k]}</span>
@@ -2613,7 +2679,7 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
                 <span style={{ fontSize: 13, fontWeight: 700, color: fitOnly ? "#1F5C3A" : "#5B6B7B" }}>{!fitAns ? "Answer 5 questions" : fitOnly ? "On" : "Off"}</span>
               </button>
               {filtered ? (
-                <button type="button" onClick={() => (setFilter({ city: null, role: null, industry: null }), setFitOnly(false), setFiltersOpen(false), setIndex(0), toTop())} className="gl-unset" style={{ alignSelf: "center", fontSize: 14, fontWeight: 700, color: "#5B6B7B", padding: 6 }}>
+                <button type="button" onClick={clearAll} className="gl-unset" style={{ alignSelf: "center", fontSize: 14, fontWeight: 700, color: "#5B6B7B", padding: 6 }}>
                   Show all jobs
                 </button>
               ) : null}
@@ -2883,6 +2949,96 @@ export function GlimtFeed({ jobs, cards, trades, pay, signInHref, onClose }: Pro
           onShared={onShared(details)}
         />
       ) : details ? <GlimtDetails job={details} pay={pay} check={fitAns ? encodeCheck(fitAns) : null} onBack={() => setDetails(null)} onSave={() => setAskSave(true)} liked={Boolean(liked[details.id])} likes={likeOf(details)} views={viewsOf(details)} shares={sharesOf(details)} onLike={() => toggleLike(details)} onShared={onShared(details)} /> : null}
+    </div>
+  );
+}
+
+/** One chip of the phone's band; "more" is the gold "+N more" that opens Filters instead of clearing. */
+type PhoneChip = { key: string; label: string; green: boolean; clear: () => void; more?: boolean };
+
+function phoneChip(c: PhoneChip) {
+  return c.more ? (
+    <button key={c.key} type="button" onClick={c.clear} aria-label={`${c.label.slice(1)} filters from the job list, open Filters`} className="gl-unset gl-chip" style={{ display: "flex", alignItems: "center", height: 32, padding: "0 12px", flex: "none", whiteSpace: "nowrap", borderRadius: 999, background: "#E2C472", color: "#0D1B2A", fontSize: 12, fontWeight: 800 }}>
+      {c.label}
+    </button>
+  ) : (
+    <Chip key={c.key} label={c.label} green={c.green} onClear={c.clear} phone />
+  );
+}
+
+/**
+ * ORDER 955, board Main: the one Filters button in the job frame on a computer, and the list it opens under
+ * itself (City, Role, Industry, Might fit). A second press, Escape or a press outside closes it.
+ */
+export function DeskFilters({
+  open,
+  count,
+  rows,
+  fit,
+  fromList,
+  onToggle,
+  onClose,
+}: {
+  open: boolean;
+  count: number;
+  rows: Array<{ key: string; label: string; value: string; onPress: () => void }>;
+  fit: { on: boolean; onPress: () => void };
+  fromList: Array<{ key: string; label: string; onClear: () => void }>;
+  onToggle: () => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+  return (
+    <div ref={ref} data-testid="gd-filters" style={{ position: "relative", alignSelf: "flex-start", height: 44, marginBottom: 22, zIndex: 6, display: "flex" }}>
+      <button type="button" aria-label="Filters" aria-haspopup="dialog" aria-expanded={open} onClick={onToggle} className="gl-unset" style={{ background: "rgba(13,27,42,.45)", WebkitBackdropFilter: "blur(12px)", backdropFilter: "blur(12px)", height: "100%", padding: "0 16px", borderRadius: 999, display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 700 }}>
+        <Svg d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4" size={16} stroke="#fff" width={2.2} />
+        Filters
+        {count ? <span style={{ minWidth: 18, height: 18, padding: "0 5px", borderRadius: 999, background: "#E2C472", color: "#0D1B2A", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>{count}</span> : null}
+      </button>
+      {open ? (
+        <div role="dialog" aria-label="Filters" style={{ position: "absolute", left: 0, top: 54, width: 300, boxSizing: "border-box", background: "#F4F6F8", color: "#0D1B2A", borderRadius: 18, padding: 12, display: "flex", flexDirection: "column", gap: 8, boxShadow: "0 24px 60px rgba(0,0,0,.55)" }}>
+          {fromList.length ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "2px 2px 4px" }}>
+              <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: ".08em", color: "#5B6B7B" }}>From the job list</span>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {fromList.map((c) => (
+                  <Chip key={c.key} label={c.label} onClear={c.onClear} />
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {rows.map((r) => (
+            <button key={r.key} type="button" className="gl-unset gl-qprow" style={{ background: "#fff", color: "#0D1B2A", cursor: "pointer" }} onClick={r.onPress}>
+              <span>{r.label}</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600, color: r.value === "All" ? "#5B6B7B" : "#8A6D1E" }}>
+                {r.value}
+                <Svg d="M9 6l6 6-6 6" size={16} stroke="#5B6B7B" width={2.6} />
+              </span>
+            </button>
+          ))}
+          <button type="button" role="switch" aria-checked={fit.on} className="gl-unset gl-qprow" style={{ background: "#fff", color: "#0D1B2A", cursor: "pointer" }} onClick={fit.onPress}>
+            <span>Might fit</span>
+            <span aria-hidden="true" style={{ position: "relative", width: 44, height: 26, borderRadius: 13, background: fit.on ? "#5FD39A" : "#D5DCE3", transition: "background .2s" }}>
+              <span style={{ position: "absolute", top: 3, left: fit.on ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(13,27,42,.3)", transition: "left .2s" }} />
+            </span>
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -22,11 +22,14 @@ import {
   type PayUnit,
   type SortKey,
 } from "@/lib/market-jobs/filters";
+import { publishListLink, resetListLink, type ListChip } from "@/lib/glimt/list-link";
 import { FILTER_TEXTS, formatNok, type FilterTexts } from "@/lib/market-jobs/filter-texts";
 import { VIEW_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
 import { indexItems, loadJobIndex, selectList, type IndexEntry, type IndexItem, type JobIndex } from "@/lib/market-jobs/job-index";
 import { JobItems } from "./JobItems";
 import { ListViewSwitch, useListView } from "./ListViewSwitch";
+
+const NO_IDS: string[] = [];
 
 /** Long groups show their biggest options; "Show all" opens the rest in place. */
 const SHOWN_FIRST = 4;
@@ -375,6 +378,7 @@ export function JobFilters({
   facetHrefs,
   live,
   items: listItems,
+  ids = NO_IDS,
 }: {
   lang: MarketLang;
   /** Where a changed choice goes: /jobs, or the page of a facet that is a list of its own. */
@@ -393,6 +397,8 @@ export function JobFilters({
   /** ORDER 711: load the index and filter in place; without it (or when it fails to load) every choice is a new page. */
   live?: LiveList;
   items: ItemsProps;
+  /** ORDER 955: the id of every job the server's list leaves, held by the link to Glimt until the index has arrived. */
+  ids?: string[];
 }) {
   const t = FILTER_TEXTS[lang];
   const router = useRouter();
@@ -480,6 +486,22 @@ export function JobFilters({
 
   const chosen = chosenCount(view);
   const chips = chipsOf(view, nowOptions, t, lang);
+  // ORDER 955: Glimt reads this list's choices, never holds its own copy: the one store (src/lib/glimt/list-link.ts).
+  const goRef = useRef(go);
+  goRef.current = go;
+  const linkView = sel ? view : state;
+  const linkIds = sel ? sel.ids : ids;
+  useEffect(() => {
+    if (path !== "/jobs") return;
+    const s = linkView;
+    const to = (next: FilterState) => () => goRef.current(next);
+    const listChips: ListChip[] = chipsOf(s, nowOptions, t, lang).map((c) => ({ key: c.key, label: c.label, remove: to(c.next) }));
+    if (s.q) listChips.push({ key: "word", label: s.q, remove: to(withChange(s, { q: "" })) });
+    if (s.where) listChips.push({ key: "where", label: s.where, remove: to(withChange(s, { where: "" })) });
+    publishListLink({ active: listChips.length > 0, ids: linkIds, chips: listChips, clear: to(clearedFilters(s)) });
+  }, [path, linkView, linkIds, nowOptions, t, lang]);
+  useEffect(() => resetListLink, []);
+
   const draftShown = useMemo(() => nowFacts.filter((f) => matches(f, draft)).length, [nowFacts, draft]);
 
   const sortSelect = (cls: string) => (

@@ -24,6 +24,8 @@ export type JobList = {
   facts: JobFacts[];
   options: FilterOptions;
   shown: number;
+  /** ORDER 955: every job the choices leave, in order, for Glimt's first paint. */
+  ids: string[];
   page: number;
   pages: number;
 };
@@ -72,6 +74,7 @@ export function buildJobList(own: readonly PublicJob[], market: readonly MarketS
     facts: sel.facts,
     options: sel.options,
     shown: sel.shown,
+    ids: sel.ids,
     page: sel.page,
     pages: sel.pages,
   };

@@ -82,6 +82,8 @@ export type ListSelection = {
   facts: JobFacts[];
   options: FilterOptions;
   shown: number;
+  /** ORDER 955: the id of every job the choices leave, in the chosen order, before paging. Glimt holds exactly these. */
+  ids: string[];
   page: number;
   pages: number;
 };
@@ -136,6 +138,7 @@ export function selectList(items: readonly IndexItem[], s: FilterState, searched
     facts: left.map((i) => i.facts),
     options,
     shown: shownItems.length,
+    ids: shownItems.map((i) => i.facts.id),
     page: cut.page,
     pages: cut.pages,
   };
