@@ -2163,7 +2163,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
           </div>
           <div style={{ flex: "0 1 420px", minWidth: 300, display: "flex", flexDirection: "column", gap: 8 }}>
             <DeskFilters
-              open={deskFilters}
+              open={deskFilters && cur?.id === j.id}
               count={filterCount}
               rows={deskFilterRows}
               fit={{ on: fitOnly, onPress: pressFit }}
