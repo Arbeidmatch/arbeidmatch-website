@@ -10,7 +10,7 @@ import { SupportButton } from "@/components/support/SupportRequest";
 import { shareNatively } from "@/components/jobs/native-share";
 import { LANGUAGE_LABELS } from "@/lib/job-advert-languages";
 import { loadGlimtAdvert } from "@/lib/glimt/advert-action";
-import { countryName, groupNb, jobsMatching, payInEuro, placeOf, plainOptions, POSTER_TONES, roleLabelOf, roleOptions, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
+import { cityOptions, countryName, groupNb, jobsMatching, payInEuro, placeOf, plainOptions, POSTER_TONES, roleLabelOf, roleOptions, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
 import { listChipsShown, narrowToListIds, useListLink } from "@/lib/glimt/list-link";
 import { loadGlimtMarketAdvert } from "@/lib/glimt/market-action";
 import { GLIMT_PAY_AGREED } from "@/lib/glimt/public-advert";
@@ -1883,7 +1883,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
     const q = qpSearch.trim().toLowerCase();
     // DEV-RK943C: a list counts only the jobs the other chosen filters leave, never the whole feed.
     const base = jobsMatching(jobs, filter, qp, fitKeep);
-    const rows = qp === "role" ? roleOptions(base) : plainOptions(base, (j) => (qp === "city" ? j.city : j.industry));
+    const rows = qp === "role" ? roleOptions(base) : qp === "city" ? cityOptions(base) : plainOptions(base, (j) => j.industry);
     return [{ name: all, value: null as string | null, n: base.length }, ...rows].filter(
       (r) => !q || r.value === null || r.name.toLowerCase().includes(q),
     );

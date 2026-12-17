@@ -3,6 +3,8 @@
  * filter values are kept, in sessionStorage, never about a person. Coming back to Glimt
  * after Apply or a link out opens on that job with those filters.
  */
+import { cityParts } from "./feed";
+
 export const PLACE_KEY = "glimt-place";
 
 export type PlaceFilter = { city: string | null; role: string | null; industry: string | null };
@@ -31,7 +33,7 @@ export function readPlace(jobs: readonly PlaceJob[], storage?: Pick<Storage, "ge
     if (!jobId) return null;
     const job = jobs.find((j) => j.id === jobId);
     if (!job) return null;
-    if ((filter.city && job.city !== filter.city) || (filter.role && job.title !== filter.role) || (filter.industry && job.industry !== filter.industry)) return null;
+    if ((filter.city && !cityParts(job.city).includes(filter.city)) || (filter.role && job.title !== filter.role) || (filter.industry && job.industry !== filter.industry)) return null;
     const perPage = typeof v.perPage === "number" && Number.isFinite(v.perPage) ? v.perPage : null;
     return { jobId, filter, perPage };
   } catch {

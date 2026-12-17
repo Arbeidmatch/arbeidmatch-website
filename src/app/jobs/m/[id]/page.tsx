@@ -29,7 +29,7 @@ import {
   tradeName,
   type MarketLang,
 } from "@/lib/market-jobs/i18n";
-import { MAP_HEIGHT, MAP_WIDTH, isMarketId, mapImageUrl, marketCardView, marketJobPath, marketPageIndexable, openMapUrl, pageEyebrow, photoPosition } from "@/lib/market-jobs/pure";
+import { MAP_HEIGHT, MAP_WIDTH, advertFor, isEmptyAdvert, isMarketId, mapImageUrl, marketCardView, marketJobPath, marketPageIndexable, openMapUrl, pageEyebrow, photoPosition } from "@/lib/market-jobs/pure";
 import { TEST_PHOTO, photoOf } from "@/lib/market-jobs/list-item";
 import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
 import { SHARE_HEIGHT, SHARE_WIDTH } from "@/lib/share-picture/glimt-share";
@@ -63,9 +63,18 @@ export const dynamic = "force-dynamic";
  * His words, 8 December 2026: an advert that asks for Norwegian is shown in
  * Norwegian. A language chosen in the address still wins.
  */
-function pageLang(asked: string | string[] | undefined, job: { norwegianRequired?: boolean } | null | undefined): MarketLang {
+/**
+ * His words, 17 December 2026: "sa nu fie jumate engleza jumate norvegiana niciodata". The advert is
+ * shown in the stored English on every page (his word of 8 December 2026), so a page with an advert
+ * speaks the language of the words it shows, headings and Key facts included, whatever ?lang asks.
+ * Only a page with no advert (a closed job) keeps the language asked.
+ */
+function pageLang(asked: string | string[] | undefined, job: MarketSiteDetail | null | undefined): MarketLang {
   const raw = (Array.isArray(asked) ? asked[0] : asked)?.trim();
-  return raw ? parseMarketLang(raw) : job?.norwegianRequired ? "no" : "en";
+  const chosen = raw ? parseMarketLang(raw) : job?.norwegianRequired ? "no" : "en";
+  if (!job) return chosen;
+  const advert = advertFor(job, chosen);
+  return isEmptyAdvert(advert.words) ? chosen : advert.wordsLang;
 }
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string | string[]; testphoto?: string | string[] }> };
@@ -205,7 +214,10 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
         <Icon name="back" />
         {t.openJobs}
       </JobBackLink>
-      <MarketLanguageSwitch path={marketJobPath(job.id)} current={lang} explicit={job.norwegianRequired === true} />
+      {/* One language per page: with the advert in one language there is nothing to switch to. */}
+      {isEmptyAdvert(advertFor(job, lang).words) ? (
+        <MarketLanguageSwitch path={marketJobPath(job.id)} current={lang} explicit={job.norwegianRequired === true} />
+      ) : null}
     </div>
   );
   // ORDER 688: the trade over the title only when the title does not already say it.

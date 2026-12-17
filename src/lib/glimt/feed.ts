@@ -63,7 +63,7 @@ export function jobsMatching(
 ): GlimtJob[] {
   return jobs.filter(
     (j) =>
-      (own === "city" || !filter.city || j.city === filter.city) &&
+      (own === "city" || !filter.city || cityParts(j.city).includes(filter.city)) &&
       (own === "role" || !filter.role || j.roleKey === filter.role) &&
       (own === "industry" || !filter.industry || j.industry === filter.industry) &&
       keep(j),
@@ -239,6 +239,28 @@ export function placeOf(job: { city: string; country: string }): string {
  * City and Category picker options: one per distinct value, in the order the jobs first show it.
  * A job with no value has no option of its own (DEV-CMWA7J: "Norway" was listed as a city); it stays under "All".
  */
+/**
+ * His words, 17 December 2026 ("Choose a city amesteca orasele in loc sa fie cate un oras"): a job
+ * placed in several towns ("Asker, Bærum, Nordre Follo, Oslo") is one row per town in the city list,
+ * and choosing a town keeps every job that names it.
+ */
+export function cityParts(city: string | null | undefined): string[] {
+  const parts = (city ?? "")
+    .split(/\s*[,;/]\s*|\s+(?:og|and|&)\s+/u)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return [...new Set(parts)];
+}
+
+/** The city list: one row per town, the most jobs first, then by name. */
+export function cityOptions(jobs: readonly GlimtJob[]): { name: string; value: string; n: number }[] {
+  const seen = new Map<string, number>();
+  for (const j of jobs) for (const c of cityParts(j.city)) seen.set(c, (seen.get(c) ?? 0) + 1);
+  return [...seen.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "nb"))
+    .map(([name, n]) => ({ name, value: name, n }));
+}
+
 export function plainOptions(jobs: readonly GlimtJob[], val: (j: GlimtJob) => string): { name: string; value: string; n: number }[] {
   return [...new Set(jobs.map(val))].filter((name) => name.trim() !== "").map((name) => ({ name, value: name, n: jobs.filter((j) => val(j) === name).length }));
 }
