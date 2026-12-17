@@ -95,6 +95,7 @@ export function glimtPayFacts(payload: PayPayload | null): GlimtPayFacts {
       legalCert: legal("approved|1to5"),
       legalNoneYear: legal("none|1to5"),
       legalNoneNew: legal("none|lt1"),
+      building: t.building === true,
       month,
       slug: t.key,
     };

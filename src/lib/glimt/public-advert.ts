@@ -19,6 +19,9 @@ import type { MarketSiteCard } from "@/lib/market-jobs/types";
 import type { GlimtJobFacts, GlimtTrade } from "./rules";
 import { glimtRoleOf, type GlimtJob, type GlimtTone } from "./feed";
 
+/** ORDER 962: Glimt's own words for an advert that names no pay. The market pages keep payAgreed. */
+export const GLIMT_PAY_AGREED = "Pay: Upon agreement";
+
 /** The category each market trade is listed under in Glimt, in the words our own jobs use (feed-server INDUSTRY_WORDS). */
 const TONE_OF_TRADE: Record<string, GlimtTone> = {
   electrician: "electrical",
@@ -80,6 +83,8 @@ export function glimtPublicOf(card: MarketSiteCard, trades: readonly GlimtTrade[
   // The advert's own hourly figure, only when it states one sum per hour (for the line in the visitor's money).
   const hourly = card.payUnit === "hour" && typeof card.payMin === "number" && (card.payMax == null || card.payMax === card.payMin) ? card.payMin : null;
   const trade = v.title;
+  const statedPay = v.payStated && v.pay ? v.pay : null;
+  const payStated = statedPay !== null;
   return {
     id: card.id,
     slug: "",
@@ -89,7 +94,7 @@ export function glimtPublicOf(card: MarketSiteCard, trades: readonly GlimtTrade[
     ...glimtRoleOf({ label: trade, key: card.trade?.key }, trade),
     industry: TONE_WORDS[tone],
     // The market job page's pay: as the advert states it, else its own line for an advert without pay.
-    pay: v.payStated && v.pay ? v.pay : t.payAgreed,
+    pay: statedPay ?? GLIMT_PAY_AGREED,
     hourly,
     city: place,
     country: "NO",
@@ -117,7 +122,7 @@ export function glimtPublicOf(card: MarketSiteCard, trades: readonly GlimtTrade[
     norwegianRequired: card.norwegianRequired === true,
     certificate: "",
     nextStep: "",
-    advert: { id: card.id, trade, place, tone },
+    advert: { id: card.id, trade, place, tone, payStated },
   };
 }
 

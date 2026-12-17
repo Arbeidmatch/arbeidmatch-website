@@ -13,6 +13,7 @@ import { loadGlimtAdvert } from "@/lib/glimt/advert-action";
 import { countryName, groupNb, jobsMatching, payInEuro, placeOf, plainOptions, POSTER_TONES, roleLabelOf, roleOptions, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
 import { listChipsShown, narrowToListIds, useListLink } from "@/lib/glimt/list-link";
 import { loadGlimtMarketAdvert } from "@/lib/glimt/market-action";
+import { GLIMT_PAY_AGREED } from "@/lib/glimt/public-advert";
 import type { GlimtMarketAdvert } from "@/lib/glimt/market-advert";
 import { MARKET_TEXTS } from "@/lib/market-jobs/i18n";
 import { readPlace, writePlace } from "@/lib/glimt/place";
@@ -910,6 +911,8 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
   const [page, setPage] = useState(0);
   const [count, setCount] = useState<number | null>(null);
   const [payOpen, setPayOpen] = useState(false);
+  // ORDER 962: the trade key of the advert whose Check the minimum opened the pay window; null for Check my pay.
+  const [payTrade, setPayTrade] = useState<string | null>(null);
   const [details, setDetails] = useState<GlimtJob | null>(null);
   // ORDER 860: the public adverts read in this visit (questions, facts, text) and the ones kept with Save.
   const [adverts, setAdverts] = useState<Record<string, GlimtMarketAdvert | "missing">>(() => Object.fromEntries(MARKET_ADVERTS));
@@ -950,7 +953,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
     picker: () => (setQp(null), setQpSearch("")),
     save: () => setAskSave(false),
     quiz: () => setQuiz(null),
-    pay: () => setPayOpen(false),
+    pay: () => (setPayOpen(false), setPayTrade(null)),
     beta: () => setBetaOpen(false),
   };
   const windows = useRef<ReturnType<typeof createWindowHistory> | null>(null);
@@ -1071,6 +1074,16 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
   }, [placed, currentJobId, filter, perPage]);
 
   const timers = useRef<{ lock?: number; page?: number; count?: number }>({});
+  // ORDER 962: under the pay line of a public advert that names no pay, in a construction trade, only where the pay check answers.
+  const minimumLink = (j: GlimtJob) => {
+    const key = j.fit?.trade_key ?? null;
+    if (!pay.live || !j.advert || j.advert.payStated || !key || pay.trades[key]?.building !== true) return null;
+    return (
+      <button type="button" onClick={() => (window.clearInterval(timers.current.page), setPayTrade(key), setPayOpen(true))} className="gl-unset" style={{ alignSelf: "flex-start", minHeight: 24, display: "flex", alignItems: "center", fontSize: 13, fontWeight: 800, color: "rgb(226,196,114)", textDecoration: "underline" }}>
+        Check the minimum
+      </button>
+    );
+  };
   const clearTimers = () => {
     window.clearInterval(timers.current.lock);
     window.clearInterval(timers.current.page);
@@ -1608,6 +1621,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
                 </h2>
               </button>
               <p className="gl-pay" style={{ margin: "2px 0 0", fontSize: 19, fontWeight: 800, color: "#E2C472" }}>{j.pay}</p>
+              {minimumLink(j)}
               {local ? <span className="gl-eur" style={{ fontSize: 12, fontWeight: 600, color: "#B9C6D3" }}>{local}</span> : null}
               <button type="button" onClick={() => setQuiz({ step: 0 })} className="gl-unset gl-finder" style={{ alignSelf: "flex-start", marginTop: 4, display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#DDE5EE" }}>
                 <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E2C472" }} />
@@ -1793,7 +1807,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
   const payHref = (() => {
     const s = screens[index];
     const afterJob = s?.kind === "facts" ? s.afterJob : -1;
-    const key = shown[afterJob]?.fit?.trade_key ?? null;
+    const key = payTrade ?? shown[afterJob]?.fit?.trade_key ?? null;
     const slug = key ? pay.trades[key]?.slug : null;
     return payFrameHref(slug);
   })();
@@ -2169,6 +2183,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
               <HintArrow active={hintOn(j, "role")} />
             </button>
             <p style={{ margin: "4px 0 0", fontSize: 26, fontWeight: 800, color: "#E2C472" }}>{j.pay}</p>
+            {minimumLink(j)}
             {local ? <span style={{ fontSize: 14, fontWeight: 600, color: "#B9C6D3" }}>{local}</span> : null}
             <button type="button" onClick={() => setQuiz({ step: 0 })} className="gl-unset" style={{ marginTop: 6, alignSelf: "flex-start", display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: "#DDE5EE" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#E2C472" }} />
@@ -2213,6 +2228,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
                 </div>
                 <h2 style={{ margin: 0, fontSize: titleSize, lineHeight: 1.14, fontWeight: 800, letterSpacing: "-.02em" }}>{j.role}</h2>
                 <p style={{ margin: "2px 0 0", fontSize: paySize, fontWeight: 800, color: "#E2C472" }}>{j.pay}</p>
+                {minimumLink(j)}
                 {local ? <span style={{ fontSize: 12, fontWeight: 600, color: "#B9C6D3" }}>{local}</span> : null}
                 <span style={{ height: 6, flex: "none" }} />
                 {line(PIN, <span style={{ fontWeight: 800, color: "#fff" }}>{placeOf(j)}</span>, 14)}
@@ -2900,7 +2916,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
           )
         : null}
 
-      {payOpen && pay.live ? <GlimtPayWindow href={payHref} onClose={() => setPayOpen(false)} /> : null}
+      {payOpen && pay.live ? <GlimtPayWindow href={payHref} onClose={() => (setPayOpen(false), setPayTrade(null))} /> : null}
 
       {details && wide ? (
         details.advert ? (
@@ -3307,7 +3323,8 @@ function publicDetailsData(job: GlimtJob, advert: GlimtMarketAdvert | "missing" 
   const closed = full?.state === "closed";
   const where = placeOf(job);
   const rows: Array<[string, ReactNode, string[]]> = [
-    [t.pay, full?.pay ?? job.pay, []],
+    // ORDER 962: an advert without pay reads as the card does, under the row's own "Pay" label.
+    [t.pay, job.advert && !job.advert.payStated ? GLIMT_PAY_AGREED.replace(/^Pay: /, "") : (full?.pay ?? job.pay), []],
     [
       "Where",
       <>

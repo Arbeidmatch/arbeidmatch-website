@@ -142,6 +142,8 @@ export type GlimtPublicAdvert = {
   trade: string;
   /** The place under it, as the advert names it; empty when it names none. */
   place: string;
+  /** False when the advert names no pay, so its card carries the Glimt line for that (ORDER 962). */
+  payStated: boolean;
   /** The category the poster takes its colour from (POSTER_TONES). */
   tone: GlimtTone;
 };
@@ -186,6 +188,8 @@ export type GlimtPayFacts = {
       legalCert: number | null;
       legalNoneYear: number | null;
       legalNoneNew: number | null;
+      /** The pay check's own flag: a trade the construction minimum covers (PayTrade.building). */
+      building: boolean;
       month: { low: number; median: number; high: number; year: number } | null;
       slug: string;
     }

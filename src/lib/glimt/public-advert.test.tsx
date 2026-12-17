@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { GlimtFeed } from "@/components/glimt/GlimtFeed";
+import { MARKET_TEXTS } from "@/lib/market-jobs/i18n";
 import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
 import { placeOf, plainOptions, roleLabelOf, roleOptions, type GlimtJob } from "./feed";
 import { glimtMarketAdvertOf } from "./market-advert";
@@ -88,7 +89,11 @@ describe("Glimt feed with the public adverts (ORDER 860)", () => {
 
   it("shows the pay as the advert states it, else the market page's line, and the employer as the page names it", () => {
     expect(glimtPublicOf(card({ pay: "250 NOK/hour" }), []).pay).toContain("250");
-    expect(glimtPublicOf(card({ pay: null }), []).pay).toBe("Agreed with the employer");
+    // ORDER 962: Glimt's own line; the market pages keep their words.
+    expect(glimtPublicOf(card({ pay: null }), []).pay).toBe("Pay: Upon agreement");
+    expect(glimtPublicOf(card({ pay: null }), []).advert?.payStated).toBe(false);
+    expect(glimtPublicOf(card({ pay: "250 NOK/hour" }), []).advert?.payStated).toBe(true);
+    expect(MARKET_TEXTS.en.payAgreed).toBe("Agreed with the employer");
     expect(glimtPublicOf(card(), []).employer).toBe("Local employer");
     expect(glimtPublicOf(card(), []).photo).toBe("");
   });
@@ -172,5 +177,46 @@ describe("an advert that names no town is not a city in the City list (DEV-CMWA7
     const rows = plainOptions([nowhere, bergen, nowhere], (j) => j.city);
     expect(rows).toEqual([{ name: "Bergen", value: "Bergen", n: 1 }]);
     expect(rows.map((r) => r.name)).not.toContain("Norway");
+  });
+
+  describe('ORDER 962: Check the minimum under an advert without pay', () => {
+    const facts = (live: boolean, building: boolean) => ({
+      trades: { carpenter: { label: 'Carpenter', legalCert: null, legalNoneYear: null, legalNoneNew: null, building, month: null, slug: 'carpenter' } },
+      tax: null,
+      eurNok: null,
+      monthHours: null,
+      live,
+    });
+    const render = (c: MarketSiteCard, pay: ReturnType<typeof facts>, jobs: GlimtJob[] = glimtFeedJobs([], [c], [])) =>
+      renderToStaticMarkup(<GlimtFeed jobs={jobs} cards={GLIMT_CARD_DEFAULTS} trades={[]} pay={pay} signInHref='/candidate-login' onClose={() => undefined} />);
+
+    it('shows the link under the pay line of a construction advert without pay when the pay check answers', () => {
+      const html = render(card({ pay: null }), facts(true, true));
+      expect(html).toContain('Pay: Upon agreement');
+      expect(html).toContain('Check the minimum');
+    });
+
+    it('shows no link while the pay check is not public, but keeps the pay line', () => {
+      const html = render(card({ pay: null }), facts(false, true));
+      expect(html).toContain('Pay: Upon agreement');
+      expect(html).not.toContain('Check the minimum');
+    });
+
+    it('shows no link for a trade outside construction', () => {
+      const html = render(card({ pay: null }), facts(true, false));
+      expect(html).not.toContain('Check the minimum');
+    });
+
+    it('an advert that names its pay keeps its pay line and has no link', () => {
+      const html = render(card({ pay: '250 NOK/hour' }), facts(true, true));
+      expect(html).toContain('250');
+      expect(html).not.toContain('Upon agreement');
+      expect(html).not.toContain('Check the minimum');
+    });
+
+    it('our own jobs never carry the link', () => {
+      const html = render(card(), facts(true, true), [own('a')]);
+      expect(html).not.toContain('Check the minimum');
+    });
   });
 });
