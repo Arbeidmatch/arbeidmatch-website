@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import nextConfig from "../../../next.config";
-import { GlimtPayFailed, payFrameLoad, GlimtRail, payFrameHref, VISITOR_RAIL } from "@/components/glimt/GlimtFeed";
+import { GlimtPayFailed, payFrameLoad, payFrameCatchLinks, GlimtRail, payFrameHref, VISITOR_RAIL } from "@/components/glimt/GlimtFeed";
 import { PAY_FRAME_CSS, payFramed } from "@/app/pay/frame";
 import { glimtPayFacts } from "@/lib/glimt/feed-server";
 import type { PayPayload } from "@/lib/pay/types";
@@ -117,5 +117,30 @@ describe("Glimt's Check my pay opens (DEV-SBY7V8)", () => {
     // A page the browser refused cannot be read: failed, never a blind jump.
     const refused = { get contentDocument() { throw new Error("blocked"); }, get contentWindow() { throw new Error("blocked"); } } as unknown as HTMLIFrameElement;
     expect(payFrameLoad(refused, true)).toEqual({ kind: "failed" });
+  });
+
+  it("a job link pressed in the pay check is caught and opened in the whole window", () => {
+    let handler: (e: unknown) => void = () => {};
+    const doc = { baseURI: "https://www.arbeidmatch.no/pay?frame=1", addEventListener: (_: string, h: (e: unknown) => void) => { handler = h; } };
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = { location: { origin: "https://www.arbeidmatch.no" } };
+    try {
+      const opened: string[] = [];
+      payFrameCatchLinks({ contentDocument: doc } as unknown as HTMLIFrameElement, (h) => opened.push(h));
+      const press = (href: string, target = "") => {
+        let prevented = false;
+        const a = { href, target };
+        handler({ target: { closest: () => a }, defaultPrevented: false, button: 0, preventDefault: () => { prevented = true; } });
+        return prevented;
+      };
+      expect(press("https://www.arbeidmatch.no/jobs/m/M-1")).toBe(true);
+      expect(opened).toEqual(["https://www.arbeidmatch.no/jobs/m/M-1"]);
+      expect(press("https://www.arbeidmatch.no/pay/bricklayer?frame=1")).toBe(false);
+      expect(press("https://example.com/x")).toBe(false);
+      expect(press("https://www.arbeidmatch.no/jobs/m/M-2", "_blank")).toBe(false);
+      expect(opened).toHaveLength(1);
+    } finally {
+      (globalThis as { window?: unknown }).window = prevWindow;
+    }
   });
 });

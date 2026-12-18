@@ -3715,6 +3715,29 @@ export function payFrameLoad(frame: HTMLIFrameElement | null, payCheckShownBefor
   }
 }
 
+/**
+ * A job or any other page pressed inside the pay check is refused by the browser when it loads in the
+ * frame (those pages allow no framing), so its address cannot be read afterwards. The press is caught
+ * while the pay check is still shown and the page opens in the whole window instead.
+ */
+export function payFrameCatchLinks(frame: HTMLIFrameElement | null, open: (href: string) => void): void {
+  try {
+    const doc = frame?.contentDocument;
+    if (!doc) return;
+    doc.addEventListener("click", (e) => {
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (a.target && a.target !== "_self") return;
+      const url = new URL(a.href, doc.baseURI);
+      if (url.origin !== window.location.origin || url.pathname.startsWith("/pay")) return;
+      e.preventDefault();
+      open(url.href);
+    });
+  } catch {
+    // A frame that cannot be read keeps the failed state.
+  }
+}
+
 /** ORDER 950: what the pay window shows when the frame could not be loaded: one line and the same address in a new tab. */
 export function GlimtPayFailed({ href }: { href: string }) {
   return (
@@ -3750,7 +3773,10 @@ function GlimtPayWindow({ href, onClose }: { href: string; onClose: () => void }
           title="Check my pay"
           onLoad={() => {
             const load = payFrameLoad(frame.current, shown.current);
-            if (load.kind === "ok") shown.current = true;
+            if (load.kind === "ok") {
+              shown.current = true;
+              payFrameCatchLinks(frame.current, (to) => window.location.assign(to));
+            }
             if (load.kind === "left") window.location.assign(load.href);
             else setState(load.kind);
           }}
