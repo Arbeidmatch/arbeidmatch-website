@@ -49,8 +49,8 @@ const L = legalRequestHref;
 
 const transparencyAct: SitePolicy = {
   path: "/transparency-act",
-  version: 1,
-  updated: "2026-11-23",
+  version: 2,
+  updated: "2026-12-18",
   text: {
     no: {
       title: "Åpenhetsloven",
@@ -61,7 +61,7 @@ const transparencyAct: SitePolicy = {
           heading: "Gjelder loven for oss?",
           blocks: [
             "Åpenhetsloven gjelder for større virksomheter: foretak av allmenn interesse, eller foretak som på balansedagen overskrider minst to av tre terskler (salgsinntekt 70 millioner kroner, balansesum 35 millioner kroner, 50 årsverk), jf. [åpenhetsloven § 3](https://lovdata.no/lov/2021-06-18-99/§3).",
-            "ArbeidMatch Norge AS har 7 ansatte registrert i Enhetsregisteret og er ikke en større virksomhet etter loven. Vi har derfor ikke plikt til aktsomhetsvurderinger eller en årlig redegjørelse etter §§ 4 og 5. Vi har ikke publisert en slik redegjørelse. Denne siden publiserer vi frivillig.",
+            "ArbeidMatch Norge AS ligger godt under disse tersklene og er ikke en større virksomhet etter loven. Vi har derfor ikke plikt til aktsomhetsvurderinger eller en årlig redegjørelse etter §§ 4 og 5. Denne siden publiserer vi frivillig.",
           ],
         },
         {
@@ -98,7 +98,7 @@ const transparencyAct: SitePolicy = {
           heading: "Does the Act apply to us?",
           blocks: [
             "The Norwegian Transparency Act (åpenhetsloven) applies to larger enterprises: public-interest entities, or enterprises that on the balance sheet date exceed at least two of three thresholds (sales revenue NOK 70 million, balance sheet total NOK 35 million, 50 full-time equivalents), see [section 3 of the Act](https://lovdata.no/lov/2021-06-18-99/§3).",
-            "ArbeidMatch Norge AS has 7 employees registered in the Register of Business Enterprises and is not a larger enterprise under the Act. We are therefore not obliged to carry out due diligence or publish an annual account under sections 4 and 5, and we have not published such an account. We publish this page voluntarily.",
+            "ArbeidMatch Norge AS is well below these thresholds and is not a larger enterprise under the Act. We are therefore not obliged to carry out due diligence or publish an annual account under sections 4 and 5. We publish this page voluntarily.",
           ],
         },
         {
@@ -131,8 +131,8 @@ const transparencyAct: SitePolicy = {
 
 const ai: SitePolicy = {
   path: "/ai",
-  version: 1,
-  updated: "2026-11-23",
+  version: 2,
+  updated: "2026-12-18",
   text: {
     no: {
       title: "Kunstig intelligens hos ArbeidMatch",
@@ -170,6 +170,22 @@ const ai: SitePolicy = {
           heading: "Et menneske bestemmer",
           blocks: [
             "Ingen kandidat blir valgt bort, presentert eller ansatt på grunnlag av KI alene. Forslagene er et utgangspunkt; en ansatt vurderer og avgjør. Vi treffer ingen avgjørelser som utelukkende bygger på automatisert behandling, slik [personvernforordningen artikkel 22](https://lovdata.no/lov/2018-06-15-38/gdpr/a22) omtaler.",
+          ],
+        },
+        {
+          heading: "EUs KI-forordning",
+          blocks: [
+            "Etter EUs forordning om kunstig intelligens hører KI som brukes til å sortere søknader eller vurdere kandidater, til kategorien høy risiko. Vi følger reglene for virksomheter som bruker slike verktøy, slik de blir gjeldende i Norge gjennom EØS-avtalen:",
+            {
+              list: [
+                "Et menneske fører tilsyn med all bruk og tar hver beslutning om en kandidat.",
+                "De ansatte som bruker KI, har opplæring i hva den kan og ikke kan.",
+                "Vi tar vare på loggene verktøyene lager, i minst seks måneder.",
+                "Vi sier fra til kandidater når KI brukes i saken deres; denne siden er en del av det.",
+                "Vi bruker aldri KI til å lese følelser eller til å sortere mennesker etter sensitive egenskaper.",
+                "Når et verktøy viser en risiko for menneskers rettigheter, slutter vi å bruke det og undersøker saken.",
+              ],
+            },
           ],
         },
         {
@@ -236,6 +252,22 @@ const ai: SitePolicy = {
           heading: "A person decides",
           blocks: [
             "No candidate is rejected, presented or hired on the basis of AI alone. Suggestions are a starting point; a member of staff assesses and decides. We make no decisions based solely on automated processing as described in [Article 22 GDPR](https://lovdata.no/lov/2018-06-15-38/gdpr/a22).",
+          ],
+        },
+        {
+          heading: "The EU AI Act",
+          blocks: [
+            "Under the EU Artificial Intelligence Act, AI used to screen applications or assess candidates belongs to the high-risk category. We follow its rules for businesses that use such tools, as they come to apply in Norway through the EEA Agreement:",
+            {
+              list: [
+                "A person oversees every use and makes every decision about a candidate.",
+                "The staff who use AI are trained in what it can and cannot do.",
+                "We keep the records the tools produce for at least six months.",
+                "We tell candidates when AI is used in their case; this page is part of that.",
+                "We never use AI to read emotions or to sort people by sensitive traits.",
+                "When a tool shows a risk to people's rights, we stop using it and look into it.",
+              ],
+            },
           ],
         },
         {
@@ -621,7 +653,71 @@ const complaints: SitePolicy = {
   },
 };
 
-export const SITE_POLICIES = { transparencyAct, ai, whistleblowing, equality, codeOfConduct, complaints } as const;
+const security: SitePolicy = {
+  path: "/security",
+  version: 1,
+  updated: "2026-12-18",
+  text: {
+    no: {
+      title: "Sikkerhet og svindel",
+      description: "Slik kjenner du igjen ArbeidMatch og unngår falske rekrutterere.",
+      lead: "Falske rekrutterere bruker noen ganger navnene til ekte norske selskaper for å be jobbsøkere om penger eller personopplysninger. Slik kjenner du oss igjen.",
+      sections: [
+        {
+          heading: "Slik kjenner du oss igjen",
+          blocks: [
+            {
+              list: [
+                "Vi ber deg aldri betale for registrering, presentasjon, jobb, kontrakt, visum eller arbeidstillatelse.",
+                "Vi ber deg aldri sende penger, depositum eller betaling for billett før du begynner å jobbe.",
+                "Vi skriver bare fra e-postadresser som slutter på @arbeidmatch.no, fra vår egen Facebook-side og gjennom profilen din på arbeidmatch.no.",
+                "Alle stillinger vi rekrutterer til, er publisert på arbeidmatch.no. Kontrakten din vises og signeres i profilen din hos oss, og sendes ikke som bilde i en chat.",
+                "Vi ber aldri om passordet ditt, BankID-koden din eller kodene vi sender deg for å logge inn.",
+                "Vi er registrert som bemanningsforetak hos Arbeidstilsynet. [Sjekk oss i det offentlige registeret](" + STAFFING_REGISTER_HREF + ")",
+              ],
+            },
+          ],
+        },
+        {
+          heading: "Hvis noe virker galt",
+          blocks: [
+            "Ikke betal, og ikke send dokumenter. Si fra til oss gjennom [skjemaet](" + L("complaint", "no") + "), gjerne med et skjermbilde. Hvis du allerede har betalt, kontakt banken din og anmeld det til politiet på [politiet.no](https://www.politiet.no).",
+          ],
+        },
+      ],
+    },
+    en: {
+      title: "Security and scams",
+      description: "How to recognise ArbeidMatch and avoid fake recruiters.",
+      lead: "Fake recruiters sometimes use the names of real Norwegian companies to ask job seekers for money or personal details. Here is how to recognise us.",
+      sections: [
+        {
+          heading: "How to recognise us",
+          blocks: [
+            {
+              list: [
+                "We never ask you to pay for registration, a presentation, a job, a contract, a visa or a work permit.",
+                "We never ask you to send money, a deposit or a ticket payment before you start work.",
+                "We write only from e-mail addresses ending in @arbeidmatch.no, from our own Facebook page, and through your profile on arbeidmatch.no.",
+                "Every job we recruit for is published on arbeidmatch.no. Your contract is shown and signed in your profile with us, not sent as a photo in a chat.",
+                "We never ask for your password, BankID code or the codes we send you to sign in.",
+                "We are registered as a staffing agency with the Norwegian Labour Inspection Authority. [Check us in the public register](" + STAFFING_REGISTER_HREF + ")",
+              ],
+            },
+          ],
+        },
+        {
+          heading: "If something looks wrong",
+          blocks: [
+            "Do not pay and do not send documents. Tell us through the [form](" + L("complaint", "en") + "), with a screenshot if you have one. If you have already paid, contact your bank and report it to the police at [politiet.no](https://www.politiet.no).",
+          ],
+        },
+      ],
+    },
+  },
+};
+
+export const SITE_POLICIES = { transparencyAct, ai, whistleblowing, equality, codeOfConduct, complaints, security } as const;
 
 export type HubEntry = { href: string; title: Record<LegalLanguage, string>; summary: Record<LegalLanguage, string> };
 
