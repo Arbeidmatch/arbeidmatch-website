@@ -69,6 +69,18 @@ export const CANDIDATE_TABS: readonly CandidateTab[] = [
   { href: SITE_PATHS.support, label: "Support", short: "Support" },
 ];
 
+/**
+ * ORDER 1134: the path the shell (header, footer) draws for. When the platform
+ * regenerates the front page in the background, usePathname() answers "/index"
+ * on the server while the browser answers "/": the shell came out English on
+ * the server and Norwegian in the browser, and React threw error 418 on every
+ * visit to arbeidmatch.no/. "/index" is the front page; there is no such route.
+ */
+export function sitePath(rawPath: string | null | undefined): string {
+  const p = rawPath ?? "/";
+  return p === "/index" || p === "/index/" ? "/" : p;
+}
+
 function clean(rawPath: string | null | undefined): string {
   return (String(rawPath ?? "/").split(/[?#]/)[0] || "/").replace(/\/+$/, "") || "/";
 }

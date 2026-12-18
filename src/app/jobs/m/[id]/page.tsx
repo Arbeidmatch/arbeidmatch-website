@@ -325,10 +325,13 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
             <AdvertText job={job} lang={lang} />
 
             {/* His words, 8 December 2026: Report this advert sits under the advert, not under the similar jobs. */}
-            <p className="mj-foot">
+            {/* ORDER 1134: a div, not a paragraph. Report this advert carries a dialog with a form; inside a
+                paragraph the browser closed the paragraph at the dialog, the server markup no longer matched, and
+                React threw error 418 and drew the page again. */}
+            <div className="mj-foot">
               <span>{t.jobIdFrom(job.id)}</span>
               <ReportAdvert id={job.id} lang={lang} />
-            </p>
+            </div>
 
             {/* ORDER 688: a job that asks for Norwegian offers a course recommendation, on request. */}
             <NorwegianCourseBox job={job} lang={lang} />

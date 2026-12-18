@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { betaCopy } from "@/components/BetaBanner";
 import { SupportButton } from "@/components/support/SupportRequest";
-import { SITE_PATHS, hidesFooter, siteLang } from "@/components/site/siteNav";
+import { SITE_PATHS, hidesFooter, siteLang, sitePath } from "@/components/site/siteNav";
 import { useSiteNumbers } from "@/components/NumbersProvider";
 import { staffingRegisterUrl, text } from "@/lib/numbers";
 
@@ -18,7 +18,7 @@ import { staffingRegisterUrl, text } from "@/lib/numbers";
  * November 2026: no e-mail address in the footer).
  */
 export default function SiteFooter() {
-  const pathname = usePathname() ?? "/";
+  const pathname = sitePath(usePathname());
   // ORDER 302: the org number and the street are RecOS's; a missing one leaves its piece of the line out.
   const siteNumbers = useSiteNumbers();
   const orgNumber = text(siteNumbers, "company_org_number");

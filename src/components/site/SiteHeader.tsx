@@ -15,6 +15,7 @@ import {
   isCandidatePath,
   pageAction,
   siteLang,
+  sitePath,
 } from "@/components/site/siteNav";
 import { portalHeader } from "@/lib/prosjekter/portalNav";
 
@@ -82,7 +83,7 @@ function CandidateTabsRow({ pathname, search }: { pathname: string; search: stri
 }
 
 export default function SiteHeader() {
-  const pathname = usePathname() ?? "/";
+  const pathname = sitePath(usePathname());
   const { open } = useSheets();
   const [dd, setDd] = useState(false);
   const ddRef = useRef<HTMLSpanElement>(null);
