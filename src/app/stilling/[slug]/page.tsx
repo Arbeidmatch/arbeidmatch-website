@@ -17,6 +17,7 @@ import {
 import { applyNextStep, contractLabel, hiringModelLabel, type HiringModel } from "@/lib/job-contract";
 import { LANGUAGE_LABELS, splitJobAdvertLanguages } from "@/lib/job-advert-languages";
 import { roleWithoutCity } from "@/lib/job-title";
+import { startDateText } from "@/lib/start-date-text";
 import { langForPath, type PageLang } from "@/lib/pageLang";
 import { getBoard, jobPageLinks, listFacets } from "@/lib/jobs-facets";
 import { advertOpening, fitDescription, fitTitle } from "@/lib/seo/meta-length";
@@ -212,7 +213,7 @@ export default async function StillingPage({ params }: Props) {
     { label: "Employer", value: employer ?? "Not stated" },
     { label: "Where", value: where },
   ];
-  if (job.start_date_text?.trim()) terms.push({ label: "Start", value: job.start_date_text.trim() });
+  if (job.start_date_text?.trim()) terms.push({ label: "Start", value: startDateText(job.start_date_text) });
   if (job.rotation?.trim()) terms.push({ label: "Rotation", value: job.rotation.trim() });
   if (job.shift_type?.trim()) terms.push({ label: "Shift", value: job.shift_type.trim() });
   if (job.hours_per_week) terms.push({ label: "Hours", value: `${job.hours_per_week} per week` });
