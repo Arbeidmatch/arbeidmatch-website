@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import nextConfig from "../../../next.config";
-import { GlimtPayFailed, GlimtRail, payFrameHref, VISITOR_RAIL } from "@/components/glimt/GlimtFeed";
+import { GlimtPayFailed, payFrameLoad, GlimtRail, payFrameHref, VISITOR_RAIL } from "@/components/glimt/GlimtFeed";
 import { PAY_FRAME_CSS, payFramed } from "@/app/pay/frame";
 import { glimtPayFacts } from "@/lib/glimt/feed-server";
 import type { PayPayload } from "@/lib/pay/types";
@@ -105,5 +105,17 @@ describe("Glimt's Check my pay opens (DEV-SBY7V8)", () => {
     expect(html).toContain("Open in a new tab");
     // .gl-btn grows (flex:1); in this column the button filled the whole screen (DEV-6756ZB).
     expect(html).toContain("flex:none");
+  });
+
+  it("a job pressed inside the pay check opens in the whole window, it is not a failed frame (18.12.2026)", () => {
+    const frameAt = (href: string, payCheck: boolean) =>
+      ({ contentDocument: { querySelector: () => (payCheck ? {} : null) }, contentWindow: { location: { href } } }) as unknown as HTMLIFrameElement;
+    expect(payFrameLoad(frameAt("https://www.arbeidmatch.no/pay/bricklayer?frame=1", true), false)).toEqual({ kind: "ok" });
+    expect(payFrameLoad(frameAt("https://www.arbeidmatch.no/jobs/m/M-1", false), true)).toEqual({ kind: "left", href: "https://www.arbeidmatch.no/jobs/m/M-1" });
+    // The pay check never showed: that is still a failed frame.
+    expect(payFrameLoad(frameAt("https://www.arbeidmatch.no/404", false), false)).toEqual({ kind: "failed" });
+    // A page the browser refused cannot be read: failed, never a blind jump.
+    const refused = { get contentDocument() { throw new Error("blocked"); }, get contentWindow() { throw new Error("blocked"); } } as unknown as HTMLIFrameElement;
+    expect(payFrameLoad(refused, true)).toEqual({ kind: "failed" });
   });
 });
