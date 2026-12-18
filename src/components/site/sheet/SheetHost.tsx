@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 
-import { siteLang, type SiteLang } from "@/components/site/siteNav";
+import { siteLang, sitePath, type SiteLang } from "@/components/site/siteNav";
 import { MARKETING_COOKIE_SETTINGS_EVENT } from "@/lib/marketing-cookie-consent";
 
 import { CookiesSheet, LoginSheet, MenuSheet, NotifySheet, PricesSheet } from "./sheets";
@@ -96,7 +96,7 @@ export function parsePreset(raw: string | null | undefined): SheetPreset {
 }
 
 export function SheetHost({ children }: { children?: ReactNode }) {
-  const pathname = usePathname();
+  const pathname = sitePath(usePathname());
   const lang = siteLang(pathname);
   const [state, setState] = useState<{ id: SheetId; preset: SheetPreset; n: number } | null>(null);
   const [shown, setShown] = useState(false);

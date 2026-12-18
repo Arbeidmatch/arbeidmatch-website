@@ -30,9 +30,14 @@ describe("server and browser draw the same shell on the front page (ORDER 1134)"
     expect(sitePath("/indexes")).toBe("/indexes");
   });
 
-  it("header and footer read the path through sitePath", () => {
-    for (const file of ["SiteHeader.tsx", "SiteFooter.tsx"]) {
-      const src = read("src", "components", "site", file);
+  it("every layout component that draws by path reads it through sitePath", () => {
+    for (const file of [
+      ["site", "SiteHeader.tsx"],
+      ["site", "SiteFooter.tsx"],
+      ["site", "sheet", "SheetHost.tsx"],
+      ["client", "DeferredAppOverlays.tsx"],
+    ]) {
+      const src = read("src", "components", ...file);
       expect(src, file).toContain("sitePath(usePathname())");
       expect(src, file).not.toMatch(/usePathname\(\)\s*\?\?/);
     }
