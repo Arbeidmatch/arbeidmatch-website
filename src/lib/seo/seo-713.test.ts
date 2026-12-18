@@ -134,7 +134,8 @@ describe("sitemaps", () => {
   it("the index names the four files, the lists by their newest entry and the jobs file by the request", () => {
     const xml = sitemapIndexXml(SITEMAP_KINDS.map((kind) => ({ kind, entries: kind === "pages" ? pageEntries() : kind === "jobs" ? jobEntries([job()], []) : [] })));
     for (const kind of SITEMAP_KINDS) expect(xml).toContain(`<loc>https://www.arbeidmatch.no/sitemaps/${kind}.xml</loc>`);
-    expect(xml).toContain("pages.xml</loc><lastmod>2026-11-23T00:00:00.000Z</lastmod>");
+    // The pages file carries its newest entry: the policies changed on 18 December 2026 (security page, AI Act, transparency).
+    expect(xml).toContain("pages.xml</loc><lastmod>2026-12-18T00:00:00.000Z</lastmod>");
     // A job that closes changes the jobs file without any posting date moving.
     expect(xml).toMatch(new RegExp("jobs.xml</loc><lastmod>" + new Date().toISOString().slice(0, 10)));
   });

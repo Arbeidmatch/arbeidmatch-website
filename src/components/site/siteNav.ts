@@ -31,6 +31,8 @@ export const SITE_PATHS = {
   cookies: "/cookies",
   /** Every policy on one page (ORDER 424). */
   legal: "/legal",
+  /** How to recognise us and avoid fake recruiters (18 December 2026). */
+  security: "/security",
   flislegger: "/flislegger",
   minSide: "/min-side",
   /** Min side for bedrifter signs in through the portal's own dialog: the form opens at once, with no page in between (ORDER 1028). */

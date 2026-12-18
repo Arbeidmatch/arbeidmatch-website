@@ -76,6 +76,7 @@ export default function SiteFooter() {
                 <li><Link href={SITE_PATHS.privacy}>{no ? "Personvern" : "Privacy"}</Link></li>
                 <li><Link href={SITE_PATHS.terms}>{no ? "Vilkår" : "Terms"}</Link></li>
                 <li><button type="button" data-sheet="cookies">{no ? "Informasjonskapsler" : "Cookies"}</button></li>
+                <li><Link href={no ? SITE_PATHS.security : `${SITE_PATHS.security}?lang=en`}>{no ? "Sikkerhet" : "Security"}</Link></li>
                 <li><Link href={no ? SITE_PATHS.legal : `${SITE_PATHS.legal}?lang=en`}>{no ? "Alle retningslinjer" : "All policies"}</Link></li>
               </ul>
             </div>
