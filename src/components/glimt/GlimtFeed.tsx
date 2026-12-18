@@ -3697,6 +3697,24 @@ export function payFrameShowsPayCheck(frame: HTMLIFrameElement | null): boolean 
   }
 }
 
+/**
+ * What a load of the pay frame means (18 December 2026): the pay check itself;
+ * a page the visitor went on to from it (a job, sign up), which opens in the
+ * whole window instead of the frame; or a frame that never showed the pay
+ * check, which failed. A job pressed in the pay check said "could not be
+ * opened" because every later load of the frame was read as a failure.
+ */
+export function payFrameLoad(frame: HTMLIFrameElement | null, payCheckShownBefore: boolean): { kind: "ok" } | { kind: "left"; href: string } | { kind: "failed" } {
+  if (payFrameShowsPayCheck(frame)) return { kind: "ok" };
+  if (!payCheckShownBefore) return { kind: "failed" };
+  try {
+    const href = frame?.contentWindow?.location.href ?? "";
+    return href && href !== "about:blank" ? { kind: "left", href } : { kind: "failed" };
+  } catch {
+    return { kind: "failed" };
+  }
+}
+
 /** ORDER 950: what the pay window shows when the frame could not be loaded: one line and the same address in a new tab. */
 export function GlimtPayFailed({ href }: { href: string }) {
   return (
@@ -3713,6 +3731,7 @@ export function GlimtPayFailed({ href }: { href: string }) {
 function GlimtPayWindow({ href, onClose }: { href: string; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<"loading" | "ok" | "failed">("loading");
+  const shown = useRef(false);
   useEffect(() => {
     if (state !== "loading") return;
     const t = window.setTimeout(() => setState("failed"), PAY_FRAME_WAIT_MS);
@@ -3729,7 +3748,12 @@ function GlimtPayWindow({ href, onClose }: { href: string; onClose: () => void }
           ref={frame}
           src={href}
           title="Check my pay"
-          onLoad={() => setState(payFrameShowsPayCheck(frame.current) ? "ok" : "failed")}
+          onLoad={() => {
+            const load = payFrameLoad(frame.current, shown.current);
+            if (load.kind === "ok") shown.current = true;
+            if (load.kind === "left") window.location.assign(load.href);
+            else setState(load.kind);
+          }}
           onError={() => setState("failed")}
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, display: "block" }}
         />
