@@ -1097,6 +1097,15 @@ body:not(.am-pk) [data-lfp]{display:none!important}
 .stage:not(.desk) .dock .nav{margin-top:6px!important}
 .stage .chips:has([data-k=payKind]){grid-template-columns:1fr!important}
 .stage .chips:has([data-k=payKind]) .chip{grid-column:auto!important}
+/* His word, 19 December 2026: no scroll where the options fit. On a phone the space above the question and around
+   the card is tightened, and the card takes the room that is left, so three countries and the AI offer fit. */
+.stage:not(.desk) .phone{padding-top:6px!important}
+.stage:not(.desk) .bar{padding-top:6px!important}
+.stage:not(.desk) .head{padding-top:6px!important}
+.stage:not(.desk) .card{margin-top:8px!important;max-height:none!important;flex:1 1 auto;min-height:0;padding-top:12px!important}
+.stage:not(.desk) .aiw{margin-bottom:6px!important;padding-top:6px!important;padding-bottom:6px!important}
+.stage:not(.desk) .dock{margin-top:8px!important;padding-bottom:10px!important}
+.stage:not(.desk) .head{margin-bottom:10px!important}
 </style>
 </head>
 <body>
