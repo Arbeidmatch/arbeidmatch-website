@@ -37,6 +37,7 @@
     extended: ["Publisert", "live"],
     expired: ["Utløpt", ""],
     archived: ["Arkivert", ""],
+    recruit: ["Sendt til oss", "due"],
   };
   const PACK = { basis: "Basis", synlig: "Synlig", maks: "Maks", rek: "Vi rekrutterer for dere" };
 

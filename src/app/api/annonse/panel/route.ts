@@ -25,6 +25,20 @@ export async function GET(request: NextRequest) {
   ]);
   if (ov.error || ads.error) return noStoreJson({ ok: false, error: "unavailable" }, { status: 502 });
   const o = ((ov.data ?? []) as Overview[])[0];
+  // "Vi rekrutterer for dere" is a request to us, not an advert of its own: it is named so.
+  const list = (ads.data ?? []) as { public_id: string }[];
+  const recruit = new Set<string>();
+  if (list.length) {
+    const { data: rows } = await db.from("adverts").select("id, public_id").in("public_id", list.map((a) => a.public_id));
+    const byId = new Map(((rows ?? []) as { id: string; public_id: string }[]).map((r) => [r.id, r.public_id]));
+    if (byId.size) {
+      const { data: reqs } = await db.from("recruit_requests").select("advert_id").in("advert_id", [...byId.keys()]);
+      for (const r of (reqs ?? []) as { advert_id: string }[]) {
+        const pid = byId.get(r.advert_id);
+        if (pid) recruit.add(pid);
+      }
+    }
+  }
   return noStoreJson({
     ok: true,
     firm: me.view,
@@ -39,6 +53,6 @@ export async function GET(request: NextRequest) {
           admin: o.is_admin,
         }
       : null,
-    adverts: ads.data ?? [],
+    adverts: list.map((a) => (recruit.has(a.public_id) ? { ...a, package: "rek", days: null, status: "recruit" } : a)),
   });
 }
