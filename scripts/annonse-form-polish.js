@@ -128,7 +128,7 @@
     const bottom = cr.bottom - (dock ? dock.getBoundingClientRect().height : 0);
     const r = on.getBoundingClientRect();
     if (r.bottom <= bottom - 8) return;
-    card.scrollTo({ top: card.scrollTop + r.top - cr.top - 24, behavior: "smooth" });
+    card.scrollTo({ top: card.scrollTop + (r.bottom - (bottom - 12)), behavior: "smooth" });
   }
 
   // Number fields: digits only, whatever the keyboard.
