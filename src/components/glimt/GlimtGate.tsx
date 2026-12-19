@@ -47,7 +47,7 @@ function opensInGlimt(phoneView: PhoneJobView): boolean {
   return chosen === "glimt" || (!chosen && phoneView === "glimt");
 }
 const waitScript = (phoneView: PhoneJobView) =>
-  `try{var q=/[?&]view=glimt(&|$)/.test(location.search),p=matchMedia(${JSON.stringify(PHONE)}).matches,c=null;try{c=localStorage.getItem(${JSON.stringify(VIEW_KEY)})}catch(e){}if(q||(p&&(c==="glimt"||(!c&&${JSON.stringify(phoneView)}==="glimt"))))document.documentElement.dataset.glimtWait="1"}catch(e){}`;
+  `try{var q=/[?&]view=glimt(&|$)/.test(location.search),p=matchMedia(${JSON.stringify(PHONE)}).matches,c=null;try{c=localStorage.getItem(${JSON.stringify(VIEW_KEY)})}catch(e){}if(q||(p&&(c==="glimt"||(!c&&${phoneView === "glimt" ? "true" : "false"}))))document.documentElement.dataset.glimtWait="1"}catch(e){}`;
 const stopWaiting = () => {
   delete document.documentElement.dataset.glimtWait;
 };
