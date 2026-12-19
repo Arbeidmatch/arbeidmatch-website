@@ -109,16 +109,6 @@ export default function SiteHome() {
                 <Icon name="chev" />
               </span>
             </a>
-            <button type="button" className="prow" data-sheet="notify" data-sheet-set="what=RecOS for byråer">
-              <span className="ri">
-                <Icon name="brief" />
-              </span>
-              <span className="rl">
-                <b>RecOS for bemanningsbyråer</b>
-                <small>Systemet vi selv bruker til rekruttering og bemanning.</small>
-              </span>
-              <span className="soon">Venteliste</span>
-            </button>
           </div>
         </div>
       </section>

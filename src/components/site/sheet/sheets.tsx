@@ -152,7 +152,6 @@ export function CookiesSheet({ lang, open, close }: SheetProps) {
 
 const NOTIFY_FEATURES = [
   { value: "Stillingsannonser for bedrifter", label: "Stillingsannonser" },
-  { value: "RecOS for bemanningsbyråer", label: "RecOS for byråer" },
 ] as const;
 
 /**
