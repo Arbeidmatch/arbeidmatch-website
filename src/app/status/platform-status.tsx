@@ -114,23 +114,27 @@ export function PlatformStatus() {
     <main className="mx-auto w-full max-w-5xl px-5 pb-20 pt-32 text-slate-100">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-widest text-emerald-300">
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-[#E2C472]">
             ArbeidMatch
           </p>
-          <h1 className="mt-2 text-3xl font-semibold">Platform status</h1>
+          <h1 className="mt-2 text-3xl font-extrabold">Platform status</h1>
         </div>
+        {/* Approved 19 December 2026: the site's own contact page, in the site's colours. */}
         <a
-          href="https://ats.arbeidmatch.no/support"
-          className="rounded-lg border border-white/20 px-4 py-3 text-sm"
+          href="/contact"
+          className="rounded-full border border-[#E2C472]/70 bg-gradient-to-b from-[#1E3550] to-[#132538] px-5 py-3 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.1),0_6px_16px_-8px_rgba(0,0,0,.6)]"
         >
-          Open support
+          Support
         </a>
       </div>
       <section
-        className={`mt-8 rounded-xl border p-6 ${stale ? "border-slate-500/40 bg-slate-700/20" : active.length || snapshot?.health !== "ok" ? "border-amber-400/30 bg-amber-400/10" : "border-emerald-400/30 bg-emerald-400/10"}`}
+        className={`mt-8 rounded-xl border p-6 ${stale ? "border-slate-500/40 bg-slate-700/20" : active.length || snapshot?.health !== "ok" ? "border-amber-400/30 bg-amber-400/10" : "border-[#E2C472]/45 bg-gradient-to-b from-[#1A2F48] to-[#112136] shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_14px_30px_-18px_rgba(0,0,0,.8)]"}`}
         aria-live="polite"
       >
-        <h2 className="text-lg font-semibold">
+        <h2 className="flex items-center gap-2.5 text-lg font-semibold">
+          {!stale && !active.length && snapshot?.health === "ok" ? (
+            <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-[#E2C472] shadow-[0_0_0_4px_rgba(226,196,114,.18)]" />
+          ) : null}
           {stale
             ? "Current status is unavailable"
             : active.length
@@ -147,7 +151,7 @@ export function PlatformStatus() {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
           <span>Last checked: {date(snapshot?.checkedAt ?? null)}</span>
           <button
-            className="min-h-11 text-emerald-300"
+            className="min-h-11 font-bold text-[#E2C472]"
             onClick={() => setTick((t) => t + 1)}
           >
             Refresh status
@@ -157,7 +161,7 @@ export function PlatformStatus() {
       <div className="mt-8 grid gap-7 md:grid-cols-2">
         <section>
           <h2 className="mb-4 text-lg font-semibold">Platform services</h2>
-          <div className="overflow-hidden rounded-xl border border-white/10">
+          <div className="overflow-hidden rounded-xl border border-white/10 bg-[#112136]">
             {SERVICES.map(([id, name]) => (
               <div
                 key={id}
@@ -165,7 +169,7 @@ export function PlatformStatus() {
               >
                 <span className="text-sm">{name}</span>
                 <span
-                  className={`text-xs ${stale ? "text-slate-400" : active.some((i) => i.service === id || i.service === "platform") ? "text-amber-300" : "text-emerald-300"}`}
+                  className={`text-xs ${stale ? "text-slate-400" : active.some((i) => i.service === id || i.service === "platform") ? "text-amber-300" : "text-[#E2C472] before:mr-[7px] before:inline-block before:h-[7px] before:w-[7px] before:rounded-full before:bg-[#E2C472] before:align-middle before:content-['']"}`}
                 >
                   {stale
                     ? "Unknown"
@@ -189,7 +193,7 @@ export function PlatformStatus() {
             {active.map((i) => (
               <article
                 key={i.id}
-                className="rounded-xl border border-white/10 bg-white/[.03] p-5"
+                className="rounded-xl border border-white/10 bg-[#112136] p-5"
               >
                 <div className="flex items-center justify-between gap-4 text-xs">
                   <span className="rounded bg-amber-400/10 px-2 py-1 text-amber-300">
@@ -226,7 +230,7 @@ export function PlatformStatus() {
               </article>
             ))}
             {!active.length && (
-              <div className="rounded-xl border border-white/10 p-6 text-sm text-slate-400">
+              <div className="rounded-xl border border-white/10 bg-[#112136] p-6 text-sm text-slate-400">
                 {stale
                   ? "No confirmed incident information is available."
                   : "No published active incidents."}
