@@ -1095,7 +1095,8 @@ body:not(.am-pk) [data-lfp]{display:none!important}
 .stage:not(.desk) .chip{min-height:44px!important}
 .stage:not(.desk) .dock{padding-top:10px!important;padding-bottom:12px!important}
 .stage:not(.desk) .dock .nav{margin-top:6px!important}
-.chips:has([data-k=payKind])>*{grid-column:auto!important}
+.stage .chips:has([data-k=payKind]){grid-template-columns:1fr!important}
+.stage .chips:has([data-k=payKind]) .chip{grid-column:auto!important}
 </style>
 </head>
 <body>
