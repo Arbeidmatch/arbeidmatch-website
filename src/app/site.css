@@ -802,7 +802,7 @@ html:has(.ams.mjpage),body:has(.ams.mjpage),html:has(.ams.jobpage),body:has(.ams
   .ams .mj-acts-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .ams.mjpage .jobbar{display:flex}
   /* Tablet and phone: the same buttons, above the bottom bar. */
-  .ams .mj-react{bottom:calc(96px + env(safe-area-inset-bottom))}
+  .ams .mj-react{bottom:calc(96px + var(--ck-h,0px) + env(safe-area-inset-bottom))}
   .ams .mj-react-b{right:10px}
   /* ORDER 1132: the views count sits bottom left under the place line, so the reactions on the right edge never cover it. */
   .ams .mj-photo .mj-views{right:auto;left:28px;bottom:26px}

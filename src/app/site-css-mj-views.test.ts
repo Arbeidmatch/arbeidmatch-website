@@ -12,7 +12,7 @@ describe("market job photo keeps its views count clear of the reactions", () => 
   });
 
   it("at 1023px and below the views count moves to the left and the caption leaves it room", () => {
-    const at = css.indexOf("  .ams .mj-react{bottom:calc(96px + env(safe-area-inset-bottom))}");
+    const at = css.indexOf("  .ams .mj-react{bottom:calc(96px + var(--ck-h,0px) + env(safe-area-inset-bottom))}");
     expect(at).toBeGreaterThan(-1);
     const rail = css.slice(at, at + 600);
     expect(rail).toContain(".ams .mj-photo .mj-views{right:auto;left:28px;bottom:26px}");
