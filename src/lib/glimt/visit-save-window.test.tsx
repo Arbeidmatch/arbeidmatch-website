@@ -58,7 +58,6 @@ describe("the first-save window (ORDER 959)", () => {
   it("says exactly the approved words, in the approved order", () => {
     const text = html.replace(/<[^>]+>/g, "|").split("|").map((t) => t.trim()).filter(Boolean);
     expect(text).toEqual(["Sign in to save", "Sign in or create a free profile, and the jobs you save stay in it.", "Create profile", "Sign in", "Not now"]);
-    expect(html).not.toContain("Sign in to save");
   });
 
   it("Create profile is the registration from Glimt, Sign in the feed's own sign-in", () => {
