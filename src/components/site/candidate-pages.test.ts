@@ -28,7 +28,7 @@ describe("the candidate pages", () => {
     expect(activeCandidateTab("/for-candidates/questions")).toBe(SITE_PATHS.questions);
     expect(activeCandidateTab("/for-candidates/support")).toBe(SITE_PATHS.support);
     expect(activeCandidateTab("/stilling/x")).toBe(SITE_PATHS.jobs);
-    expect(pageAction("/for-candidates/questions")).toMatchObject({ href: "/jobs" });
+    expect(pageAction("/for-candidates/questions")).toMatchObject({ href: "/jobs?view=glimt" });
   });
 
   it("keep the general support door where the platform terms and the letters point", () => {

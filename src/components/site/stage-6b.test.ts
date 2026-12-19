@@ -64,7 +64,7 @@ describe("industry and city pages on the site template", () => {
     }
     expect(pageAction("/for-staffing-agencies")).toEqual({ kind: "link", href: "/contact", label: "Ta kontakt" });
     expect(pageAction("/welding-specialists")).toMatchObject({ href: "/request", rask: true });
-    expect(pageAction("/electricians-norway")).toMatchObject({ href: "/jobs" });
+    expect(pageAction("/electricians-norway")).toMatchObject({ href: "/jobs?view=glimt" });
   });
 
   it("shows the legal documents on the template with the published text untouched", () => {

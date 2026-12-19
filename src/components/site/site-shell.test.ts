@@ -37,7 +37,7 @@ describe("the shared shell (ORDER 295)", () => {
     expect(pageAction("/")).toBeNull();
     expect(pageAction("/for-employers")).toMatchObject({ label: "Be om kandidater", href: "/request", rask: true });
     expect(pageAction("/prosjekter")).toMatchObject({ label: "Be om invitasjon", href: "#tilgang" });
-    expect(pageAction("/for-candidates")).toMatchObject({ href: "/jobs" });
+    expect(pageAction("/for-candidates")).toMatchObject({ href: "/jobs?view=glimt" });
   });
 
   it("leaves the shells of their own alone and keeps the footer off the signed-in screens", () => {

@@ -88,7 +88,9 @@ export function GlimtGate({
       chosen = null;
     }
     // After the first paint, so the server's list and the phone's first frame agree.
-    const first = phone && (chosen === "glimt" || (!chosen && phoneView === "glimt")) ? window.setTimeout(() => setOpen(true), 0) : undefined;
+    // "View open jobs" on the candidate pages arrives with ?view=glimt and opens Glimt at once, on any screen (19.12.2026).
+    const asked = new URLSearchParams(window.location.search).get("view") === "glimt";
+    const first = asked || (phone && (chosen === "glimt" || (!chosen && phoneView === "glimt"))) ? window.setTimeout(() => setOpen(true), 0) : undefined;
     const onOpen = () => {
       try {
         window.localStorage.setItem(VIEW_KEY, "glimt");

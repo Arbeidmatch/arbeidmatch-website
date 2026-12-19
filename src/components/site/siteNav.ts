@@ -154,7 +154,7 @@ export function pageAction(rawPath: string | null | undefined): PageAction | nul
   if (p === "/for-employers") return { kind: "link", href: SITE_PATHS.request, label: "Be om kandidater", rask: true };
   if (p === "/prosjekter") return { kind: "link", href: SITE_PATHS.forsprangAccess, label: "Be om invitasjon" };
   if (p === "/for-candidates" || p === "/for-candidates/questions") {
-    return { kind: "link", href: SITE_PATHS.jobs, label: "View open jobs" };
+    return { kind: "link", href: `${SITE_PATHS.jobs}?view=glimt`, label: "View open jobs" };
   }
   // The guide list has no action of its own (its closing band offers the alerts); a guide offers them in the header.
   if (p.startsWith(`${SITE_PATHS.lifeInNorway}/`)) return { kind: "sheet", sheet: "alerts", label: "Job alerts" };
@@ -166,7 +166,7 @@ export function pageAction(rawPath: string | null | undefined): PageAction | nul
   }
   if (p === "/for-staffing-agencies") return { kind: "link", href: SITE_PATHS.contact, label: "Ta kontakt" };
   if (p === "/welding-specialists") return { kind: "link", href: SITE_PATHS.request, label: "Request welders", rask: true };
-  if (p === "/electricians-norway") return { kind: "link", href: SITE_PATHS.jobs, label: "View open jobs" };
+  if (p === "/electricians-norway") return { kind: "link", href: `${SITE_PATHS.jobs}?view=glimt`, label: "View open jobs" };
   return null;
 }
 
