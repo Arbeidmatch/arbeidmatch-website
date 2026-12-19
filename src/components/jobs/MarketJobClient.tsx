@@ -993,8 +993,9 @@ export function MarketReactions({
     }
   }
 
-  // The candidate's own heart counts at once; the page's number may hold it already.
-  const heartsShown = heartCount === null ? null : Math.max(0, heartCount + (interested ? 1 : 0) - (wasInterested ? 1 : 0));
+  // The candidate's own heart counts at once; the page's number may hold it already, or (kept for a
+  // minute) not yet: a pressed heart never shows fewer than one.
+  const heartsShown = heartCount === null ? null : Math.max(interested ? 1 : 0, heartCount + (interested ? 1 : 0) - (wasInterested ? 1 : 0));
   const sharesShown = shareCount === null ? null : shareCount + (sharedNow ? 1 : 0);
   return (
     <div className="mj-react" role="group" aria-label={t.actions}>
