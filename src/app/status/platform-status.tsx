@@ -38,15 +38,17 @@ const STATES: Record<string, string> = {
   resolved: "Resolved",
   maintenance: "Maintenance",
 };
-const date = (s: string | null) =>
-  s
-    ? new Date(s).toLocaleString(undefined, {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "Not available";
+/** Every date shown is dd.mm.yyyy with the year (his rule, 7 December 2026), Norwegian time. */
+const date = (s: string | null) => {
+  const d = s ? new Date(s) : null;
+  if (!d || Number.isNaN(d.getTime())) return "Not available";
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Oslo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.day}.${p.month}.${p.year}, ${p.hour}:${p.minute}`;
+};
 export function PlatformStatus() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null),
     [unavailable, setUnavailable] = useState(false),
