@@ -1,0 +1,81 @@
+import { createHash } from "node:crypto";
+
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/supabaseAdmin", () => ({ getSupabaseAdminClient: () => null }));
+
+import { cleanAnswers, findOccupation, findPlace, missingFields } from "./form";
+import { kindOf, pkceOk, validRedirect } from "./oauth";
+import { checkText, rulesFor } from "./rules";
+import { TOOLS } from "./tools";
+
+describe("assistant connection: OAuth pieces", () => {
+  it("checks PKCE S256 and refuses a wrong verifier", () => {
+    const verifier = "a".repeat(43) + "-._~xyz";
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    expect(pkceOk(verifier, challenge)).toBe(true);
+    expect(pkceOk(verifier + "b", challenge)).toBe(false);
+    expect(pkceOk("short", challenge)).toBe(false);
+  });
+
+  it("takes https, local http and app schemes as redirect addresses, never javascript or other http", () => {
+    expect(validRedirect("https://claude.ai/api/mcp/auth_callback")).toBeTruthy();
+    expect(validRedirect("http://localhost:6274/callback")).toBeTruthy();
+    expect(validRedirect("com.example.app:/cb")).toBeTruthy();
+    expect(validRedirect("http://evil.example/cb")).toBeNull();
+    expect(validRedirect("javascript:alert(1)")).toBeNull();
+    expect(validRedirect("https://x.example/cb#frag")).toBeNull();
+  });
+
+  it("names the assistant from its registration", () => {
+    expect(kindOf("Claude", ["https://claude.ai/api/mcp/auth_callback"])).toBe("claude");
+    expect(kindOf("", ["https://chatgpt.com/connector_platform_oauth_redirect"])).toBe("chatgpt");
+    expect(kindOf("Microsoft Copilot", ["https://x.example/cb"])).toBe("copilot");
+    expect(kindOf("Gemini", ["https://x.example/cb"])).toBe("other");
+  });
+});
+
+describe("assistant connection: the form's lists and checks", () => {
+  it("finds the occupation and its bransje", () => {
+    const hits = findOccupation("tømrer");
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.some((h) => h.code === "7115" && h.bransje === "Bygg og anlegg")).toBe(true);
+  });
+
+  it("finds a place by name and by postcode", () => {
+    expect(findPlace("7010")[0]).toMatchObject({ place: "Trondheim", municipality: "Trondheim", postcode: "7010" });
+    expect(findPlace("Trondheim")[0].place).toBe("Trondheim");
+  });
+
+  it("keeps only the form's keys and fills city and postcode from the first place", () => {
+    const a = cleanAnswers({ title: "Tømrer", places: ["Trondheim"], count: 2, secret: "x", qs: [{ k: "req:Fagbrev", must: true }] });
+    expect(a).toMatchObject({ title: "Tømrer", places: ["Trondheim"], city: "Trondheim", count: 2, pre: "Ja" });
+    expect(a).not.toHaveProperty("secret");
+  });
+
+  it("names what the form still misses", () => {
+    expect(missingFields({ title: "Tømrer" })).toEqual(expect.arrayContaining(["industry", "type", "payKind", "headline", "apply", "deadline"]));
+    const full = {
+      title: "Tømrer", industry: ["7115"], type: "Fast stilling", extent: "Heltid", count: 2, wdays: ["Ukedager"], whours: ["Dagtid"],
+      start: "Snarest", places: ["Trondheim"], payKind: "Fast lønn", pay0: "285", per: "time", tasks: "Bygge", who: "Tømrer med fagbrev",
+      offer: "Fast jobb", wlang: ["Norsk"], headline: "Tømrer i Trondheim", about: "Byggfirma", apply: ["E-post"], applyMail: "jobb@firma.no", deadline: "4 uker",
+    };
+    expect(missingFields(full)).toEqual([]);
+  });
+
+  it("finds gender and age demands and leaves lawful ones alone", () => {
+    const p = checkText({ who: "Bare menn under 40. Må ha fagbrev og rett til å jobbe i Norge." });
+    expect(p.map((x) => x.problem)).toEqual(expect.arrayContaining(["gender", "age"]));
+    expect(checkText({ who: "Fagbrev som tømrer og EU/EØS statsborger." })).toEqual([]);
+    expect(rulesFor("no")).toMatch(/age/);
+  });
+});
+
+describe("assistant connection: the eight tools", () => {
+  it("are the approved page's eight things, and only save_draft writes", () => {
+    expect(TOOLS.map((t) => t.name)).toEqual([
+      "get_rules", "find_occupation", "find_place", "get_form_questions", "get_firm", "find_firm_in_register", "check_advert", "save_draft",
+    ]);
+    expect(TOOLS.filter((t) => t.annotations.readOnlyHint === false).map((t) => t.name)).toEqual(["save_draft"]);
+  });
+});

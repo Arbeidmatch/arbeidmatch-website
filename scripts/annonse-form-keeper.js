@@ -5,6 +5,7 @@
 // Signs the firm in, or registers it from the register, with a 6-digit code
 // sent by e-mail; the draft then becomes the firm's draft advert.
 (() => {
+  window.__amQuery = location.search;
   const T = window.__t;
   const stage = document.getElementById("stage");
   if (!T || !stage) return;
@@ -502,6 +503,24 @@
     });
   };
 
+  // For the assistant connection (annonse-form-ai.js).
+  window.__keep = {
+    post,
+    fail,
+    clearFail,
+    hold,
+    mailOk,
+    signedIn: (r) => signedIn(r),
+    isSession: () => session || claimed,
+    adopt: (nr) => {
+      number = nr;
+      claimed = true;
+      draftId = null;
+      window.__setAdvertNumber(nr);
+      keepLocal();
+    },
+  };
+
   // On every load: still signed in while the session cookie lives.
   fetch("/api/annonse/meg")
     .then((r) => r.json())
@@ -509,6 +528,7 @@
       if (r && r.signedIn) {
         session = true;
         document.body.classList.add("am-in");
+        window.dispatchEvent(new Event("am-signed-in"));
         if (window.__b && r.bundlesLeft) window.__b.set(r.bundlesLeft, "");
         const step = Number.isInteger(saved.step) && saved.step >= 0 && saved.step <= 20 ? saved.step : T.step();
         T.login(r.firm || {}, claimed ? Math.max(step, 1) : step);

@@ -61,7 +61,9 @@
     fetch("/api/annonse/panel", { credentials: "same-origin", cache: "no-store" })
       .then((r) => {
         if (r.status === 401) {
-          location.replace("/annonse/skriv");
+          // Signed out: the form signs the firm in (an assistant's request waiting for its yes travels along).
+          const k = new URLSearchParams(location.search).get("koble");
+          (window.top || window).location.replace(`/annonse/skriv${k ? `?koble=${encodeURIComponent(k)}` : ""}`);
           return null;
         }
         return r.json();

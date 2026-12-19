@@ -11,8 +11,8 @@
 //   - invented example data is never shown (firm name, logo initials, register
 //     hits, advert number); the real advert number comes from the server;
 //   - sign-in, registration, package, summary and send run against our server
-//     (a 6-digit code by e-mail; prices by the Bransje's tier); the fingerprint
-//     sign-in and the AI assistant are not built yet and stay out of reach;
+//     (a 6-digit code by e-mail; prices by the Bransje's tier); the firm's own AI
+//     assistant connects at arbeidmatch.no/mcp and writes the draft (ORDER 1201);
 //   - the answers are kept in the browser and as a draft on our server.
 //
 // Run: node scripts/build-annonse-form.mjs
@@ -42,6 +42,46 @@ const FONT_FACES = `@font-face{font-family:'Plus Jakarta Sans';src:url(/annonse-
 @font-face{font-family:'Plus Jakarta Sans';src:url(/annonse-form/jakarta-latin-ext.woff2) format('woff2');font-weight:400 800;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 `;
 
+// The lists the form uses (occupations, places), for the assistant connection's
+// tools (src/lib/annonse/ai/): read out of the same frozen page, so they cannot drift.
+function literalAfter(name) {
+  const at = html.indexOf(`const ${name}=`);
+  if (at < 0) throw new Error(`form data: ${name} not found`);
+  let i = at + name.length + 7;
+  const open = html[i];
+  const close = open === "[" ? "]" : open === "{" ? "}" : null;
+  if (!close) throw new Error(`form data: ${name} is not a literal`);
+  let depth = 0;
+  let quote = null;
+  for (let j = i; j < html.length; j++) {
+    const c = html[j];
+    if (quote) {
+      if (c === "\\") j++;
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === open) depth++;
+    else if (c === close && --depth === 0) return JSON.parse(html.slice(i, j + 1));
+  }
+  throw new Error(`form data: ${name} not closed`);
+}
+{
+  const roles = literalAfter("ROLE").map((r) => [r[0], r[1]]);
+  const groups = literalAfter("ESC");
+  const places = literalAfter("PL").map((p) => p.split("|").slice(0, 2));
+  const pcmAt = html.indexOf("const PCM={};\"");
+  const pcmEnd = html.indexOf("\".split(','", pcmAt);
+  if (pcmAt < 0 || pcmEnd < 0) throw new Error("form data: PCM not found");
+  const postcodes = {};
+  for (const x of html.slice(pcmAt + 14, pcmEnd).split(",")) postcodes[x.slice(0, 4)] = parseInt(x.slice(4), 36);
+  const groupNames = Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, v.no]));
+  const DATA = join(ROOT, "src", "lib", "annonse", "ai", "form-data.json");
+  mkdirSync(dirname(DATA), { recursive: true });
+  writeFileSync(DATA, JSON.stringify({ roles, groups: groupNames, places, postcodes }));
+  console.log(`wrote ${DATA} (${roles.length} occupations, ${places.length} places, ${Object.keys(postcodes).length} postcodes)`);
+}
+
 // The page itself.
 patch("language", '<html lang="ro">', '<html lang="nb">');
 patch("title", "<title>JobbOS în stil Glimt</title>",
@@ -62,7 +102,6 @@ body>section.band{padding:0!important}
 .chrome,.stage.desk .chrome{display:none!important}
 .phone,.stage:not(.desk) .phone,.stage.desk .phone{border-radius:0!important;border:0!important;box-shadow:none!important;min-height:100vh;min-height:100dvh}
 .stage:not(.desk) .phone{height:100vh;height:100dvh}
-.aiw{display:none!important}
 body:not(.am-pk) [data-lfp]{display:none!important}
 .adlink code{display:none!important}
 `;
@@ -89,9 +128,34 @@ patch("no invented register hits",
   'dk:[["Eksempel Byg ApS","12345678","Vestergade 1, 8000 Aarhus C"],["Eksempel El A/S","23456789","Nørregade 4, 1165 København K"]]};',
   'dk:[["Eksempel Byg ApS","12345678","Vestergade 1, 8000 Aarhus C"],["Eksempel El A/S","23456789","Nørregade 4, 1165 København K"]]};for(const k in FIRMS)FIRMS[k].length=0;');
 
-// The AI assistant is not built yet: no offer, no tip about it.
-patch("no AI offer", "if(b.dataset.n==='1'&&i===0&&!AIOFF&&", "if(false&&b.dataset.n==='1'&&i===0&&!AIOFF&&");
-patch("no AI tip", 'const tipT=n=>{if(n>=19)return "";', 'const tipT=n=>{if(n>=19||n===0)return "";');
+// "La AI-en deres skrive annonsen" (ORDER 1201): the firm's own assistant, connected
+// at arbeidmatch.no/mcp, writes the draft. The page's own sheets stay as drawn; the
+// scripted demo chat and its invented answers give way to the real draft.
+function patchBetween(name, from, until, to) {
+  const a = html.indexOf(from);
+  const b = html.indexOf(until, a + from.length);
+  if (a < 0 || b < 0 || html.indexOf(from, a + 1) >= 0) throw new Error(`patch "${name}": not found once`);
+  html = html.slice(0, a) + to + html.slice(b);
+}
+patch("ai handle",
+  "let AICOPY=false,AIS=[],AICO=null,AIW=null,AIBY=null,AIWSEL=null,AIRUN=null,AIPH=0,AIDONE=null;",
+  "let AICOPY=false,AIS=[],AICO=null,AIW=null,AIBY=null,AIWSEL=null,AIRUN=null,AIPH=0,AIDONE=null,AINR='';" +
+  "window.__ai={state:()=>({w:AIW,sel:AIWSEL,run:AIRUN,auth:AIAUTH,ast:AIAST,co:AICO,logged:LOGGED})," +
+  "open:k=>{AIW=true;if(k)AIWSEL=k;draw()},close:()=>{AIW=null;AIRUN=null;AIWSEL=null;AIPH=0;AIAUTH=null;AIAST=0;draw()}," +
+  "auth:(v,st)=>{AIAUTH=v;AIAST=st;draw()},ready:nr=>{AINR=String(nr||'');AIPH=7;draw()}," +
+  "setS:a=>{AIS=a;draw()},co:k=>{AICO=k;draw()},done:k=>{AICO=null;AIDONE=k;draw()}};");
+patch("address for every assistant",
+  '${sel==="other"?`<p class="ailab">${t("Koble til med denne adressen")}',
+  '${sel?`<p class="ailab">${t("Koble til med denne adressen")}');
+patch("connection address", 'const MCPURL="https://arbeidmatch.no/mcp";', 'const MCPURL="https://www.arbeidmatch.no/mcp";');
+patch("open the assistant",
+  "if(q('[data-aiopen]')){if(!AIWSEL)return;AIRUN=AIWSEL;AIPH=0;draw();",
+  "if(q('[data-aiopen]')){if(!AIWSEL)return;AIRUN=AIWSEL;AIPH=0;draw();if(window.__aiOpen)window.__aiOpen(AIRUN);return;");
+patchBetween("real draft, no demo chat", "const m=[];\nm.push(`<div class=\"aimsg me\">", 'body=`<div class="aihead"><i class="ailogo ail-${run}"',
+  "const m=[];if(AIPH<7){m.push(`<div class=\"aimsg ai\"><div>${t(\"Skriv nå til\")} ${nm}:<div class=\"aibub\"><span>${t(\"Legg ut en annonse for to tømrere i Trondheim, fast stilling, 285 kr timen.\")}</span></div></div></div>`);m.push(`<div class=\"aimsg ai\"><span class=\"aidots\"><i></i><i></i><i></i></span></div>`)}" +
+  "else m.push(`<div class=\"aimsg ai\"><div>${t(\"Utkastet er lagret hos ArbeidMatch som\")} <b>${esc(AINR)}</b>. ${t(\"Dere velger bare pakke og sender.\")}</div></div>`);\n");
+patchBetween("the draft, not invented answers", "if(q('[data-aiseen]')){const k=AIRUN;", "AIW=null;AIRUN=null;AIWSEL=null;AIPH=0;AIBY=k;",
+  "if(q('[data-aiseen]')){const k=AIRUN;if(!window.__aiDraft)return;Object.assign(S,window.__aiDraft);");
 
 // Prices follow the price tier of the advert's Bransje (his decision of 19 December
 // 2026: the tiers stay). The table below is the database's (jobbos.price_list) as a
@@ -122,7 +186,9 @@ patch("state handle",
   "login:(o,n)=>{Object.assign(S,o);LOGGED=true;VER=true;LOGO=false;VERO=false;prev=false;PVMID=false;tab=1;i=Number.isInteger(n)?n:19;draw()}," +
   "dept:()=>curDep()||null,priceNow:()=>S.pk&&S.pk!=='rek'&&S.days?PRX()[S.pk][S.days]:null,fb:()=>FB," +
   "sent:()=>{SENTAT=new Date();CONFO=false;i=steps.length-1;draw()}," +
-  "pkOffer:()=>{LOGO=false;VERO=true;VST=1;prev=false;tab=1;i=16;draw()},pkClose:()=>{PKEY=true;VERO=false;i=19;draw()}};");
+  "pkOffer:()=>{LOGO=false;VERO=true;VST=1;prev=false;tab=1;i=16;draw()},pkClose:()=>{PKEY=true;VERO=false;i=19;draw()}," +
+  // The assistant's draft opens as the page opened its own demo draft: the preview, then the package.
+  "aiShow:o=>{Object.assign(S,o||{});AIW=null;AIRUN=null;AIWSEL=null;AIPH=0;i=18;PVMID=true;prev=true;SENT=false;A={};tab=2;open=false;document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x.id==='t'+tab));draw()}};");
 
 // Sign-in never fills invented firm, invoice or contact data.
 const INVENTED = "if(!S.orgSel)S.orgSel=FIRMS[C]&&FIRMS[C][0]||null;if(!S.invMail)S.invMail='faktura@eksempel.no';if(!S.invWay)S.invWay='E-post';if(!S.contact)S.contact='Kari Nordmann';if(!S.phone)S.phone='40000000';if(!S.email)S.email='kari@eksempel.no';";
@@ -163,18 +229,22 @@ panelPatch("panel fills the screen", "</style>\n</head>", ".phone,.stage.desk .p
 panelPatch("real adverts",
   "<div class=\"dad\"><div class=\"dadt\"><b>${esc(t(S.title||'Maler'))}</b><span>${t('Annonse-ID')} <code>${ADID}</code> · ${t('Synlig')}, 30 ${t('dager')} · ${t('16 dager igjen')}</span></div><span class=\"stt live\">${t('Publisert')}</span></div>",
   "${window.__PADS?window.__PADS():''}");
-panelCut("no statistics, sources, assistant or boosts", "\n  ${boostOn}", "<p class=\"dsec\">${t('Annonsepakker')}</p>");
+panelCut("no statistics or sources", "\n  ${boostOn}", "<p class=\"dsec\">${t('AI-assistent')}</p>");
+panelCut("no boosts", "<p class=\"dsec\">${t('Mer synlighet')}</p>", "<p class=\"dsec\">${t('Annonsepakker')}</p>");
+panelPatch("connected assistants from the server",
+  "${AIS.map(k=>`<div class=\"air\"><b>${AIN[k]}</b><span>${t('Tilkoblet')} 18.12.2026 · ${t('Lage utkast og se tall')}</span><button class=\"back\" data-aioff=\"${k}\">${t('Koble fra')}</button></div>`).join('')}",
+  "${(window.__AIG||[]).map(g=>`<div class=\"air\"><b>${AIN[g.kind]||esc(g.name)}</b><span>${t('Tilkoblet')} ${g.date} · ${t('Lage utkast og se tall')}</span><button class=\"back\" data-aioff=\"${g.id}\">${t('Koble fra')}</button></div>`).join('')}");
 panelPatch("bundle prices at the firm's tier", "const full=4400*n,pr=Math.round(full*(100-p)/100);",
   "const PB=window.__PB||null;const full=(PB?PB.synlig30:PRX().synlig[30])*n,pr=PB?(n===5?PB.price5:PB.price10):Math.round(full*(100-p)/100);");
 panelPatch("bundle valid until", "${t('gyldig til')} 18.12.2027", "${t('gyldig til')} ${BUNDU}");
 panelCut("no past adverts or invoices yet", "<p class=\"dsec\">${t('Tidligere annonser')}</p>", "\n  </div>${BUNDO?");
-const PANEL_KEEPER = readFileSync(join(ROOT, "scripts", "annonse-panel-keeper.js"), "utf8");
+const PANEL_KEEPER = readFileSync(join(ROOT, "scripts", "annonse-panel-keeper.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-panel-ai.js"), "utf8");
 panelPatch("panel keeper", "</body>", `<script>\n${PANEL_KEEPER}</script>\n</body>`);
 mkdirSync(dirname(PANEL_OUT), { recursive: true });
 writeFileSync(PANEL_OUT, panel);
 console.log(`wrote ${PANEL_OUT} (${(panel.length / 1024).toFixed(0)} KiB)`);
 
-const KEEPER = readFileSync(join(ROOT, "scripts", "annonse-form-keeper.js"), "utf8");
+const KEEPER = readFileSync(join(ROOT, "scripts", "annonse-form-keeper.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-form-ai.js"), "utf8");
 patch("keeper", "</body>", `<script>\n${KEEPER}</script>\n</body>`);
 
 writeFileSync(OUT, html);

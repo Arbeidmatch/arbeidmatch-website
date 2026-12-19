@@ -7,7 +7,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** The firm's panel (its adverts and bundles) in the site's header and footer. */
-export default function AdvertPanelPage() {
-  return <AdvertFrame src="/annonse-panel/index.html" title="Mine annonser" />;
+const REQUEST = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The firm's panel (its adverts, bundles and assistants) in the site's header and footer. */
+export default async function AdvertPanelPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const koble = typeof sp.koble === "string" && REQUEST.test(sp.koble) ? sp.koble : "";
+  return <AdvertFrame src={`/annonse-panel/index.html${koble ? `?koble=${koble}` : ""}`} title="Mine annonser" />;
 }
