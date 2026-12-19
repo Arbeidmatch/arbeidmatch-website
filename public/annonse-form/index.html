@@ -2241,6 +2241,8 @@ new MutationObserver(fix).observe(ph,{childList:true});})();
 
   // Options already chosen are shown when a step opens, not below the fold.
   function showChosen() {
+    // The package step opens at its top: what is left in the bundle is said there.
+    if (step() === 19) return;
     const card = [...document.querySelectorAll(".card")]
       .filter((c) => c.getBoundingClientRect().height > 0)
       .pop();
