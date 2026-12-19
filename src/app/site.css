@@ -1105,3 +1105,5 @@ html:has(.ams.mjpage),body:has(.ams.mjpage),html:has(.ams.jobpage),body:has(.ams
 .ams .jp-round svg.i{box-sizing:border-box !important;width:46px !important;height:46px !important;padding:12px !important}
 }
 @media (max-width:1023px){.ams .mj-react{right:10px !important}}
+/* While a window is open the fixed job buttons step aside, so they never float over its dimmed page. */
+body:has(.mj-dlg[open]) .ams .mj-react,body:has(.mj-dlg[open]) .ams .jp-rail,body:has(.mj-dlg[open]) .ams .job-fab{visibility:hidden}
