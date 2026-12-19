@@ -96,14 +96,16 @@ describe("the order of the blocks (step 2)", () => {
 
   it("each action once per width: the side card on a computer, the inline card and the bar below it", () => {
     const side = PAGE.slice(PAGE.indexOf('<aside className="mj-side"'), PAGE.indexOf("</aside>"));
-    expect(side.match(/label=\{t\.checkIfIFit\}/g)).toHaveLength(1);
+    // ORDER 695: the button is CheckIfIFitButton, and Recommend me is no longer beside it.
+    expect(side.match(/<CheckIfIFitButton /g)).toHaveLength(1);
+    expect(side).not.toContain("<RecommendButton");
     expect(side).toContain('payButton("btn ghost")');
     expect(side).toContain("{applyButton}");
     const inline = PAGE.slice(PAGE.indexOf("mj-acts mj-acts-in"), PAGE.indexOf("<AdvertText"));
     expect(inline).not.toContain("checkIfIFit");
     expect(inline).toContain("{applyButton}");
     const bar = PAGE.slice(PAGE.indexOf('<div className="jobbar">'));
-    expect(bar.match(/label=\{t\.checkIfIFit\}/g)).toHaveLength(1);
+    expect(bar.match(/<CheckIfIFitButton /g)).toHaveLength(1);
     expect(bar).not.toContain("applyButton");
   });
 

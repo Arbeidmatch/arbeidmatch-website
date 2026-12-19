@@ -10,10 +10,10 @@ import { KeyFacts, NorwegianCourseBox } from "@/components/jobs/MarketJobParts";
 import { MarketLanguageSwitch } from "@/components/jobs/MarketLanguageSwitch";
 import {
   ApplyDirectButton,
+  CheckIfIFitButton,
   MarketReactions,
   MarketViewBeacon,
   PhoneGroups,
-  RecommendButton,
   ReportAdvert,
 } from "@/components/jobs/MarketJobClient";
 import { Icon } from "@/components/site/Icon";
@@ -319,8 +319,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
 
             {/* Tablet and phone: the actions under Key facts; Check if I fit is in the bar at the bottom. */}
             <div className="card mj-acts mj-acts-in">
-              {/* Until the next order makes it the result of Check if I fit, Recommend me stays a button here. */}
-              <RecommendButton id={job.id} fit={fit} className="btn ghost" lang={lang} />
+              {/* ORDER 695: Recommend me is only the result of Check if I fit, never a button at rest. */}
               {payButton("btn ghost")}
               {applyButton}
             </div>
@@ -382,8 +381,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
           {/* Computer: each action once, in a card that stays on screen. */}
           <aside className="mj-side" aria-label={t.actions}>
             <div className="card mj-acts">
-              <RecommendButton id={job.id} fit={fit} className="btn gold" label={t.checkIfIFit} lang={lang} />
-              <RecommendButton id={job.id} fit={fit} className="btn ghost" lang={lang} />
+              <CheckIfIFitButton id={job.id} fit={fit} className="btn gold" lang={lang} trade={job.trade} />
               {payButton("btn ghost")}
               {applyButton}
             </div>
@@ -402,7 +400,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
           {v.pay}
           <small>{v.placeLine}</small>
         </span>
-        <RecommendButton id={job.id} fit={fit} className="btn gold" label={t.checkIfIFit} lang={lang} />
+        <CheckIfIFitButton id={job.id} fit={fit} className="btn gold" lang={lang} trade={job.trade} />
       </div>
     </main>
   );

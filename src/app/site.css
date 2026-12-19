@@ -840,14 +840,24 @@ html:has(.ams.mjpage),body:has(.ams.mjpage),html:has(.ams.jobpage),body:has(.ams
   .ams .mj-more>.mj-grp>.card{background:none;box-shadow:none;padding:0 0 12px;border-radius:0}
   .ams .mj-more .mj-sim .jgrid{margin-top:4px}
 }
-.ams .mj-fit{display:flex;flex-direction:column;gap:14px;margin:8px 0 0;padding:0;list-style:none}
-.ams .mj-fit p{margin:0 0 8px;font-size:16px}
-.ams .mj-fit-a{display:flex;gap:10px}
-.ams .mj-fit-a .btn{min-width:96px;height:44px}
-.ams .mj-fit-r{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:#F7F4EC;font-size:16px}
-.ams .mj-fit-r.ok{background:#E3F1E7}
-.ams .mj-fit-jobs{margin:12px 0 0;padding-left:20px}
-.ams .mj-fit-jobs a{text-decoration:underline}
+/* ORDER 695: numbered questions, Yes and No on the right of each, the result as a list with one button. */
+.ams .mj-fit{display:flex;flex-direction:column;margin:4px 0 0;padding:0;list-style:none}
+.ams .mj-fit-q{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--rule)}
+.ams .mj-fit-n{flex:none;width:28px;height:28px;border-radius:999px;background:var(--navy);color:var(--gold);display:inline-flex;align-items:center;justify-content:center;font:700 14px/1 var(--font-sans),"Plus Jakarta Sans",system-ui,sans-serif}
+.ams .mj-fit .mj-fit-t{flex:1;min-width:0;margin:0;font-weight:700;font-size:16px;line-height:1.4}
+.ams .mj-fit-a{display:flex;gap:8px;flex:none}
+.ams .mj-fit-a .btn{width:68px;min-width:0;height:44px;padding:0}
+.ams .mj-fit-left{margin:0;color:var(--soft);font-size:15px}
+.ams .mj-fit-res{display:flex;flex-direction:column;gap:12px;padding-top:14px;border-top:1px solid var(--rule)}
+.ams .mj-fit-h{margin:0;font:800 19px/1.3 var(--font-sans),"Plus Jakarta Sans",system-ui,sans-serif}
+.ams .mj-fit-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.ams .mj-fit-list li{display:flex;gap:10px;align-items:flex-start}
+.ams .mj-fit-i{flex:none;display:inline-flex;margin-top:2px}
+.ams .mj-fit-list .ok .mj-fit-i{color:#1F5C3A}
+.ams .mj-fit-list .miss .mj-fit-i{color:#A1260D}
+.ams .mj-fit-fix{background:none;border:0;padding:0;font:inherit;color:var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ams .mj-react-err{margin:8px 0 0;font-size:14px}
+@media (max-width:520px){.ams .mj-fit-q{gap:10px}.ams .mj-fit-a{gap:6px}.ams .mj-fit-a .btn{width:56px}}
 /* ORDER 602: views, likes and shares on our own jobs, and the Share button that counts. */
 .ams .jn{display:inline-flex;align-items:center;gap:14px;font-size:13px;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums}
 .ams .jn>span{display:inline-flex;align-items:center;gap:5px}

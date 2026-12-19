@@ -234,6 +234,28 @@ export function fixedPhrase(text: string, lang: MarketLang): string {
 /** The question RecOS adds when the job needs Norwegian and the advert's requirements do not ask it. */
 const NORWEGIAN_QUESTION = "Do you speak Norwegian or another Scandinavian language?";
 
+/**
+ * ORDER 695: a question as the requirement written to the person, for the result list
+ * ("Do you have a trade certificate as a carpenter?" -> "Your trade certificate as a carpenter").
+ * The note after the question mark is left out. A question of another shape is shown as it is.
+ */
+export function fitRequirementLine(text: string, lang: MarketLang): string {
+  if (text === NORWEGIAN_QUESTION) {
+    return lang === "no" ? "Du snakker norsk eller et annet skandinavisk språk" : lang === "ro" ? "Vorbești norvegiana sau altă limbă scandinavă" : "Your Norwegian or another Scandinavian language";
+  }
+  const mark = text.indexOf("?");
+  if (mark < 0) return text;
+  const q = text.slice(0, mark).trim();
+  let m: RegExpExecArray | null;
+  if ((m = /^Do you (?:have|speak) (?:a |an |the |your )?(.+)$/.exec(q))) return `Your ${m[1]}`;
+  if ((m = /^Are you (.+)$/.exec(q))) return `You are ${m[1]}`;
+  if ((m = /^Can you (.+)$/.exec(q))) return `You can ${m[1]}`;
+  if ((m = /^Have you (.+)$/.exec(q))) return `You have ${m[1]}`;
+  if ((m = /^Do you (.+)$/.exec(q))) return `You ${m[1]}`;
+  if ((m = /^(\p{Lu}\p{Ll}+) du (.+)$/u.exec(q))) return `Du ${m[1]!.toLowerCase()} ${m[2]}`;
+  return text;
+}
+
 export function fitQuestionText(text: string, lang: MarketLang): string {
   if (lang === "en" || text !== NORWEGIAN_QUESTION) return text;
   return lang === "no" ? "Snakker du norsk eller et annet skandinavisk språk?" : "Vorbești norvegiana sau altă limbă scandinavă?";
@@ -408,6 +430,22 @@ type Texts = {
   fitsAdd: (met: number, total: number) => string;
   fitsOther: (met: number, total: number) => string;
   jobsThatFitMe: string;
+  // ORDER 695: the three results, the job with nothing to check, and the account window of Keep and Interested
+  fitMetAll: string;
+  fitMetMost: string;
+  fitOtherJobs: (trade: string | null) => string;
+  seeTradeJobs: (trade: string | null) => string;
+  createProfile: string;
+  askCourses: string;
+  fitNothingTitle: string;
+  fitNothingLead: string;
+  met: string;
+  missing: string;
+  accountKeepTitle: string;
+  accountInterestedTitle: string;
+  accountLead: string;
+  signIn: string;
+  markFailed: string;
   // Reasons, Report, Pass, Send
   reason: string;
   cancel: string;
@@ -549,6 +587,21 @@ const EN: Texts = {
   fitsAdd: (met, total) => `You meet ${met} of ${total}. What is missing can be added to your profile: register free, add it, and we check again.`,
   fitsOther: (met, total) => `You meet ${met} of ${total}. We recommend candidates who meet all the requirements of this job. See the jobs that fit what you have.`,
   jobsThatFitMe: "Jobs that fit me",
+  fitMetAll: "You meet every requirement of this job",
+  fitMetMost: "You meet most requirements of this job",
+  fitOtherJobs: (trade) => (trade ? `Other ${trade} jobs fit you better` : "Other jobs fit you better"),
+  seeTradeJobs: (trade) => (trade ? `See ${trade} jobs` : "See the jobs"),
+  createProfile: "Create profile",
+  askCourses: "Ask about courses",
+  fitNothingTitle: "Create your profile for this job",
+  fitNothingLead: "This job names no requirement to check. Create your profile, and with it you can ask ArbeidMatch to recommend you.",
+  met: "Met",
+  missing: "Missing",
+  accountKeepTitle: "Create a profile to keep this job",
+  accountInterestedTitle: "Create a profile to show your interest",
+  accountLead: "With a profile, the jobs you keep and the ones you are interested in stay in one place, on any device.",
+  signIn: "Sign in",
+  markFailed: "We could not save it right now. Try again in a moment.",
   reason: "Reason",
   cancel: "Cancel",
   send: "Send",
@@ -696,6 +749,21 @@ const NO: Texts = {
   fitsAdd: (met, total) => `Du oppfyller ${met} av ${total}. Det som mangler kan legges til i profilen: registrer deg gratis, legg det til, så sjekker vi igjen.`,
   fitsOther: (met, total) => `Du oppfyller ${met} av ${total}. Vi anbefaler kandidater som oppfyller alle kravene til jobben. Se jobbene som passer det du har.`,
   jobsThatFitMe: "Jobber som passer meg",
+  fitMetAll: "Du oppfyller alle kravene til denne jobben",
+  fitMetMost: "Du oppfyller de fleste kravene til denne jobben",
+  fitOtherJobs: (trade) => (trade ? `Andre jobber som ${trade} passer deg bedre` : "Andre jobber passer deg bedre"),
+  seeTradeJobs: (trade) => (trade ? `Se jobber som ${trade}` : "Se jobbene"),
+  createProfile: "Opprett profil",
+  askCourses: "Spør om kurs",
+  fitNothingTitle: "Opprett profilen din for denne jobben",
+  fitNothingLead: "Denne jobben nevner ingen krav å sjekke. Opprett profilen din, så kan du be ArbeidMatch om å anbefale deg.",
+  met: "Oppfylt",
+  missing: "Mangler",
+  accountKeepTitle: "Opprett en profil for å lagre denne jobben",
+  accountInterestedTitle: "Opprett en profil for å vise interesse",
+  accountLead: "Med en profil ligger jobbene du lagrer og dem du er interessert i på ett sted, på alle enheter.",
+  signIn: "Logg inn",
+  markFailed: "Vi fikk ikke lagret det akkurat nå. Prøv igjen om litt.",
   reason: "Grunn",
   cancel: "Avbryt",
   send: "Send",
@@ -843,6 +911,21 @@ const RO: Texts = {
   fitsAdd: (met, total) => `Îndeplinești ${met} din ${total}. Ce lipsește poate fi adăugat în profil: înregistrează-te gratuit, adaugă și verificăm din nou.`,
   fitsOther: (met, total) => `Îndeplinești ${met} din ${total}. Recomandăm candidații care îndeplinesc toate cerințele jobului. Vezi joburile potrivite pentru ce ai.`,
   jobsThatFitMe: "Joburi potrivite pentru mine",
+  fitMetAll: "Îndeplinești toate cerințele acestui job",
+  fitMetMost: "Îndeplinești majoritatea cerințelor acestui job",
+  fitOtherJobs: (trade) => (trade ? `Alte joburi de ${trade} ți se potrivesc mai bine` : "Alte joburi ți se potrivesc mai bine"),
+  seeTradeJobs: (trade) => (trade ? `Vezi joburi de ${trade}` : "Vezi joburile"),
+  createProfile: "Creează profil",
+  askCourses: "Întreabă de cursuri",
+  fitNothingTitle: "Creează-ți profilul pentru acest job",
+  fitNothingLead: "Jobul acesta nu numește nicio cerință de verificat. Creează-ți profilul și cu el poți cere ArbeidMatch să te recomande.",
+  met: "Îndeplinit",
+  missing: "Lipsește",
+  accountKeepTitle: "Creează un profil ca să păstrezi acest job",
+  accountInterestedTitle: "Creează un profil ca să-ți arăți interesul",
+  accountLead: "Cu un profil, joburile păstrate și cele care te interesează stau într-un singur loc, pe orice dispozitiv.",
+  signIn: "Intră în cont",
+  markFailed: "Nu am putut salva acum. Încearcă din nou peste puțin timp.",
   reason: "Motiv",
   cancel: "Renunță",
   send: "Trimite",

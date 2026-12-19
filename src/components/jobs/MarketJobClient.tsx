@@ -4,11 +4,13 @@ import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/site/Icon";
-import { MARKET_TEXTS, fitQuestionText, fitWindowLang, floorSourceText, marketLangHref, type MarketLang } from "@/lib/market-jobs/i18n";
-import { marketCardView, marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayAnswer, type PayWeek } from "@/lib/market-jobs/pure";
+import { RECOS_BASE } from "@/components/candidate-login/candidateLoginRules";
+import { candidateSignedIn, forgetCandidateSession } from "@/lib/candidateSession";
+import { slugify } from "@/lib/market-jobs/filters";
+import { MARKET_TEXTS, fitQuestionText, fitRequirementLine, fitWindowLang, floorSourceText, marketLangHref, tradeName, type MarketLang } from "@/lib/market-jobs/i18n";
+import { marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayAnswer, type PayWeek } from "@/lib/market-jobs/pure";
 import { SharePanel, shareFromPhone } from "./share-panel";
-import { candidateSignedIn } from "@/lib/candidateSession";
-import type { FitAnswer, FitQuestion, StartingPay } from "@/lib/market-jobs/types";
+import type { FitAnswer, FitQuestion, FitVerdict, StartingPay } from "@/lib/market-jobs/types";
 
 /**
  * The entry gate, loaded when the window opens (ORDER 713). Imported directly,
@@ -297,7 +299,7 @@ export function CheckMyPayButton({
           <a className="mj-paylink" href={minimum.source.url} target="_blank" rel="noopener noreferrer">
             {t.seeRates}
           </a>
-          <RecommendButton id={id} fit={fit} lang={lang} />
+          <CheckIfIFitButton id={id} fit={fit} lang={lang} />
           <button type="button" className="btn navy" onClick={() => setOpen(false)}>
             {t.close}
           </button>
@@ -340,14 +342,147 @@ function RegisterHere({ id, lang, check = null }: { id: string; lang: MarketLang
 
 type FitState = "idle" | "busy" | "failed" | FitAnswer;
 
+/** The trade of a job, as the page has it: its key and its words. */
+export type FitTrade = { key: string; en: string; no: string };
+
+/** ORDER 688: the topic the Norwegian course request carries, the same as NorwegianCourseBox's (COURSE_TOPIC). */
+const COURSE_TOPIC = "Norwegian courses";
+
 /**
- * Check if I fit (ORDER 514, rules 13, 14 and 20; board 3): a yes or no for each
- * requirement of the job. RecOS answers the button: all met, Recommend me (the
- * visitor registers with the job named); missing only what can be added on the
- * spot, register and add it; anything else, Jobs that fit me and no
- * recommendation for this job.
+ * ORDER 695 (his words, 2 December 2026: "sa fie pe rand nu toate amestecate", "yes si no sa fie in
+ * dreapta intrebarii", "intrebarile numerotate"): one question under another, each numbered in a
+ * round mark, the question, and Yes and No on the right of it on the same row; the chosen answer
+ * stays filled navy. On a phone Yes and No stay on the right and the question wraps.
  */
-function FitDialog({ id, questions, open, onClose, lang: pageLang, glimtCheck = null }: { id: string; questions: FitQuestion[]; open: boolean; onClose: () => void; lang: MarketLang; glimtCheck?: string | null }) {
+export function FitRows({ questions, answers, lang, onAnswer }: { questions: readonly FitQuestion[]; answers: Readonly<Record<string, boolean>>; lang: MarketLang; onAnswer?: (id: string, yes: boolean) => void }) {
+  const t = MARKET_TEXTS[lang];
+  return (
+    <ol className="mj-fit">
+      {questions.map((q, i) => (
+        <li key={q.id} className="mj-fit-q">
+          <b className="mj-fit-n" aria-hidden="true">
+            {i + 1}
+          </b>
+          <p className="mj-fit-t">{fitQuestionText(q.text, lang)}</p>
+          <div className="mj-fit-a" role="group" aria-label={fitQuestionText(q.text, lang)}>
+            <button type="button" className={`btn ${answers[q.id] === true ? "navy" : "ghost"}`} aria-pressed={answers[q.id] === true} onClick={() => onAnswer?.(q.id, true)}>
+              {t.yes}
+            </button>
+            <button type="button" className={`btn ${answers[q.id] === false ? "navy" : "ghost"}`} aria-pressed={answers[q.id] === false} onClick={() => onAnswer?.(q.id, false)}>
+              {t.no}
+            </button>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Where "See <trade> jobs" goes: the job list filtered on the trade, in the page's language. */
+export function tradeJobsHref(trade: FitTrade | null | undefined, lang: MarketLang): string {
+  const slug = trade ? slugify(trade.en) : "";
+  return marketLangHref(slug ? `/jobs?trade=${encodeURIComponent(slug)}` : "/jobs", lang);
+}
+
+/**
+ * ORDER 695 step 5: the result, once every question is answered. A heading, the requirements written
+ * to the person with a tick or a missing mark, and one button:
+ *  - every requirement met: Recommend me;
+ *  - at least half: Create profile, and beside a missing Norwegian the course request;
+ *  - fewer than half: the other jobs of the trade; no profile and no recommendation for this job.
+ */
+export function FitResult({
+  id,
+  verdict,
+  questions,
+  answers,
+  lang,
+  trade = null,
+  onRecommend,
+  onCreateProfile,
+  onLeave,
+}: {
+  id: string;
+  verdict: FitVerdict;
+  questions: readonly FitQuestion[];
+  answers: Readonly<Record<string, boolean>>;
+  lang: MarketLang;
+  trade?: FitTrade | null;
+  onRecommend?: () => void;
+  onCreateProfile?: () => void;
+  /** The course request opens over the page, so the window closes first. */
+  onLeave?: () => void;
+}) {
+  const t = MARKET_TEXTS[lang];
+  const state = verdict.state === "add" ? "most" : verdict.state;
+  const word = trade ? tradeName(trade, lang).toLowerCase() : null;
+  const title = state === "fits" ? t.fitMetAll : state === "most" ? t.fitMetMost : t.fitOtherJobs(word);
+  return (
+    <div className={`mj-fit-res ${state}`} role="status" aria-live="polite">
+      <h3 className="mj-fit-h">{title}</h3>
+      <ul className="mj-fit-list">
+        {questions.map((q) => {
+          const ok = answers[q.id] === true;
+          return (
+            <li key={q.id} className={ok ? "ok" : "miss"}>
+              <span className="mj-fit-i" role="img" aria-label={ok ? t.met : t.missing}>
+                <Icon name={ok ? "check" : "x"} />
+              </span>
+              <span>
+                {fitRequirementLine(q.text, lang)}
+                {!ok && state === "most" && q.addable === "language" ? (
+                  <>
+                    {". "}
+                    <button type="button" className="mj-fit-fix" data-sheet="message" data-sheet-set={`about=${COURSE_TOPIC};job=${id}`} onClick={() => onLeave?.()}>
+                      {t.askCourses}
+                    </button>
+                  </>
+                ) : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mj-dlg-a">
+        {state === "fits" ? (
+          <button type="button" className="btn gold" onClick={() => onRecommend?.()}>
+            {t.recommendMe}
+          </button>
+        ) : state === "most" ? (
+          <button type="button" className="btn gold" onClick={() => onCreateProfile?.()}>
+            {t.createProfile}
+          </button>
+        ) : (
+          <a className="btn ghost" href={tradeJobsHref(trade, lang)}>
+            {t.seeTradeJobs(word)}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Check if I fit (ORDER 514, rules 13, 14 and 20; ORDER 695): a yes or no for each
+ * requirement of the job, numbered, then the result RecOS answers (FitResult).
+ */
+function FitDialog({
+  id,
+  questions,
+  open,
+  onClose,
+  lang: pageLang,
+  glimtCheck = null,
+  trade = null,
+}: {
+  id: string;
+  questions: FitQuestion[];
+  open: boolean;
+  onClose: () => void;
+  lang: MarketLang;
+  glimtCheck?: string | null;
+  trade?: FitTrade | null;
+}) {
   // His rule, 11 December 2026: the window speaks the language of its questions, never Yes and No over Norwegian.
   const lang = fitWindowLang(questions, pageLang);
   const t = MARKET_TEXTS[lang];
@@ -381,22 +516,7 @@ function FitDialog({ id, questions, open, onClose, lang: pageLang, glimtCheck = 
     void check(next);
   }
 
-  const verdict = typeof state === "object" ? state.verdict : null;
-  const total = questions.length;
-  const result =
-    state === "failed"
-      ? t.fitFailed
-      : state === "busy"
-        ? t.checking
-        : left > 0
-          ? t.answerLeft(left)
-          : verdict?.state === "fits"
-            ? t.fitsAll(total)
-            : verdict?.state === "add"
-              ? t.fitsAdd(verdict.met, total)
-              : verdict
-                ? t.fitsOther(verdict.met, total)
-                : "";
+  const verdict = typeof state === "object" && left === 0 && state.verdict.state !== "unanswered" ? state.verdict : null;
 
   if (registering) {
     return (
@@ -413,67 +533,93 @@ function FitDialog({ id, questions, open, onClose, lang: pageLang, glimtCheck = 
 
   return (
     <Dialog open={open} onClose={onClose} title={t.checkIfIFit}>
-      <ol className="mj-fit">
-        {questions.map((q) => (
-          <li key={q.id}>
-            <p>{fitQuestionText(q.text, lang)}</p>
-            <div className="mj-fit-a" role="group" aria-label={fitQuestionText(q.text, lang)}>
-              <button type="button" className={`btn ${answers[q.id] === true ? "navy" : "ghost"}`} aria-pressed={answers[q.id] === true} onClick={() => answer(q.id, true)}>
-                {t.yes}
-              </button>
-              <button type="button" className={`btn ${answers[q.id] === false ? "navy" : "ghost"}`} aria-pressed={answers[q.id] === false} onClick={() => answer(q.id, false)}>
-                {t.no}
-              </button>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <p className={`mj-fit-r${verdict?.state === "fits" ? " ok" : ""}`} role="status" aria-live="polite">
-        {result}
-      </p>
-      {verdict?.state === "jobs_that_fit" && typeof state === "object" && state.jobsThatFit.length ? (
-        <ul className="mj-fit-jobs">
-          {state.jobsThatFit.map((j) => (
-            <li key={j.id}>
-              {/* ORDER 688: the job named in the page's language, as its card names it. */}
-              <a href={marketLangHref(marketJobPath(j.id), lang)}>
-                {marketCardView(j, false, lang).title}
-                {j.place ? `, ${j.place}` : ""}
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <div className="mj-dlg-a">
-        <button type="button" className="btn ghost" onClick={onClose}>
-          {t.close}
-        </button>
-        {verdict?.state === "fits" ? (
-          <button
-            type="button"
-            className="btn gold"
-            onClick={() => {
-              void postEvent(id, { kind: "recommend" });
-              setRegistering(true);
-            }}
-          >
-            {t.recommendMe}
-          </button>
-        ) : verdict?.state === "add" ? (
-          <button type="button" className="btn gold" onClick={() => setRegistering(true)}>
-            {t.registerFree}
-          </button>
-        ) : verdict?.state === "jobs_that_fit" ? (
-          <a className="btn navy" href={marketLangHref("/jobs", lang)}>
-            {t.jobsThatFitMe}
-          </a>
-        ) : null}
-      </div>
+      <FitRows questions={questions} answers={answers} lang={lang} onAnswer={answer} />
+      {verdict && state !== "busy" ? (
+        <FitResult
+          id={id}
+          verdict={verdict}
+          questions={questions}
+          answers={answers}
+          lang={lang}
+          trade={trade}
+          onRecommend={() => {
+            void postEvent(id, { kind: "recommend" });
+            setRegistering(true);
+          }}
+          onCreateProfile={() => setRegistering(true)}
+          onLeave={onClose}
+        />
+      ) : (
+        <>
+          <p className={state === "failed" ? "mj-fit-left mj-err" : "mj-fit-left"} role={state === "failed" ? "alert" : "status"} aria-live="polite">
+            {state === "failed" ? t.fitFailed : state === "busy" ? t.checking : t.answerLeft(left)}
+          </p>
+          <div className="mj-dlg-a">
+            <button type="button" className="btn ghost" onClick={onClose}>
+              {t.close}
+            </button>
+          </div>
+        </>
+      )}
     </Dialog>
   );
 }
 
-/** Recommend me opens Check if I fit first (rule 13); a job without stated requirements opens the registration in the same window. */
+/**
+ * ORDER 695 steps 3 and 6: the page's one primary button. A job with questions opens them; a job
+ * with nothing to check offers the profile plainly, and Recommend me follows the profile.
+ */
+export function CheckIfIFitButton({
+  id,
+  fit = [],
+  className = "btn gold",
+  lang = "en",
+  trade = null,
+}: {
+  id: string;
+  fit?: FitQuestion[];
+  className?: string;
+  lang?: MarketLang;
+  trade?: FitTrade | null;
+}) {
+  const t = MARKET_TEXTS[lang];
+  const [open, setOpen] = useState(false);
+  const [registering, setRegistering] = useState(false);
+  const close = () => {
+    setOpen(false);
+    setRegistering(false);
+  };
+  return (
+    <>
+      <button type="button" className={className} onClick={() => setOpen(true)}>
+        {t.checkIfIFit}
+      </button>
+      {open && fit.length ? <FitDialog id={id} questions={fit} open={open} onClose={close} lang={lang} trade={trade} /> : null}
+      {open && !fit.length ? (
+        <Dialog open={open} onClose={close} title={registering ? t.registerFree : t.fitNothingTitle}>
+          {registering ? (
+            <RegisterHere id={id} lang={lang} />
+          ) : (
+            <>
+              <p>{t.fitNothingLead}</p>
+              <div className="mj-dlg-a">
+                <button type="button" className="btn gold" onClick={() => setRegistering(true)}>
+                  {t.createProfile}
+                </button>
+              </div>
+            </>
+          )}
+        </Dialog>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Recommend me opens Check if I fit first (rule 13); a job without stated requirements opens the
+ * registration in the same window. ORDER 695: no longer on the market job page at rest (that page
+ * has CheckIfIFitButton); the Glimt feed still offers it on an advert.
+ */
 export function RecommendButton({
   id,
   fit = [],
@@ -646,6 +792,100 @@ function count(n: number | null | undefined): number | null {
   return typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : null;
 }
 
+type MarkKind = "keep" | "interested";
+type Marks = { signedIn: boolean; kept?: boolean; interested?: boolean };
+
+/** ORDER 695: RecOS's door for the candidate's own Keep and Interested; the candidate's session cookie goes with the call. */
+const MARKS_URL = `${RECOS_BASE}/api/public/candidate-market-jobs`;
+const MARKS_EVENT = "am-market-marks";
+
+/**
+ * ORDER 695 step 7: where Sign in and the registration end, inside the candidate portal, from where
+ * RecOS sends the person back to this job with ?then=keep (or interested), and the page keeps or
+ * marks the job without a second press.
+ */
+export function marketMarkReturnPath(id: string, then: MarkKind, lang: MarketLang): string {
+  const q = new URLSearchParams({ job: id, then });
+  if (lang !== "en") q.set("lang", lang);
+  return `/candidate/market-job-return?${q.toString()}`;
+}
+
+export function marketMarkSignInHref(id: string, then: MarkKind, lang: MarketLang): string {
+  return `/candidate-login?${new URLSearchParams({ next: marketMarkReturnPath(id, then, lang) }).toString()}`;
+}
+
+async function marksCall(id: string, write?: { kind: MarkKind; on: boolean }): Promise<Marks | null> {
+  try {
+    const res = await fetch(write ? MARKS_URL : `${MARKS_URL}?${new URLSearchParams({ job: id }).toString()}`, {
+      method: write ? "POST" : "GET",
+      credentials: "include",
+      cache: "no-store",
+      headers: write ? { "Content-Type": "application/json" } : undefined,
+      body: write ? JSON.stringify({ job: id, ...write }) : undefined,
+    });
+    if (res.status === 401 || res.status === 403) return { signedIn: false };
+    if (!res.ok) return null;
+    return (await res.json()) as Marks;
+  } catch {
+    return null;
+  }
+}
+
+/** The page draws the reactions twice (computer and phone); both show the same state. */
+function shareMarks(id: string, marks: Marks) {
+  window.dispatchEvent(new CustomEvent(MARKS_EVENT, { detail: { id, marks } }));
+}
+
+/** ?then=keep after signing in is carried out once, by whichever copy of the reactions reads it first. */
+let thenTaken = false;
+function takeThen(): MarkKind | null {
+  if (thenTaken) return null;
+  const url = new URL(window.location.href);
+  const then = url.searchParams.get("then");
+  if (then !== "keep" && then !== "interested") return null;
+  thenTaken = true;
+  url.searchParams.delete("then");
+  window.history.replaceState(window.history.state, "", url.toString());
+  return then;
+}
+
+/**
+ * ORDER 695 step 7 (his words, 2 December 2026: "ca sa poata sa keep trebuie sa creeze cont, si ca
+ * sa dea interested"): the window a visitor who is not signed in sees on Keep or Interested.
+ */
+function AccountWindow({ id, kind, lang, onClose }: { id: string; kind: MarkKind | null; lang: MarketLang; onClose: () => void }) {
+  const t = MARKET_TEXTS[lang];
+  const [creating, setCreating] = useState(false);
+  const then = kind ?? "keep";
+  const signIn = marketMarkSignInHref(id, then, lang);
+  return (
+    <Dialog
+      open={kind !== null}
+      onClose={() => {
+        setCreating(false);
+        onClose();
+      }}
+      title={creating ? t.registerFree : then === "interested" ? t.accountInterestedTitle : t.accountKeepTitle}
+    >
+      {creating ? (
+        <CreateProfile lang={lang === "no" ? "no" : "en"} params={new URLSearchParams({ job: id, next: marketMarkReturnPath(id, then, lang) })} onSignIn={() => window.location.assign(signIn)} embedded />
+      ) : (
+        <>
+          <p>{t.accountLead}</p>
+          <div className="mj-dlg-a">
+            <button type="button" className="btn gold" onClick={() => setCreating(true)}>
+              {t.createProfile}
+            </button>
+            <a className="btn ghost" href={signIn}>
+              {t.signIn}
+            </a>
+          </div>
+        </>
+      )}
+    </Dialog>
+  );
+}
+
 /** Keep's sign, a bookmark; the site's icon set has none. */
 function KeepIcon() {
   return (
@@ -684,20 +924,16 @@ export function MarketReactions({
   const t = MARKET_TEXTS[lang];
   const [kept, setKept] = useState(false);
   const [interested, setInterested] = useState(false);
+  // The heart the page's count already holds for this candidate, read when the page opens.
+  const [wasInterested, setWasInterested] = useState(false);
+  const [account, setAccount] = useState<MarkKind | null>(null);
+  const [markFailed, setMarkFailed] = useState(false);
+  const busy = useRef(false);
   const [passed, setPassed] = useState(false);
   const [sharedNow, setSharedNow] = useState(false);
-  const [dialog, setDialog] = useState<"pass" | "send" | "comment" | "keep" | null>(null);
-  // His word, 19 December 2026: a job is saved only for a signed-in candidate, so nothing kept is lost.
-  const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => {
-    let gone = false;
-    void candidateSignedIn().then((yes) => {
-      if (!gone) setSignedIn(yes);
-    });
-    return () => {
-      gone = true;
-    };
-  }, []);
+  // His word, 19 December 2026: a job is saved only for a signed-in candidate, so nothing kept is lost
+  // (ORDER 695: Keep and Interested open the account window, AccountWindow, and store on the profile).
+  const [dialog, setDialog] = useState<"pass" | "send" | "comment" | null>(null);
   const shared = useRef(false);
   const countSend = () => {
     if (shared.current) return;
@@ -707,8 +943,58 @@ export function MarketReactions({
   };
   const heartCount = count(hearts);
   const shareCount = count(shares);
-  // The visitor's own press counts at once; RecOS counts it once a day.
-  const heartsShown = heartCount === null ? null : heartCount + (interested ? 1 : 0);
+
+  useEffect(() => {
+    const onMarks = (e: Event) => {
+      const d = (e as CustomEvent<{ id: string; marks: Marks }>).detail;
+      if (d?.id !== id) return;
+      setKept(Boolean(d.marks.kept));
+      setInterested(Boolean(d.marks.interested));
+    };
+    window.addEventListener(MARKS_EVENT, onMarks);
+    let gone = false;
+    const then = takeThen();
+    void candidateSignedIn().then(async (yes) => {
+      if (!yes || gone) return;
+      const now = await marksCall(id);
+      if (!now?.signedIn || gone) return;
+      setWasInterested(Boolean(now.interested));
+      shareMarks(id, now);
+      // Back from signing in: the job is kept or marked without a second press.
+      if (then && !(then === "keep" ? now.kept : now.interested)) {
+        const done = await marksCall(id, { kind: then, on: true });
+        if (done?.signedIn) shareMarks(id, done);
+      }
+    });
+    return () => {
+      gone = true;
+      window.removeEventListener(MARKS_EVENT, onMarks);
+    };
+  }, [id]);
+
+  /** ORDER 695: Keep and Interested store on the candidate's profile; without an account the account window opens. A second press takes it back. */
+  async function mark(kind: MarkKind) {
+    if (busy.current) return;
+    busy.current = true;
+    setMarkFailed(false);
+    try {
+      if (!(await candidateSignedIn())) {
+        setAccount(kind);
+        return;
+      }
+      const done = await marksCall(id, { kind, on: !(kind === "keep" ? kept : interested) });
+      if (!done) setMarkFailed(true);
+      else if (!done.signedIn) {
+        forgetCandidateSession();
+        setAccount(kind);
+      } else shareMarks(id, done);
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  // The candidate's own heart counts at once; the page's number may hold it already.
+  const heartsShown = heartCount === null ? null : Math.max(0, heartCount + (interested ? 1 : 0) - (wasInterested ? 1 : 0));
   const sharesShown = shareCount === null ? null : shareCount + (sharedNow ? 1 : 0);
   return (
     <div className="mj-react" role="group" aria-label={t.actions}>
@@ -718,10 +1004,7 @@ export function MarketReactions({
           className="mj-ract"
           aria-pressed={interested}
           aria-label={heartsShown === null ? t.interested : `${t.interested}, ${t.heartsLabel(heartsShown)}`}
-          onClick={() => {
-            if (!interested) void postEvent(id, { kind: "interested" });
-            setInterested(true);
-          }}
+          onClick={() => void mark("interested")}
         >
           <span className="mj-ri">
             <Icon name="heart" />
@@ -733,11 +1016,7 @@ export function MarketReactions({
           type="button"
           className="mj-ract"
           aria-pressed={kept}
-          onClick={() => {
-            if (!signedIn) return setDialog("keep");
-            if (!kept) void postEvent(id, { kind: "keep" });
-            setKept(true);
-          }}
+          onClick={() => void mark("keep")}
         >
           <span className="mj-ri">
             <KeepIcon />
@@ -773,17 +1052,14 @@ export function MarketReactions({
         </button>
       </div>
 
-      <Dialog open={dialog === "keep"} onClose={() => setDialog(null)} title={t.keepSignInTitle}>
-        <p>{t.keepSignInText}</p>
-        <div className="mj-dlg-a">
-          <button type="button" className="btn ghost" onClick={() => setDialog(null)}>
-            {t.keepNotNow}
-          </button>
-          <a className="btn gold" href={marketSignInPath(id)}>
-            {t.keepSignIn}
-          </a>
-        </div>
-      </Dialog>
+      {markFailed ? (
+        <p className="mj-err mj-react-err" role="alert">
+          {t.markFailed}
+        </p>
+      ) : null}
+
+      <AccountWindow id={id} kind={account} lang={lang} onClose={() => setAccount(null)} />
+
       <Dialog open={dialog === "pass"} onClose={() => setDialog(null)} title={t.whyPass}>
         <p>{t.passLead}</p>
         <ReasonForm

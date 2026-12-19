@@ -157,5 +157,6 @@ export type FitQuestion = {
   /** His rule, 11 December 2026: the language the question is shown in; the whole window (title, Yes, No, result) speaks it too. */
   lang?: "en" | "no" | "ro";
 };
-export type FitVerdict = { state: "fits" | "add" | "jobs_that_fit" | "unanswered"; met: number; total: number; toAdd: string[] };
+/** ORDER 695: "most" is at least half met (Create profile); "add" is what an ATS that predates it sends, read the same way. */
+export type FitVerdict = { state: "fits" | "most" | "add" | "jobs_that_fit" | "unanswered"; met: number; total: number; toAdd: string[] };
 export type FitAnswer = { verdict: FitVerdict; jobsThatFit: MarketSiteCard[] };

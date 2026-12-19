@@ -31,9 +31,11 @@ describe("register in the same window on a market job", () => {
     expect(gateSourceFrom(new URLSearchParams({ job: "M-12", check: "Carpenter~gt3~0~0~english" }))).toBe("job:M-12");
   });
 
-  it("opens it from Recommend me and Register free, never before the check", () => {
-    expect(client.match(/setRegistering\(true\)/g)?.length).toBe(2);
-    expect(client).toMatch(/verdict\?\.state === "fits"[\s\S]*?setRegistering\(true\)[\s\S]*?Recommend me/);
+  it("opens it from Recommend me and Create profile, never before the check", () => {
+    // ORDER 695: Recommend me and Create profile in the result, and Create profile for a job with nothing to check.
+    expect(client.match(/setRegistering\(true\)/g)?.length).toBe(3);
+    expect(client).toMatch(/state === "fits" \? \([\s\S]*?onRecommend\?\.\(\)[\s\S]*?t\.recommendMe/);
+    expect(client).toMatch(/onRecommend=\{\(\) => \{\s+void postEvent\(id, \{ kind: "recommend" \}\);\s+setRegistering\(true\);/);
   });
 
   it("sends Sign in to RecOS's window for this job, where a signed-in candidate confirms Recommend me", () => {
