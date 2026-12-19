@@ -107,7 +107,8 @@ export default function ContactRouter() {
           <div lang="en">
             <span className="eb">For candidates</span>
             <div className="rows wide">
-              <PageRow href={SITE_PATHS.jobs}>
+              {/* His rule, 19 December 2026: the way to the open jobs opens Glimt straight away. */}
+              <PageRow href={`${SITE_PATHS.jobs}?view=glimt`}>
                 <Body icon="brief" title="I am looking for a job" sub="See the open jobs" />
               </PageRow>
               <PageRow href={SITE_PATHS.questions}>
