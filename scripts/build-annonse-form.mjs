@@ -10,8 +10,9 @@
 //   - "Neste" checks the step (the mockup let him walk through without filling);
 //   - invented example data is never shown (firm name, logo initials, register
 //     hits, advert number); the real advert number comes from the server;
-//   - parts not built yet stay out of reach: the AI assistant, and everything
-//     after the preview (sign-in, register, package, send);
+//   - sign-in and registration run against our server (a 6-digit code by
+//     e-mail); the fingerprint sign-in, the package and the send are not built
+//     yet and stay out of reach, as does the AI assistant;
 //   - the answers are kept in the browser and as a draft on our server.
 //
 // Run: node scripts/build-annonse-form.mjs
@@ -61,8 +62,10 @@ body>section.band{padding:0!important}
 .phone,.stage:not(.desk) .phone,.stage.desk .phone{border-radius:0!important;border:0!important;box-shadow:none!important;min-height:100vh;min-height:100dvh}
 .stage:not(.desk) .phone{height:100vh;height:100dvh}
 .aiw{display:none!important}
-.pvacts [data-login],.pvacts [data-pc],.pvacts [data-ps]{display:none!important}
-[data-toc="16"],[data-toc="19"],[data-toc="20"]{display:none!important}
+.pvacts [data-ps]{display:none!important}
+body.am-in .pvacts [data-pc]{display:none!important}
+[data-toc="19"],[data-toc="20"]{display:none!important}
+[data-lfp]{display:none!important}
 `;
 patch("screen css", "</style>\n</head>", `${SCREEN_CSS}</style>\n</head>`);
 
@@ -94,7 +97,15 @@ patch("no AI tip", 'const tipT=n=>{if(n>=19)return "";', 'const tipT=n=>{if(n>=1
 // The page's state, for the keeper below.
 patch("state handle",
   "window.__t={set:o=>{Object.assign(S,o);draw()},go:n=>{i=n;draw()},get:()=>S};",
-  "window.__t={set:o=>{Object.assign(S,o);draw()},go:n=>{i=n;draw()},get:()=>S,step:()=>i,country:()=>C,setCountry:v=>{if(['no','se','dk'].includes(v)){C=v;draw()}}};");
+  "window.__t={set:o=>{Object.assign(S,o);draw()},go:n=>{i=n;draw()},get:()=>S,step:()=>i,country:()=>C,setCountry:v=>{if(['no','se','dk'].includes(v)){C=v;draw()}}," +
+  "logged:()=>LOGGED,miss:()=>MISS(i).length,firms:()=>FIRMS,orgRefresh:()=>{const r=document.getElementById('orgres');if(r)r.innerHTML=orgRes()}," +
+  "lsent:()=>{LST=1;draw();setTimeout(()=>{const c=document.getElementById('lcode');if(c)c.focus()},60)}," +
+  "verOpen:()=>{VERO=true;VST=0;draw();setTimeout(()=>{const c=document.getElementById('vcode');if(c)c.focus()},60)}," +
+  "login:(o,n)=>{Object.assign(S,o);LOGGED=true;VER=true;LOGO=false;VERO=false;prev=false;PVMID=false;tab=1;i=Number.isInteger(n)?n:18;draw()}};");
+
+// Sign-in never fills invented firm, invoice or contact data.
+const INVENTED = "if(!S.orgSel)S.orgSel=FIRMS[C]&&FIRMS[C][0]||null;if(!S.invMail)S.invMail='faktura@eksempel.no';if(!S.invWay)S.invWay='E-post';if(!S.contact)S.contact='Kari Nordmann';if(!S.phone)S.phone='40000000';if(!S.email)S.email='kari@eksempel.no';";
+patch("no invented sign-in data", INVENTED, "", 2);
 
 const KEEPER = readFileSync(join(ROOT, "scripts", "annonse-form-keeper.js"), "utf8");
 patch("keeper", "</body>", `<script>\n${KEEPER}</script>\n</body>`);

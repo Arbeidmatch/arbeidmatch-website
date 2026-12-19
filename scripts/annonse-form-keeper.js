@@ -2,6 +2,8 @@
 // Lays the form out for the screen it is on, and keeps the answers: in this
 // browser, and as a draft on our server under a secret only this browser holds
 // (the server stores its sha256). The draft gets the advert number AM-xxxxxx.
+// Signs the firm in, or registers it from the register, with a 6-digit code
+// sent by e-mail; the draft then becomes the firm's draft advert.
 (() => {
   const T = window.__t;
   const stage = document.getElementById("stage");
@@ -32,6 +34,8 @@
     return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
   })();
   let draftId = typeof saved.draftId === "string" ? saved.draftId : null;
+  // Once the firm signed in, the draft belongs to it and is no longer saved as a draft.
+  let claimed = saved.claimed === true;
   let number = typeof saved.number === "string" ? saved.number : "";
   if (number) window.__setAdvertNumber(number);
 
@@ -55,7 +59,7 @@
     const S = T.get();
     const pics = {};
     for (const k of ["logo", "photo"]) if (typeof S[k] === "string" && S[k].length <= IMG_MAX) pics[k] = S[k];
-    const data = { secret, draftId, number, step: T.step(), country: T.country(), S: { ...answers(), ...pics } };
+    const data = { secret, draftId, number, claimed, step: T.step(), country: T.country(), S: { ...answers(), ...pics } };
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
     } catch {
@@ -69,7 +73,7 @@
   let sending = false;
   const keepOnServer = async () => {
     const S = T.get();
-    if (sending || !String(S.title || "").trim()) return;
+    if (sending || claimed || !String(S.title || "").trim()) return;
     const content = answers();
     const body = JSON.stringify({ id: draftId, secret, step: Math.min(T.step(), 21), country: T.country() || "no", content });
     if (body === lastSent) return;
@@ -110,4 +114,230 @@
   };
   for (const ev of ["input", "change", "click"]) document.addEventListener(ev, changed, true);
   window.addEventListener("pagehide", keepLocal);
+
+  // ---- Sign-in and registration ----
+  const MSG = {
+    wrong_code: "Koden er feil eller utløpt.",
+    cooldown: "Vent et minutt før du ber om en ny kode.",
+    limit: "For mange forsøk. Prøv igjen senere.",
+    no_firm: "Ingen firma er knyttet til denne e-posten. Registrer firmaet i stedet.",
+    not_open: "Registreringen for arbeidsgivere åpner snart.",
+    taken: "Firmaet er allerede registrert. Logg inn med e-posten som eier kontoen.",
+    closed: "Firmaet er slettet eller under avvikling i registeret.",
+    missing: "Vi fant ikke firmaet i registeret.",
+    register_down: "Registeret svarer ikke akkurat nå. Prøv igjen om litt.",
+    country: "Foreløpig kan bare norske firmaer registreres.",
+    mail: "Vi kunne ikke sende koden. Prøv igjen.",
+    invalid: "Sjekk feltene og prøv igjen.",
+  };
+  const fail = (after, key) => {
+    const anchor = [].concat(after).map((id) => document.getElementById(id)).find(Boolean);
+    if (!anchor) return;
+    let p = document.querySelector("[data-am-err]");
+    if (!p) {
+      p = document.createElement("p");
+      p.className = "vmiss";
+      p.setAttribute("data-am-err", "1");
+      p.setAttribute("role", "alert");
+    }
+    p.textContent = MSG[key] || "Noe gikk galt. Prøv igjen.";
+    p.hidden = false;
+    anchor.insertAdjacentElement("afterend", p);
+  };
+  const clearFail = () => document.querySelector("[data-am-err]")?.remove();
+  const post = async (url, body) => {
+    try {
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return await res.json().catch(() => ({ ok: false }));
+    } catch {
+      return { ok: false };
+    }
+  };
+  const mailOk = (v) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(v || "").trim());
+  // A sheet can be drawn again between typing and the press (the field's blur
+  // redraws the page), so the last typed values are kept here.
+  const typed = {};
+  document.addEventListener(
+    "input",
+    (e) => {
+      const t = e.target;
+      if (t instanceof HTMLInputElement && ["lmail", "lcode", "vcode"].includes(t.id)) typed[t.id] = t.value;
+    },
+    true,
+  );
+  const val = (id) => {
+    const el = document.getElementById(id);
+    return String(el && el.value ? el.value : typed[id] || "");
+  };
+  let busy = false;
+  const hold = async (button, work) => {
+    if (busy) return;
+    busy = true;
+    button?.setAttribute("aria-busy", "true");
+    try {
+      await work();
+    } finally {
+      busy = false;
+      button?.removeAttribute("aria-busy");
+    }
+  };
+  const signedIn = (r) => {
+    claimed = true;
+    if (r.number) {
+      number = r.number;
+      window.__setAdvertNumber(number);
+    }
+    document.body.classList.add("am-in");
+    T.login(r.firm);
+    keepLocal();
+  };
+  const draft = () => (draftId ? { id: draftId, secret } : null);
+
+  // On the window, so it runs before the page's own sign-in handler (a capture listener on the document).
+  window.addEventListener(
+    "click",
+    (e) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el) return;
+      const stop = () => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      };
+
+      // Login sheet: send the code.
+      const lsend = el.closest("[data-lsend]");
+      if (lsend) {
+        const email = val("lmail").trim();
+        if (!mailOk(email)) return; // the page marks the field itself
+        stop();
+        hold(lsend, async () => {
+          clearFail();
+          const r = await post("/api/annonse/kode", { email, purpose: "login" });
+          if (r.ok) {
+            T.set({ email });
+            T.lsent();
+          } else fail("lmail", r.error);
+        });
+        return;
+      }
+      // Login sheet: the code.
+      const lok = el.closest("[data-lok]");
+      if (lok) {
+        const code = val("lcode").replace(/\D/g, "");
+        if (code.length !== 6) return;
+        stop();
+        hold(lok, async () => {
+          clearFail();
+          const r = await post("/api/annonse/logg-inn", { email: T.get().email || val("lmail"), code, draft: draft() });
+          if (r.ok && r.firm) signedIn(r);
+          else fail("lcode", r.error);
+        });
+        return;
+      }
+      // "Firmaet deres": Next sends the code that confirms the login address.
+      const next = el.closest('[data-n="1"]');
+      if (next && T.step() === 16 && !T.logged() && T.miss() === 0) {
+        stop();
+        hold(next, async () => {
+          const r = await post("/api/annonse/kode", { email: T.get().email, purpose: "register" });
+          if (r.ok) T.verOpen();
+          else {
+            fail(["email", "phone", "contact"], r.error);
+          }
+        });
+        return;
+      }
+      const vre = el.closest("[data-vre]");
+      if (vre) {
+        stop();
+        hold(vre, async () => {
+          clearFail();
+          const r = await post("/api/annonse/kode", { email: T.get().email, purpose: "register" });
+          const h = document.getElementById("vsent");
+          if (r.ok && h) h.hidden = false;
+          else if (!r.ok) fail("vcode", r.error);
+        });
+        return;
+      }
+      // The code: the account and the firm are created, the firm is signed in.
+      const vok = el.closest("[data-vok]");
+      if (vok) {
+        const code = val("vcode").replace(/\D/g, "");
+        if (code.length !== 6) return;
+        stop();
+        hold(vok, async () => {
+          clearFail();
+          const S = T.get();
+          const org = Array.isArray(S.orgSel) ? S.orgSel[1] : "";
+          const r = await post("/api/annonse/registrer", {
+            email: S.email,
+            code,
+            org,
+            contact: S.contact,
+            phone: S.phone,
+            invWay: S.invWay,
+            invMail: S.invMail,
+            invRef: S.invRef,
+            country: T.country(),
+            draft: draft(),
+          });
+          if (r.ok && r.firm) signedIn(r);
+          else fail("vcode", r.error);
+        });
+      }
+    },
+    true,
+  );
+
+  // The register search of "Firmaet deres": hits from the Norwegian register.
+  let searchTimer = 0;
+  let lastQ = "";
+  document.addEventListener(
+    "input",
+    (e) => {
+      if (!(e.target instanceof HTMLInputElement) || e.target.id !== "org") return;
+      const q = e.target.value.trim();
+      const firms = T.firms()[T.country()] || [];
+      clearTimeout(searchTimer);
+      if (T.country() !== "no" || q.length < 2) return;
+      const digits = q.replace(/\D/g, "");
+      // A number is looked up when it is whole; until then nothing is said.
+      if (/^[\d\s-]+$/.test(q) && digits.length < 9) {
+        setTimeout(() => {
+          const r = document.getElementById("orgres");
+          if (r) r.innerHTML = "";
+        }, 0);
+        return;
+      }
+      searchTimer = setTimeout(async () => {
+        if (q === lastQ) return;
+        lastQ = q;
+        try {
+          const res = await fetch(`/api/annonse/firma-sok?q=${encodeURIComponent(q)}`);
+          const r = await res.json();
+          if (!r || !Array.isArray(r.hits)) return;
+          firms.length = 0;
+          for (const h of r.hits) firms.push(h);
+          if (document.getElementById("org")?.value.trim() === q) T.orgRefresh();
+        } catch {}
+      }, 300);
+    },
+    true,
+  );
+
+  // After a reload: still signed in while the session cookie lives.
+  if (claimed && saved.S && saved.S.orgSel) {
+    fetch("/api/annonse/meg")
+      .then((r) => r.json())
+      .then((r) => {
+        if (r && r.signedIn) {
+          document.body.classList.add("am-in");
+          T.login({}, Number.isInteger(saved.step) && saved.step <= 18 ? saved.step : 18);
+        } else {
+          claimed = false;
+          keepLocal();
+        }
+      })
+      .catch(() => {});
+  }
 })();

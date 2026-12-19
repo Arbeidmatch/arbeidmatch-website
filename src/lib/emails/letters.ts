@@ -932,6 +932,31 @@ export function errorAlertLetter(args: {
  * the footer already says why the mail came, and the letter said it twice
  * (seen by the owner on 13 September 2026).
  */
+/** The 6-digit code that signs a firm in, or creates its account, on the advert form (arbeidmatch.no/annonse/skriv). */
+export function firmAdvertCodeLetter(args: { code: string; to: string; unsubscribeUrl: string; purpose: "login" | "register" }): Letter {
+  const register = args.purpose === "register";
+  return {
+    subject: register ? "Koden for å opprette kontoen hos ArbeidMatch" : "Koden for å logge inn hos ArbeidMatch",
+    html: buildArbeidmatchLetter({
+      title: register ? "Opprett kontoen" : "Logg inn",
+      innerHtml: [
+        letterParagraph(
+          register
+            ? "Skriv inn denne koden i annonseskjemaet for å opprette firmaets konto:"
+            : "Skriv inn denne koden i annonseskjemaet for å logge inn:",
+        ),
+        letterCode(args.code),
+        letterNote("Koden gjelder i 10 minutter. Har du ikke bedt om den, kan du se bort fra denne e-posten."),
+      ].join(""),
+      preheader: "Koden gjelder i 10 minutter.",
+      lang: "no",
+      recipient: args.to,
+      unsubscribeUrl: args.unsubscribeUrl,
+      audience: "support",
+    }),
+  };
+}
+
 export function requestOtpLetter(args: { code: string; to: string; unsubscribeUrl: string; role?: string | null }): Letter {
   const role = args.role?.trim();
   return {

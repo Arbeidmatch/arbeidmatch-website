@@ -1079,8 +1079,10 @@ body>section.band{padding:0!important}
 .phone,.stage:not(.desk) .phone,.stage.desk .phone{border-radius:0!important;border:0!important;box-shadow:none!important;min-height:100vh;min-height:100dvh}
 .stage:not(.desk) .phone{height:100vh;height:100dvh}
 .aiw{display:none!important}
-.pvacts [data-login],.pvacts [data-pc],.pvacts [data-ps]{display:none!important}
-[data-toc="16"],[data-toc="19"],[data-toc="20"]{display:none!important}
+.pvacts [data-ps]{display:none!important}
+body.am-in .pvacts [data-pc]{display:none!important}
+[data-toc="19"],[data-toc="20"]{display:none!important}
+[data-lfp]{display:none!important}
 </style>
 </head>
 <body>
@@ -1334,7 +1336,7 @@ for(let d=1;d<=days;d++){const dt=new Date(m.getFullYear(),m.getMonth(),d);const
 const canPrev=new Date(m.getFullYear(),m.getMonth(),1)>new Date(today.getFullYear(),today.getMonth(),1);
 return `<div class="cal" role="group" aria-label="${t('Velg dato')}"><div class="calh"><button class="cnav" data-calk="${k}" data-calm="-1" ${canPrev?'':'disabled'} aria-label="${t('Forrige måned')}">‹</button><b>${title.charAt(0).toUpperCase()+title.slice(1)}</b><button class="cnav" data-calk="${k}" data-calm="1" aria-label="${t('Neste måned')}">›</button></div><div class="calw">${wd.map(w=>`<span>${w}</span>`).join('')}</div><div class="calg">${cells.join('')}</div>${sel?`<p class="calsel">${t('Valgt')}: <b>${fmtD(S[k])}</b></p>`:''}</div>`};
 const sheet=()=>{const ap=Array.isArray(S.apply)&&S.apply.length?S.apply:['Ekstern lenke'];const qs=S.pre==='Ja'?S.qs:[];const fail=qs.filter((q,n)=>q.must&&A[n]==='nei');const done=qs.every((q,n)=>A[n]);const reqs=[...S.req.filter(r=>r!=='Annet').map(r=>lab(r)),...S.wlang.map(x=>lab(x)),...S.lic.map(x=>t('Førerkort')+' '+x),...S.certs.filter(x=>x!=='Annet').map(x=>t(x))];const how=`<div class="how">${ap.includes('Ekstern lenke')?`<a class="go" href="#">${t('Søk')}</a>`:''}${ap.includes('E-post')?`<a class="back" href="#">${t('E-post')}</a>`:''}${ap.includes('Telefon')?`<a class="back" href="#">${t('Ring')}</a>`:''}${ap.includes('SMS')?`<a class="back" href="#">SMS</a>`:''}</div>`;const gate=!qs.length?how:fail.length?`<div class="failq"><b>${t('Denne jobben krever')}:</b> ${esc(fail.map(q=>QT(q.k).replace(/^.*?(du |you )/i,'').replace('?','')).join(', '))}<br><a href="#">${t('Se andre jobber på arbeidmatch.no/jobs')}</a></div>`:done?how:`<div class="qa">${qs.map((q,n)=>`<div class="qrow"><span>${esc(QT(q.k))}${q.must?' *':''}</span><span class="yn"><button class="chip" data-ans="${n}" data-av="ja" aria-pressed="${A[n]==='ja'}">${t('Ja')}</button><button class="chip" data-ans="${n}" data-av="nei" aria-pressed="${A[n]==='nei'}">${t('Nei')}</button></span></div>`).join('')}<p class="note">${t('Svar på spørsmålene for å se hvordan du søker. Svarene lagres ikke.')}</p></div>`;const kv=[[t('Sted'),placeS()],[t('Lønn'),payS()],[t('Ansettelse'),[esc(t(S.type)),extS()].filter(Boolean).join(', ')],[t('Oppstart'),startS()],[t('Arbeidstid'),patS()],[t('Søknadsfrist'),dlS()]].filter(x=>x[1]);const sec=(h,b)=>b?`<section class="psec"><h4>${h}</h4>${b}</section>`:'';const pills=a=>a.length?`<div class="ppills">${a.map(r=>`<span>${esc(r)}</span>`).join('')}</div>`:'';return `<div class="scrim" data-o="0"></div><div class="sheet prem" role="dialog" aria-label="${t('Annonse')}"><div class="hero" style="background-image:url(&quot;${S.photo||DEF}&quot;)">${S.pk==='basis'?'':`<div class="feedpos"><b>${t(S.pk==='maks'?'Sponset':'Fremhevet')}</b><span>${t('Øverst i jobbstrømmen')}</span></div>`}<button class="pclose" data-o="0" aria-label="${t('Lukk')}">×</button></div><div class="sbody"><div class="firmrow"><button class="firm firmbtn" data-firm="1">${logoBox()}<span>${esc(FN())}</span><i>›</i></button><button class="follow" data-follow="1" aria-pressed="${FOLLOW}">${t(FOLLOW?'Følger':'Følg')}</button><button class="heart" data-save="1" aria-pressed="${SAVED}" aria-label="${t(SAVED?'Lagret':'Lagre jobben')}"></button></div><p class="sti">${esc(t(S.title))}</p><h3 class="hl">${esc(S.headline||t(S.title))}</h3>${kv.length?`<div class="kv">${kv.map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('')}</div>`:''}${sec(t('Om jobben'),S.desc?`<p class="ptxt">${esc(S.desc)}</p>`:'')}${sec(t('Arbeidsgiveren tilbyr'),pills(S.ben.filter(x=>x!=='Annet').map(r=>t(r))))}${sec(t('Krav'),pills(reqs))}${sec(t('Om bedriften'),S.about?`<p class="ptxt">${esc(S.about)}</p>`:'')}${gate===how?(ap.length>1?sec(t('Andre måter å søke på'),'<div class="how alt">'+how.replace(/^<div class="how">/,'').replace(/<a class="go" href="#">[^<]*<\/a>/,'')):''):sec(t('Slik søker du'),gate)}<p class="pmeta">${t("Annonse-ID")} <b>${ADID}</b> · <a class="rep" href="#">${t('Rapporter annonsen')}</a></p></div><div class="sfoot pfoot"><button class="back" data-o="0">${t('Lukk')}</button>${gate===how?how:''}</div></div>`};
-document.addEventListener('click',e=>{{if(e.target.closest('[data-login]')){PVMID=false;prev=false;tab=1;document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x.id==='t1'));LOGO=true;LST=0;draw();setTimeout(()=>{const m=document.getElementById('lmail');if(m)m.focus()},60);return}if(e.target.closest('[data-lx]')){LOGO=false;draw();return}if(e.target.closest('[data-lfp]')){LOGGED=true;if(!S.orgSel)S.orgSel=FIRMS[C]&&FIRMS[C][0]||null;if(!S.invMail)S.invMail='faktura@eksempel.no';if(!S.invWay)S.invWay='E-post';if(!S.contact)S.contact='Kari Nordmann';if(!S.phone)S.phone='40000000';if(!S.email)S.email='kari@eksempel.no';{const lb=document.querySelector('[data-logged]');if(lb)lb.setAttribute('aria-pressed',true)}LOGO=false;i=19;draw();return}if(e.target.closest('[data-lsend]')){const m=document.getElementById('lmail');if(m&&!OKMAIL(m.value)&&!FREE){m.classList.add('err');m.focus();return}if(m)S.email=m.value.trim();LST=1;draw();setTimeout(()=>{const c=document.getElementById('lcode');if(c)c.focus()},60);return}if(e.target.closest('[data-lok]')){const c=document.getElementById('lcode');if(c&&c.value.replace(/\D/g,'').length!==6&&!FREE){c.classList.add('err');c.focus();return}LOGGED=true;if(!S.orgSel)S.orgSel=FIRMS[C]&&FIRMS[C][0]||null;if(!S.invMail)S.invMail='faktura@eksempel.no';if(!S.invWay)S.invWay='E-post';if(!S.contact)S.contact='Kari Nordmann';if(!S.phone)S.phone='40000000';if(!S.email)S.email='kari@eksempel.no';{const lb=document.querySelector('[data-logged]');if(lb)lb.setAttribute('aria-pressed',true)}LOGO=false;i=19;draw();return}{const cp=e.target.closest('[data-copy],[data-repub]');if(cp){const o=OLDADS.find(x=>x.id===(cp.dataset.copy||cp.dataset.repub));const keep={orgSel:S.orgSel||(FIRMS[C]&&FIRMS[C][0])||null,email:S.email||'kari@eksempel.no',org:S.org||'eksempel'};Object.assign(S,JSON.parse(JSON.stringify(OLDS)),keep,{title:o.title});if(o.title!=='Tømrer'){S.industry=['7114'];S.headline='Betongarbeider til nye prosjekter';}LOGGED=true;const lb=document.querySelector('[data-logged]');if(lb)lb.setAttribute('aria-pressed','true');COPYN={id:o.id,re:!!cp.dataset.repub};PVMID=false;prev=false;tab=1;i=cp.dataset.repub?19:steps.length-2;document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x.id==='t'+tab));draw();return}}{const q=s=>e.target.closest(s);let x;if(x=q('[data-aico]')){AICO=x.dataset.aico;draw();return}if(q('[data-aix]')){AICO=null;draw();return}if(q('[data-aiok]')){if(!AIS.includes(AICO))AIS.push(AICO);AIDONE=AICO;AICO=null;draw();return}if(q('[data-aidx]')){AIDONE=null;draw();return}if(x=q('[data-soc]')){SOCO=x.dataset.soc;draw();return}if(q('[data-socdel]')){S[SOCO]='';SOCO=null;draw();return}if(q('[data-socx]')){SOCO=null;draw();return}if(q('[data-aioffx]')){AIOFO=false;draw();return}if(q('[data-aioffno]')){AIOFO=false;draw();const g=document.querySelector('#ph .go[data-n="1"]');if(g)g.click();return}if(q('[data-aioffyes]')){AIOFO=false;AIW=true;draw();return}if(x=q('[data-aiauth]')){AIAUTH=x.dataset.aiauth;AIAST=0;draw();return}if(q('[data-aiauthx]')){AIAUTH=null;AIAST=0;draw();return}if(x=q('[data-aiorg]')){AIORG=+x.dataset.aiorg;draw();return}if(q('[data-aicode]')){const okMail=/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(S.email||'');if(AIAUTH==='reg'&&AIORG===null){const o=document.querySelector('.aiorgs');if(o){o.classList.remove('shake');void o.offsetWidth;o.classList.add('shake')}return}if(!okMail){const m=document.getElementById('email');if(m){m.classList.add('err');m.focus()}return}if(!AIAST){AIAST=1;draw();setTimeout(()=>{const c=document.getElementById('aiCode');if(c)c.focus()},60);return}if(!/^\d{6}$/.test(String(S.aiCode||'').trim())){const c=document.getElementById('aiCode');if(c){c.classList.add('err');c.focus()}return}LOGGED=true;const lb=document.querySelector('[data-logged]');if(lb)lb.setAttribute('aria-pressed','true');if(AIAUTH==='reg')S.orgSel=(FIRMS[C]||[])[AIORG];if(!S.orgSel)S.orgSel=FIRMS[C]&&FIRMS[C][0]||null;AIAUTH=null;AIAST=0;draw();return}if(x=q('[data-aisel]')){AIWSEL=x.dataset.aisel;AICOPY=false;draw();return}if(q('[data-aicopy]')){try{navigator.clipboard.writeText(MCPURL)}catch(_){}AICOPY=true;draw();return}if(q('[data-aiopen]')){if(!AIWSEL)return;AIRUN=AIWSEL;AIPH=0;draw();[[1,600],[2,1700],[3,2900],[4,3900],[5,5000],[6,6000],[7,7400]].forEach(([n,ms])=>setTimeout(()=>{if(AIRUN&&AIPH<n){AIPH=n;draw();const c=document.querySelector('.aichat');if(c)c.scrollTop=c.scrollHeight}},ms));return}if(q('[data-aiseen]')){const k=AIRUN;const _ai=!S.orgSel&&!LOGGED;const keep={orgAI:_ai,orgSel:S.orgSel||FIRMS[C][0],email:S.email||'post@eksempelbygg.no',org:S.org};Object.assign(S,JSON.parse(JSON.stringify(OLDS)),keep,{title:'Tømrer',pk:'',days:0,start:'Dato',startDate:'2027-02-01',deadline:'4 uker',visible:'Etter godkjenning',wlang:['Norsk','Engelsk'],eng:'Ja',engHead:'Join us and build Trøndelag',engText:'We are looking for two carpenters with a trade certificate for permanent positions in Trondheim. Daytime work, 285 kr an hour, housing and travel paid.'});AIW=null;AIRUN=null;AIWSEL=null;AIPH=0;AIBY=k;if(!AIS.includes(k))AIS.push(k);i=18;PVMID=true;prev=true;SENT=false;A={};tab=2;open=false;document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x.id==='t'+tab));draw();return}if(x=q('[data-aioff]')){AIS=AIS.filter(k=>k!==x.dataset.aioff);draw();return}if(q('[data-aiw]')){AIW=true;draw();return}if(q('[data-aiwx]')){AIW=null;AIRUN=null;AIWSEL=null;AIPH=0;AIAUTH=null;AIAST=false;draw();return}if(x=q('[data-aigo]')){const k=x.dataset.aigo;const keep={orgSel:S.orgSel,email:S.email,org:S.org};Object.assign(S,JSON.parse(JSON.stringify(OLDS)),keep,{title:'Tømrer',pk:'',days:0});AIW=null;AIBY=k;if(!AIS.includes(k))AIS.push(k);i=steps.length-2;draw();return}}const bb=e.target.closest('[data-boost]');if(bb){BOOSTO=bb.dataset.boost;draw();return}if(e.target.closest('[data-boostx]')){BOOSTO=null;draw();return}{const bd=e.target.closest('[data-bund]');if(bd){BUNDO=+bd.dataset.bund;draw();return}if(e.target.closest('[data-bundx]')){BUNDO=null;draw();return}if(e.target.closest('[data-bundok]')){BUND=BUNDO;BUNDO=null;draw();return}}if(e.target.closest('[data-boostok]')){BOOST=BOOSTO;BOOSTO=null;draw();return}const bx=e.target.closest('[data-bi]');if(bx){showTip(bx);return}const sv=e.target.closest('[data-save]');if(sv){SAVED=!SAVED;draw();return}const fw=e.target.closest('[data-follow]');if(fw){FOLLOW=!FOLLOW;draw();return}}{const px=e.target.closest('[data-pkx]');if(px){PKO='';draw();return}}{const cx=e.target.closest('[data-confx]');if(cx){CONFO=false;draw();return}const co=e.target.closest('[data-confok]');if(co&&(S.pk==='rek'||(S.terms&&S.privacy&&S.lawful)))SENTAT=new Date();if(co&&!(S.terms&&S.privacy&&S.lawful)&&S.pk!=='rek'){const g=document.querySelector('.confsheet .cticks');if(g){g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake')}return}if(co){CONFO=false;i=steps.length-1;draw();return}}{const fb=e.target.closest('[data-firm]');if(fb){FIRMO=true;draw();return}const fx=e.target.closest('[data-firmx]');if(fx){FIRMO=false;draw();return}}const c=e.target.closest('#ph .card button.chip[data-m=""],#ph .card [data-c2]');if(c&&tab===1&&!prev){navigator.vibrate&&navigator.vibrate(8);const st=i;setTimeout(()=>{if(i!==st||tab!==1||gOpen!==-1&&gOpen!==undefined&&gOpen>=-2&&document.querySelector('.gsheet'))return;const card=document.querySelector('#ph .card');if(i>=steps.length-2||!card||card.querySelector('input[type=checkbox]')||document.querySelector('#ph .gsheet')||card.querySelectorAll('.chips').length>1||card.querySelector('.step')||card.querySelector('input:not([type=checkbox]):not([type=file]),textarea,button.chip[data-m="1"]'))return;if(c.dataset.v==='Annet'||c.dataset.v==='Dato')return;if(MISS(i).length)return;},420)}else if(e.target.closest('#ph button.chip')){navigator.vibrate&&navigator.vibrate(8)}},true);
+document.addEventListener('click',e=>{{if(e.target.closest('[data-login]')){PVMID=false;prev=false;tab=1;document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x.id==='t1'));LOGO=true;LST=0;draw();setTimeout(()=>{const m=document.getElementById('lmail');if(m)m.focus()},60);return}if(e.target.closest('[data-lx]')){LOGO=false;draw();return}if(e.target.closest('[data-lfp]')){LOGGED=true;{const lb=document.querySelector('[data-logged]');if(lb)lb.setAttribute('aria-pressed',true)}LOGO=false;i=19;draw();return}if(e.target.closest('[data-lsend]')){const m=document.getElementById('lmail');if(m&&!OKMAIL(m.value)&&!FREE){m.classList.add('err');m.focus();return}if(m)S.email=m.value.trim();LST=1;draw();setTimeout(()=>{const c=document.getElementById('lcode');if(c)c.focus()},60);return}if(e.target.closest('[data-lok]')){const c=document.getElementById('lcode');if(c&&c.value.replace(/\D/g,'').length!==6&&!FREE){c.classList.add('err');c.focus();return}LOGGED=true;{const lb=document.querySelector('[data-logged]');if(lb)lb.setAttribute('aria-pressed',true)}LOGO=false;i=19;draw();return}{const cp=e.target.closest('[data-copy],[data-repub]');if(cp){const o=OLDADS.find(x=>x.id===(cp.dataset.copy||cp.dataset.repub));const keep={orgSel:S.orgSel||(FIRMS[C]&&FIRMS[C][0])||null,email:S.email||'kari@eksempel.no',org:S.org||'eksempel'};Object.assign(S,JSON.parse(JSON.stringify(OLDS)),keep,{title:o.title});if(o.title!=='Tømrer'){S.industry=['7114'];S.headline='Betongarbeider til nye prosjekter';}LOGGED=true;const lb=document.querySelector('[data-logged]');if(lb)lb.setAttribute('aria-pressed','true');COPYN={id:o.id,re:!!cp.dataset.repub};PVMID=false;prev=false;tab=1;i=cp.dataset.repub?19:steps.length-2;document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x.id==='t'+tab));draw();return}}{const q=s=>e.target.closest(s);let x;if(x=q('[data-aico]')){AICO=x.dataset.aico;draw();return}if(q('[data-aix]')){AICO=null;draw();return}if(q('[data-aiok]')){if(!AIS.includes(AICO))AIS.push(AICO);AIDONE=AICO;AICO=null;draw();return}if(q('[data-aidx]')){AIDONE=null;draw();return}if(x=q('[data-soc]')){SOCO=x.dataset.soc;draw();return}if(q('[data-socdel]')){S[SOCO]='';SOCO=null;draw();return}if(q('[data-socx]')){SOCO=null;draw();return}if(q('[data-aioffx]')){AIOFO=false;draw();return}if(q('[data-aioffno]')){AIOFO=false;draw();const g=document.querySelector('#ph .go[data-n="1"]');if(g)g.click();return}if(q('[data-aioffyes]')){AIOFO=false;AIW=true;draw();return}if(x=q('[data-aiauth]')){AIAUTH=x.dataset.aiauth;AIAST=0;draw();return}if(q('[data-aiauthx]')){AIAUTH=null;AIAST=0;draw();return}if(x=q('[data-aiorg]')){AIORG=+x.dataset.aiorg;draw();return}if(q('[data-aicode]')){const okMail=/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(S.email||'');if(AIAUTH==='reg'&&AIORG===null){const o=document.querySelector('.aiorgs');if(o){o.classList.remove('shake');void o.offsetWidth;o.classList.add('shake')}return}if(!okMail){const m=document.getElementById('email');if(m){m.classList.add('err');m.focus()}return}if(!AIAST){AIAST=1;draw();setTimeout(()=>{const c=document.getElementById('aiCode');if(c)c.focus()},60);return}if(!/^\d{6}$/.test(String(S.aiCode||'').trim())){const c=document.getElementById('aiCode');if(c){c.classList.add('err');c.focus()}return}LOGGED=true;const lb=document.querySelector('[data-logged]');if(lb)lb.setAttribute('aria-pressed','true');if(AIAUTH==='reg')S.orgSel=(FIRMS[C]||[])[AIORG];if(!S.orgSel)S.orgSel=FIRMS[C]&&FIRMS[C][0]||null;AIAUTH=null;AIAST=0;draw();return}if(x=q('[data-aisel]')){AIWSEL=x.dataset.aisel;AICOPY=false;draw();return}if(q('[data-aicopy]')){try{navigator.clipboard.writeText(MCPURL)}catch(_){}AICOPY=true;draw();return}if(q('[data-aiopen]')){if(!AIWSEL)return;AIRUN=AIWSEL;AIPH=0;draw();[[1,600],[2,1700],[3,2900],[4,3900],[5,5000],[6,6000],[7,7400]].forEach(([n,ms])=>setTimeout(()=>{if(AIRUN&&AIPH<n){AIPH=n;draw();const c=document.querySelector('.aichat');if(c)c.scrollTop=c.scrollHeight}},ms));return}if(q('[data-aiseen]')){const k=AIRUN;const _ai=!S.orgSel&&!LOGGED;const keep={orgAI:_ai,orgSel:S.orgSel||FIRMS[C][0],email:S.email||'post@eksempelbygg.no',org:S.org};Object.assign(S,JSON.parse(JSON.stringify(OLDS)),keep,{title:'Tømrer',pk:'',days:0,start:'Dato',startDate:'2027-02-01',deadline:'4 uker',visible:'Etter godkjenning',wlang:['Norsk','Engelsk'],eng:'Ja',engHead:'Join us and build Trøndelag',engText:'We are looking for two carpenters with a trade certificate for permanent positions in Trondheim. Daytime work, 285 kr an hour, housing and travel paid.'});AIW=null;AIRUN=null;AIWSEL=null;AIPH=0;AIBY=k;if(!AIS.includes(k))AIS.push(k);i=18;PVMID=true;prev=true;SENT=false;A={};tab=2;open=false;document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x.id==='t'+tab));draw();return}if(x=q('[data-aioff]')){AIS=AIS.filter(k=>k!==x.dataset.aioff);draw();return}if(q('[data-aiw]')){AIW=true;draw();return}if(q('[data-aiwx]')){AIW=null;AIRUN=null;AIWSEL=null;AIPH=0;AIAUTH=null;AIAST=false;draw();return}if(x=q('[data-aigo]')){const k=x.dataset.aigo;const keep={orgSel:S.orgSel,email:S.email,org:S.org};Object.assign(S,JSON.parse(JSON.stringify(OLDS)),keep,{title:'Tømrer',pk:'',days:0});AIW=null;AIBY=k;if(!AIS.includes(k))AIS.push(k);i=steps.length-2;draw();return}}const bb=e.target.closest('[data-boost]');if(bb){BOOSTO=bb.dataset.boost;draw();return}if(e.target.closest('[data-boostx]')){BOOSTO=null;draw();return}{const bd=e.target.closest('[data-bund]');if(bd){BUNDO=+bd.dataset.bund;draw();return}if(e.target.closest('[data-bundx]')){BUNDO=null;draw();return}if(e.target.closest('[data-bundok]')){BUND=BUNDO;BUNDO=null;draw();return}}if(e.target.closest('[data-boostok]')){BOOST=BOOSTO;BOOSTO=null;draw();return}const bx=e.target.closest('[data-bi]');if(bx){showTip(bx);return}const sv=e.target.closest('[data-save]');if(sv){SAVED=!SAVED;draw();return}const fw=e.target.closest('[data-follow]');if(fw){FOLLOW=!FOLLOW;draw();return}}{const px=e.target.closest('[data-pkx]');if(px){PKO='';draw();return}}{const cx=e.target.closest('[data-confx]');if(cx){CONFO=false;draw();return}const co=e.target.closest('[data-confok]');if(co&&(S.pk==='rek'||(S.terms&&S.privacy&&S.lawful)))SENTAT=new Date();if(co&&!(S.terms&&S.privacy&&S.lawful)&&S.pk!=='rek'){const g=document.querySelector('.confsheet .cticks');if(g){g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake')}return}if(co){CONFO=false;i=steps.length-1;draw();return}}{const fb=e.target.closest('[data-firm]');if(fb){FIRMO=true;draw();return}const fx=e.target.closest('[data-firmx]');if(fx){FIRMO=false;draw();return}}const c=e.target.closest('#ph .card button.chip[data-m=""],#ph .card [data-c2]');if(c&&tab===1&&!prev){navigator.vibrate&&navigator.vibrate(8);const st=i;setTimeout(()=>{if(i!==st||tab!==1||gOpen!==-1&&gOpen!==undefined&&gOpen>=-2&&document.querySelector('.gsheet'))return;const card=document.querySelector('#ph .card');if(i>=steps.length-2||!card||card.querySelector('input[type=checkbox]')||document.querySelector('#ph .gsheet')||card.querySelectorAll('.chips').length>1||card.querySelector('.step')||card.querySelector('input:not([type=checkbox]):not([type=file]),textarea,button.chip[data-m="1"]'))return;if(c.dataset.v==='Annet'||c.dataset.v==='Dato')return;if(MISS(i).length)return;},420)}else if(e.target.closest('#ph button.chip')){navigator.vibrate&&navigator.vibrate(8)}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('button,label.drop,.chip');if(!b){window.__tap=null;return}const ds=Object.entries(b.dataset);window.__tap=ds.length?b.tagName.toLowerCase()+ds.map(([k,v])=>'[data-'+k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())+'="'+CSS.escape(v)+'"]').join(''):null},true);
 (()=>{let x0=null,y0=null,t0=0,tg=null;const ph=document.getElementById('ph');ph.addEventListener('pointerdown',e=>{if(tab!==1||prev)return;tg=e.target;if(tg.closest('input,textarea,.pick,.sug'))return;x0=e.clientX;y0=e.clientY;t0=Date.now()});ph.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0,dt=Date.now()-t0;x0=null;const sh=document.querySelector('#ph .gsheet');if(sh){if(dy>70&&Math.abs(dx)<60&&tg.closest('.gsheet')){const c=sh.querySelector('[data-gx]');c&&c.click()}return}if(dt>700||Math.abs(dx)<70||Math.abs(dy)>50)return;const card=document.querySelector('#ph .card');if(!card)return;const btn=dx<0?card.querySelector('.go[data-n="1"]'):card.querySelector('.back[data-n="-1"]');if(btn){const sw=document.createElement('div');sw.className='swipe-hint';btn.click()}})})();
 document.addEventListener('scroll',e=>{},true);document.addEventListener('input',e=>{if(!e.target.closest('#ph .card'))return;setTimeout(()=>{const l=document.querySelector('#ph .live');if(l)l.innerHTML=liveCard()},0)});
@@ -1372,7 +1374,7 @@ document.addEventListener('change',e=>{const u=e.target.dataset.up;if(!u||!e.tar
 draw();
 window.__ownOpen=k=>{const v=S[k];if(Array.isArray(v)?v.includes("Annet"):v==="Annet"){OWN=k;draw()}};
 window.__calOpen=k=>{if(S[Object.keys({start:1,deadline:1,visible:1}).find(x=>({start:"startDate",deadline:"deadlineDate",visible:"visDate"})[x]===k)]==="Dato"){CALO=k;draw()}};
-window.__t={set:o=>{Object.assign(S,o);draw()},go:n=>{i=n;draw()},get:()=>S,step:()=>i,country:()=>C,setCountry:v=>{if(['no','se','dk'].includes(v)){C=v;draw()}}};
+window.__t={set:o=>{Object.assign(S,o);draw()},go:n=>{i=n;draw()},get:()=>S,step:()=>i,country:()=>C,setCountry:v=>{if(['no','se','dk'].includes(v)){C=v;draw()}},logged:()=>LOGGED,miss:()=>MISS(i).length,firms:()=>FIRMS,orgRefresh:()=>{const r=document.getElementById('orgres');if(r)r.innerHTML=orgRes()},lsent:()=>{LST=1;draw();setTimeout(()=>{const c=document.getElementById('lcode');if(c)c.focus()},60)},verOpen:()=>{VERO=true;VST=0;draw();setTimeout(()=>{const c=document.getElementById('vcode');if(c)c.focus()},60)},login:(o,n)=>{Object.assign(S,o);LOGGED=true;VER=true;LOGO=false;VERO=false;prev=false;PVMID=false;tab=1;i=Number.isInteger(n)?n:18;draw()}};
 }
 
 </script>
@@ -1397,6 +1399,8 @@ new MutationObserver(fix).observe(ph,{childList:true});})();
 // Lays the form out for the screen it is on, and keeps the answers: in this
 // browser, and as a draft on our server under a secret only this browser holds
 // (the server stores its sha256). The draft gets the advert number AM-xxxxxx.
+// Signs the firm in, or registers it from the register, with a 6-digit code
+// sent by e-mail; the draft then becomes the firm's draft advert.
 (() => {
   const T = window.__t;
   const stage = document.getElementById("stage");
@@ -1427,6 +1431,8 @@ new MutationObserver(fix).observe(ph,{childList:true});})();
     return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
   })();
   let draftId = typeof saved.draftId === "string" ? saved.draftId : null;
+  // Once the firm signed in, the draft belongs to it and is no longer saved as a draft.
+  let claimed = saved.claimed === true;
   let number = typeof saved.number === "string" ? saved.number : "";
   if (number) window.__setAdvertNumber(number);
 
@@ -1450,7 +1456,7 @@ new MutationObserver(fix).observe(ph,{childList:true});})();
     const S = T.get();
     const pics = {};
     for (const k of ["logo", "photo"]) if (typeof S[k] === "string" && S[k].length <= IMG_MAX) pics[k] = S[k];
-    const data = { secret, draftId, number, step: T.step(), country: T.country(), S: { ...answers(), ...pics } };
+    const data = { secret, draftId, number, claimed, step: T.step(), country: T.country(), S: { ...answers(), ...pics } };
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
     } catch {
@@ -1464,7 +1470,7 @@ new MutationObserver(fix).observe(ph,{childList:true});})();
   let sending = false;
   const keepOnServer = async () => {
     const S = T.get();
-    if (sending || !String(S.title || "").trim()) return;
+    if (sending || claimed || !String(S.title || "").trim()) return;
     const content = answers();
     const body = JSON.stringify({ id: draftId, secret, step: Math.min(T.step(), 21), country: T.country() || "no", content });
     if (body === lastSent) return;
@@ -1505,6 +1511,232 @@ new MutationObserver(fix).observe(ph,{childList:true});})();
   };
   for (const ev of ["input", "change", "click"]) document.addEventListener(ev, changed, true);
   window.addEventListener("pagehide", keepLocal);
+
+  // ---- Sign-in and registration ----
+  const MSG = {
+    wrong_code: "Koden er feil eller utløpt.",
+    cooldown: "Vent et minutt før du ber om en ny kode.",
+    limit: "For mange forsøk. Prøv igjen senere.",
+    no_firm: "Ingen firma er knyttet til denne e-posten. Registrer firmaet i stedet.",
+    not_open: "Registreringen for arbeidsgivere åpner snart.",
+    taken: "Firmaet er allerede registrert. Logg inn med e-posten som eier kontoen.",
+    closed: "Firmaet er slettet eller under avvikling i registeret.",
+    missing: "Vi fant ikke firmaet i registeret.",
+    register_down: "Registeret svarer ikke akkurat nå. Prøv igjen om litt.",
+    country: "Foreløpig kan bare norske firmaer registreres.",
+    mail: "Vi kunne ikke sende koden. Prøv igjen.",
+    invalid: "Sjekk feltene og prøv igjen.",
+  };
+  const fail = (after, key) => {
+    const anchor = [].concat(after).map((id) => document.getElementById(id)).find(Boolean);
+    if (!anchor) return;
+    let p = document.querySelector("[data-am-err]");
+    if (!p) {
+      p = document.createElement("p");
+      p.className = "vmiss";
+      p.setAttribute("data-am-err", "1");
+      p.setAttribute("role", "alert");
+    }
+    p.textContent = MSG[key] || "Noe gikk galt. Prøv igjen.";
+    p.hidden = false;
+    anchor.insertAdjacentElement("afterend", p);
+  };
+  const clearFail = () => document.querySelector("[data-am-err]")?.remove();
+  const post = async (url, body) => {
+    try {
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return await res.json().catch(() => ({ ok: false }));
+    } catch {
+      return { ok: false };
+    }
+  };
+  const mailOk = (v) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(v || "").trim());
+  // A sheet can be drawn again between typing and the press (the field's blur
+  // redraws the page), so the last typed values are kept here.
+  const typed = {};
+  document.addEventListener(
+    "input",
+    (e) => {
+      const t = e.target;
+      if (t instanceof HTMLInputElement && ["lmail", "lcode", "vcode"].includes(t.id)) typed[t.id] = t.value;
+    },
+    true,
+  );
+  const val = (id) => {
+    const el = document.getElementById(id);
+    return String(el && el.value ? el.value : typed[id] || "");
+  };
+  let busy = false;
+  const hold = async (button, work) => {
+    if (busy) return;
+    busy = true;
+    button?.setAttribute("aria-busy", "true");
+    try {
+      await work();
+    } finally {
+      busy = false;
+      button?.removeAttribute("aria-busy");
+    }
+  };
+  const signedIn = (r) => {
+    claimed = true;
+    if (r.number) {
+      number = r.number;
+      window.__setAdvertNumber(number);
+    }
+    document.body.classList.add("am-in");
+    T.login(r.firm);
+    keepLocal();
+  };
+  const draft = () => (draftId ? { id: draftId, secret } : null);
+
+  // On the window, so it runs before the page's own sign-in handler (a capture listener on the document).
+  window.addEventListener(
+    "click",
+    (e) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el) return;
+      const stop = () => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      };
+
+      // Login sheet: send the code.
+      const lsend = el.closest("[data-lsend]");
+      if (lsend) {
+        const email = val("lmail").trim();
+        if (!mailOk(email)) return; // the page marks the field itself
+        stop();
+        hold(lsend, async () => {
+          clearFail();
+          const r = await post("/api/annonse/kode", { email, purpose: "login" });
+          if (r.ok) {
+            T.set({ email });
+            T.lsent();
+          } else fail("lmail", r.error);
+        });
+        return;
+      }
+      // Login sheet: the code.
+      const lok = el.closest("[data-lok]");
+      if (lok) {
+        const code = val("lcode").replace(/\D/g, "");
+        if (code.length !== 6) return;
+        stop();
+        hold(lok, async () => {
+          clearFail();
+          const r = await post("/api/annonse/logg-inn", { email: T.get().email || val("lmail"), code, draft: draft() });
+          if (r.ok && r.firm) signedIn(r);
+          else fail("lcode", r.error);
+        });
+        return;
+      }
+      // "Firmaet deres": Next sends the code that confirms the login address.
+      const next = el.closest('[data-n="1"]');
+      if (next && T.step() === 16 && !T.logged() && T.miss() === 0) {
+        stop();
+        hold(next, async () => {
+          const r = await post("/api/annonse/kode", { email: T.get().email, purpose: "register" });
+          if (r.ok) T.verOpen();
+          else {
+            fail(["email", "phone", "contact"], r.error);
+          }
+        });
+        return;
+      }
+      const vre = el.closest("[data-vre]");
+      if (vre) {
+        stop();
+        hold(vre, async () => {
+          clearFail();
+          const r = await post("/api/annonse/kode", { email: T.get().email, purpose: "register" });
+          const h = document.getElementById("vsent");
+          if (r.ok && h) h.hidden = false;
+          else if (!r.ok) fail("vcode", r.error);
+        });
+        return;
+      }
+      // The code: the account and the firm are created, the firm is signed in.
+      const vok = el.closest("[data-vok]");
+      if (vok) {
+        const code = val("vcode").replace(/\D/g, "");
+        if (code.length !== 6) return;
+        stop();
+        hold(vok, async () => {
+          clearFail();
+          const S = T.get();
+          const org = Array.isArray(S.orgSel) ? S.orgSel[1] : "";
+          const r = await post("/api/annonse/registrer", {
+            email: S.email,
+            code,
+            org,
+            contact: S.contact,
+            phone: S.phone,
+            invWay: S.invWay,
+            invMail: S.invMail,
+            invRef: S.invRef,
+            country: T.country(),
+            draft: draft(),
+          });
+          if (r.ok && r.firm) signedIn(r);
+          else fail("vcode", r.error);
+        });
+      }
+    },
+    true,
+  );
+
+  // The register search of "Firmaet deres": hits from the Norwegian register.
+  let searchTimer = 0;
+  let lastQ = "";
+  document.addEventListener(
+    "input",
+    (e) => {
+      if (!(e.target instanceof HTMLInputElement) || e.target.id !== "org") return;
+      const q = e.target.value.trim();
+      const firms = T.firms()[T.country()] || [];
+      clearTimeout(searchTimer);
+      if (T.country() !== "no" || q.length < 2) return;
+      const digits = q.replace(/\D/g, "");
+      // A number is looked up when it is whole; until then nothing is said.
+      if (/^[\d\s-]+$/.test(q) && digits.length < 9) {
+        setTimeout(() => {
+          const r = document.getElementById("orgres");
+          if (r) r.innerHTML = "";
+        }, 0);
+        return;
+      }
+      searchTimer = setTimeout(async () => {
+        if (q === lastQ) return;
+        lastQ = q;
+        try {
+          const res = await fetch(`/api/annonse/firma-sok?q=${encodeURIComponent(q)}`);
+          const r = await res.json();
+          if (!r || !Array.isArray(r.hits)) return;
+          firms.length = 0;
+          for (const h of r.hits) firms.push(h);
+          if (document.getElementById("org")?.value.trim() === q) T.orgRefresh();
+        } catch {}
+      }, 300);
+    },
+    true,
+  );
+
+  // After a reload: still signed in while the session cookie lives.
+  if (claimed && saved.S && saved.S.orgSel) {
+    fetch("/api/annonse/meg")
+      .then((r) => r.json())
+      .then((r) => {
+        if (r && r.signedIn) {
+          document.body.classList.add("am-in");
+          T.login({}, Number.isInteger(saved.step) && saved.step <= 18 ? saved.step : 18);
+        } else {
+          claimed = false;
+          keepLocal();
+        }
+      })
+      .catch(() => {});
+  }
 })();
 </script>
 </body>
