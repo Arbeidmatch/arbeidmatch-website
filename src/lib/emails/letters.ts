@@ -973,6 +973,39 @@ export function firmAdvertOfficeLetter(args: {
   };
 }
 
+/** The office letter when a firm buys an advert bundle in its panel: invoice the whole bundle (14 days). */
+export function firmBundleOfficeLetter(args: {
+  firm: string;
+  orgNumber: string;
+  size: number;
+  subtotal: number;
+  total: number;
+  validUntil: string;
+}): Letter {
+  const kr = (n: number) => `${n.toLocaleString("nb-NO").replace(/\s/g, " ")} kr`;
+  const until = args.validUntil.split("-").reverse().join(".");
+  return {
+    subject: `Annonsepakke kjøpt - ${args.firm}, ${args.size} annonser`,
+    html: buildArbeidmatchLetter({
+      title: "Annonsepakke kjøpt",
+      innerHtml: [
+        letterParagraph("Et firma kjøpte en annonsepakke i Min side. Send faktura på hele pakken, 14 dager."),
+        letterFacts([
+          { label: "Firma", value: args.firm },
+          { label: "Org.nr.", value: args.orgNumber },
+          { label: "Pakke", value: `${args.size} annonser, Synlig 30 dager` },
+          { label: "Eks. mva", value: kr(args.subtotal) },
+          { label: "Med mva", value: kr(args.total) },
+          { label: "Gyldig til", value: until },
+        ]),
+      ].join(""),
+      lang: "no",
+      internal: true,
+      recipient: "post@arbeidmatch.no",
+    }),
+  };
+}
+
 /** The 6-digit code that signs a firm in, or creates its account, on the advert form (arbeidmatch.no/annonse/skriv). */
 export function firmAdvertCodeLetter(args: { code: string; to: string; unsubscribeUrl: string; purpose: "login" | "register" }): Letter {
   const register = args.purpose === "register";

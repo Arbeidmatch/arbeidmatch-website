@@ -404,6 +404,7 @@
       if (r && r.signedIn) {
         session = true;
         document.body.classList.add("am-in");
+        if (window.__b && r.bundlesLeft) window.__b.set(r.bundlesLeft, "");
         const step = Number.isInteger(saved.step) && saved.step >= 0 && saved.step <= 20 ? saved.step : T.step();
         T.login(r.firm || {}, claimed ? Math.max(step, 1) : step);
         if (!claimed) claimForSession();

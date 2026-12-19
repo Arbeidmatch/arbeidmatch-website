@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 
-import { claimDraft, cleanDraft, sessionFirm } from "@/lib/annonse/firmAccount";
+import { claimDraft, cleanDraft, jobbos, sessionFirm } from "@/lib/annonse/firmAccount";
 import { getRateLimitResult, noStoreJson } from "@/lib/apiSecurity";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,15 @@ export async function GET(request: NextRequest) {
   const rate = getRateLimitResult(request, "annonse-meg", 120, 10 * 60 * 1000);
   if (rate.limited) return noStoreJson({ signedIn: false }, { status: 429 });
   const me = await sessionFirm(request);
-  return noStoreJson(me ? { signedIn: true, firm: me.view } : { signedIn: false });
+  if (!me) return noStoreJson({ signedIn: false });
+  // The adverts left in the firm's bundles, for the package step's note.
+  let bundlesLeft = 0;
+  const db = jobbos();
+  if (db) {
+    const { data } = await db.rpc("firm_bundles_left", { p_firm: me.firmId });
+    bundlesLeft = ((data ?? []) as { left_count: number }[]).reduce((n, b) => n + Number(b.left_count || 0), 0);
+  }
+  return noStoreJson({ signedIn: true, firm: me.view, bundlesLeft });
 }
 
 /** A signed-in firm starts a new advert: its draft becomes the firm's draft advert at once. */

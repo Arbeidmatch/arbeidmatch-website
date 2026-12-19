@@ -17,12 +17,13 @@
 //
 // Run: node scripts/build-annonse-form.mjs
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 const ROOT = join(import.meta.dirname, "..");
 const SOURCE = join(ROOT, "docs", "mockups", "firm-advert-2026-12-18.html");
 const OUT = join(ROOT, "public", "annonse-form", "index.html");
+const PANEL_OUT = join(ROOT, "public", "annonse-panel", "index.html");
 const SHA256 = "85a6d263e583860e4147a73f28cce33602a2cb220d24bee93a57867d9d814299";
 
 const raw = readFileSync(SOURCE);
@@ -130,6 +131,47 @@ patch("no invented sign-in data", INVENTED, "", 2);
 patch("recruit summary row", 'row("Pakke",S.pk?t(PK[S.pk][0])', 'row("Pakke",S.pk?t(S.pk==="rek"?"Vi rekrutterer for dere":PK[S.pk][0])');
 patch("terms link", `<a href="#" onclick="return false">\${t('vilkårene for annonser')}</a>`, `<a href="/annonse/vilkar" target="_blank" rel="noopener">\${t('vilkårene for annonser')}</a>`);
 patch("privacy link", `<a href="#" onclick="return false">\${t('personvernerklæringen')}</a>`, `<a href="/privacy" target="_blank" rel="noopener">\${t('personvernerklæringen')}</a>`);
+
+// Advert bundles: the adverts left in the firm's bundles and until when, for the
+// form's package step and for the panel.
+patch("bundle handle", "let BUND=0,BUNDO=null;",
+  "let BUND=0,BUNDO=null,BUNDU='';window.__b={set:(n,u)=>{BUND=n||0;BUNDU=u||'';BUNDO=null;draw()},open:()=>BUNDO,close:()=>{BUNDO=null;draw()}};");
+// After sending, the firm finds its adverts in its panel.
+patch("panel link after sending", '<button class="go" data-prev="1">${t("Se annonsen")}</button></div>',
+  '<button class="go" data-prev="1">${t("Se annonsen")}</button></div>${LOGGED?\'<p class="hint"><a href="/annonse/min-side">Mine annonser ›</a></p>\':""}');
+
+// The firm's panel (Min side, Annonser) is the approved page's third tab, built
+// from the same page with its own keeper: the firm's real adverts and bundles;
+// the parts that need data or services that do not exist yet (statistics,
+// sources, the AI assistant, boosts, past adverts, invoices) are left out.
+let panel = html;
+function panelPatch(name, from, to, times = 1) {
+  const n = panel.split(from).length - 1;
+  if (n !== times) throw new Error(`panel patch "${name}": found ${n} times, expected ${times}`);
+  panel = panel.split(from).join(to);
+}
+function panelCut(name, from, until) {
+  const a = panel.indexOf(from);
+  const b = panel.indexOf(until, a);
+  if (a < 0 || b < 0 || panel.indexOf(from, a + 1) >= 0) throw new Error(`panel cut "${name}": not found once`);
+  panel = panel.slice(0, a) + panel.slice(b);
+}
+panelPatch("panel title", "<title>Ny stillingsannonse | ArbeidMatch</title>", "<title>Mine annonser | ArbeidMatch</title>");
+panelPatch("panel tab", "let i=0,tab=1,open=false;", "let i=0,tab=3,open=false;");
+panelPatch("panel fills the screen", "</style>\n</head>", ".phone,.stage.desk .phone,.stage:not(.desk) .phone{min-height:100vh!important;min-height:100dvh!important;height:auto!important}</style>\n</head>");
+panelPatch("real adverts",
+  "<div class=\"dad\"><div class=\"dadt\"><b>${esc(t(S.title||'Maler'))}</b><span>${t('Annonse-ID')} <code>${ADID}</code> · ${t('Synlig')}, 30 ${t('dager')} · ${t('16 dager igjen')}</span></div><span class=\"stt live\">${t('Publisert')}</span></div>",
+  "${window.__PADS?window.__PADS():''}");
+panelCut("no statistics, sources, assistant or boosts", "\n  ${boostOn}", "<p class=\"dsec\">${t('Annonsepakker')}</p>");
+panelPatch("bundle prices at the firm's tier", "const full=4400*n,pr=Math.round(full*(100-p)/100);",
+  "const PB=window.__PB||null;const full=(PB?PB.synlig30:PRX().synlig[30])*n,pr=PB?(n===5?PB.price5:PB.price10):Math.round(full*(100-p)/100);");
+panelPatch("bundle valid until", "${t('gyldig til')} 18.12.2027", "${t('gyldig til')} ${BUNDU}");
+panelCut("no past adverts or invoices yet", "<p class=\"dsec\">${t('Tidligere annonser')}</p>", "\n  </div>${BUNDO?");
+const PANEL_KEEPER = readFileSync(join(ROOT, "scripts", "annonse-panel-keeper.js"), "utf8");
+panelPatch("panel keeper", "</body>", `<script>\n${PANEL_KEEPER}</script>\n</body>`);
+mkdirSync(dirname(PANEL_OUT), { recursive: true });
+writeFileSync(PANEL_OUT, panel);
+console.log(`wrote ${PANEL_OUT} (${(panel.length / 1024).toFixed(0)} KiB)`);
 
 const KEEPER = readFileSync(join(ROOT, "scripts", "annonse-form-keeper.js"), "utf8");
 patch("keeper", "</body>", `<script>\n${KEEPER}</script>\n</body>`);

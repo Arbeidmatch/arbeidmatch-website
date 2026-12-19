@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
       // The firm advert form he approved on 18 December 2026, built by
       // scripts/build-annonse-form.mjs; not linked until sign-in and sending are built.
       { source: "/annonse/skriv", destination: "/annonse-form/index.html" },
+      // The firm's panel: its adverts and advert bundles (the same approved page, third tab).
+      { source: "/annonse/min-side", destination: "/annonse-panel/index.html" },
     ];
   },
   async redirects() {
