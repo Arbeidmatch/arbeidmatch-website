@@ -384,13 +384,13 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
               {applyButton}
             </div>
             {/* His words, 17 December 2026: on a computer the four reactions sit right under Søk direkte. */}
-            <MarketReactions id={job.id} title={v.title} hearts={job.hearts} shares={job.shares} lang={lang} />
+            <MarketReactions id={job.id} title={v.title} place={job.place} pay={v.payStated ? v.pay : null} hearts={job.hearts} shares={job.shares} lang={lang} />
           </aside>
         </div>
       </section>
 
       {/* Tablet and phone: the same four down the right edge, above the bottom bar. */}
-      <MarketReactions id={job.id} title={v.title} hearts={job.hearts} shares={job.shares} lang={lang} />
+      <MarketReactions id={job.id} title={v.title} place={job.place} pay={v.payStated ? v.pay : null} hearts={job.hearts} shares={job.shares} lang={lang} />
 
       {/* Tablet and phone: Check if I fit always in reach. */}
       <div className="jobbar">

@@ -665,12 +665,17 @@ function KeepIcon() {
 export function MarketReactions({
   id,
   title,
+  place,
+  pay,
   hearts,
   shares,
   lang = "en",
 }: {
   id: string;
   title: string;
+  /** The town and a stated pay, for the text a share carries. */
+  place?: string | null;
+  pay?: string | null;
   hearts?: number | null;
   shares?: number | null;
   lang?: MarketLang;
@@ -738,7 +743,7 @@ export function MarketReactions({
           aria-label={sharesShown === null ? t.send : `${t.send}, ${t.sharesLabel(sharesShown)}`}
           onClick={async () => {
             // On a phone: the phone's own share sheet. Our window only where there is none.
-            const result = await shareFromPhone({ title, url: marketShareUrl(id, lang), lang });
+            const result = await shareFromPhone({ title, url: marketShareUrl(id, lang), place, pay, lang });
             if (result === "shared") {
               countSend();
               // Back from the sheet: the first comment waits in our window.
@@ -774,7 +779,7 @@ export function MarketReactions({
 
       <Dialog open={dialog === "send" || dialog === "comment"} onClose={() => setDialog(null)} title={t.sendTitle}>
         {dialog === "send" ? <p>{t.sendLead}</p> : null}
-        {dialog ? <SharePanel job={{ title, url: marketShareUrl(id, lang), lang }} onShare={countSend} afterPhone={dialog === "comment"} /> : null}
+        {dialog ? <SharePanel job={{ title, url: marketShareUrl(id, lang), place, pay, lang }} onShare={countSend} afterPhone={dialog === "comment"} /> : null}
         <div className="mj-dlg-a">
           <button type="button" className="btn ghost" onClick={() => setDialog(null)}>
             {t.close}
