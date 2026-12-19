@@ -16,7 +16,7 @@ describe("the website letter, aligned with the ATS", () => {
   });
 
   it("never names the system to the reader (his word, 19 December 2026)", () => {
-    expect(html).toContain("vårt eget system, i beta");
+    expect(html).toContain("Sendt fra vårt eget system.");
     expect(html).not.toContain("RecOS");
     expect(html).not.toContain("ArbeidMatch ATS");
   });
