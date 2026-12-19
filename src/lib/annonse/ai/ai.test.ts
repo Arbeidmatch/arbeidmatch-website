@@ -30,8 +30,10 @@ describe("assistant connection: OAuth pieces", () => {
   it("names the assistant from its registration", () => {
     expect(kindOf("Claude", ["https://claude.ai/api/mcp/auth_callback"])).toBe("claude");
     expect(kindOf("", ["https://chatgpt.com/connector_platform_oauth_redirect"])).toBe("chatgpt");
-    expect(kindOf("Microsoft Copilot", ["https://x.example/cb"])).toBe("copilot");
     expect(kindOf("Gemini", ["https://x.example/cb"])).toBe("other");
+    // A name is never trusted: only where the assistant sends the firm back.
+    expect(kindOf("Claude", ["https://evil.example/cb"])).toBe("other");
+    expect(kindOf("ChatGPT", ["https://chatgpt.com.evil.example/cb"])).toBe("other");
   });
 });
 
@@ -51,6 +53,10 @@ describe("assistant connection: the form's lists and checks", () => {
     const a = cleanAnswers({ title: "Tømrer", places: ["Trondheim"], count: 2, secret: "x", qs: [{ k: "req:Fagbrev", must: true }] });
     expect(a).toMatchObject({ title: "Tømrer", places: ["Trondheim"], city: "Trondheim", count: 2, pre: "Ja" });
     expect(a).not.toHaveProperty("secret");
+    // Chip values the page draws as they are: only the form's own.
+    const b = cleanAnswers({ wdays: ["Ukedager", "<img src=x onerror=alert(1)>"], lic: ["B", "<b>"], type: "<script>", industry: ["7115", "x<"], places: ["Trondheim", "<i>"] });
+    expect(b).toMatchObject({ wdays: ["Ukedager"], lic: ["B"], industry: ["7115"], places: ["Trondheim"] });
+    expect(b).not.toHaveProperty("type");
   });
 
   it("names what the form still misses", () => {

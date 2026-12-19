@@ -29,11 +29,25 @@ export function siteOrigin(request: NextRequest): string {
   return `${proto}://${host}`;
 }
 
-export function kindOf(name: string, redirectUris: string[]): Kind {
-  const hay = `${name} ${redirectUris.join(" ")}`.toLowerCase();
-  if (/claude|anthropic/.test(hay)) return "claude";
-  if (/chatgpt|openai/.test(hay)) return "chatgpt";
-  if (/copilot|microsoft/.test(hay)) return "copilot";
+/**
+ * Which assistant asks, by where it sends the firm back, never by the name it
+ * gives itself (anyone may register as "Claude"). Anything else is "Annen assistent".
+ */
+const HOSTS: [Kind, RegExp][] = [
+  ["claude", /^(claude\.ai|claude\.com)$/],
+  ["chatgpt", /^(chatgpt\.com|chat\.openai\.com)$/],
+  ["copilot", /^(copilot\.microsoft\.com|([a-z0-9-]+\.)*copilot\.microsoft\.com)$/],
+];
+export function kindOf(_name: string, redirectUris: string[]): Kind {
+  const hosts = redirectUris.map((u) => {
+    try {
+      const url = new URL(u);
+      return url.protocol === "https:" ? url.hostname.toLowerCase() : "";
+    } catch {
+      return "";
+    }
+  });
+  for (const [kind, host] of HOSTS) if (hosts.length && hosts.every((h) => host.test(h))) return kind;
   return "other";
 }
 

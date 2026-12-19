@@ -63,6 +63,11 @@ export const FIELDS: readonly Field[] = [
 ];
 
 const KEYS = new Set(FIELDS.map((f) => f.key));
+/** "Annet" is a chip of these lists on the page too. */
+const WITH_OTHER = new Set(["type", "arr", "ben", "wlang", "req", "certs"]);
+const ALLOWED = new Map(
+  FIELDS.filter((f) => f.options).map((f) => [f.key, new Set([...(f.options ?? []), ...(WITH_OTHER.has(f.key) ? ["Annet"] : [])])]),
+);
 const LIST_KEYS = new Set(FIELDS.filter((f) => f.kind === "many" || f.kind === "list").map((f) => f.key));
 
 /** The bransje the form files an occupation under (the page's depOf). */
@@ -126,17 +131,32 @@ export function cleanAnswers(raw: unknown): Record<string, unknown> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     if (!KEYS.has(k)) continue;
+    const allowed = ALLOWED.get(k);
     if (LIST_KEYS.has(k)) {
       if (!Array.isArray(v)) continue;
+      // Chips keep only the form's own values: the page draws them as they are.
       out[k] = k === "qs"
         ? v.filter((q) => q && typeof q === "object" && typeof (q as { k?: unknown }).k === "string").slice(0, 10)
             .map((q) => ({ k: String((q as { k: string }).k).slice(0, 200), must: Boolean((q as { must?: unknown }).must) }))
-        : v.map((x) => String(x).slice(0, 200)).slice(0, 20);
+        : k === "industry"
+          ? v.map(String).filter((x) => /^\d{4}$/.test(x)).slice(0, 1)
+          : k === "places"
+            ? v.map((x) => String(x).slice(0, 80)).filter((x) => findPlace(x).some((p) => p.place === x)).slice(0, 6)
+            : allowed
+              ? [...new Set(v.map(String).filter((x) => allowed.has(x)))]
+              : [];
+    } else if (allowed) {
+      if (typeof v === "string" && allowed.has(v)) out[k] = v;
     } else if (k === "count") {
       const n = Math.round(Number(v));
       if (n >= 1 && n <= 50) out[k] = n;
     } else if (typeof v === "string" || typeof v === "number") {
-      out[k] = String(v).slice(0, k === "about" ? 1000 : 4000);
+      // Text as text: no markup reaches the page, pay as digits, dates as yyyy-mm-dd.
+      const text = String(v).replace(/[<>]/g, "").slice(0, k === "about" ? 1000 : 4000);
+      if (/^pay[012]$/.test(k)) out[k] = text.replace(/[^\d ]/g, "").trim().slice(0, 9);
+      else if (k === "startDate" || k === "deadlineDate") {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(text)) out[k] = text;
+      } else out[k] = text;
     }
   }
   if (typeof out.headline === "string") out.headline = (out.headline as string).slice(0, 60);

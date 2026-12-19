@@ -52,8 +52,6 @@ const yes2 = await json(await fetch(`${BASE}/api/annonse/ai`, { method: "POST", 
 const code = new URL(yes2.redirect).searchParams.get("code");
 const t1 = await tok({ grant_type: "authorization_code", code, code_verifier: verifier, client_id: reg.client_id, redirect_uri: redirect });
 check("code for tokens", !!t1?.access_token && !!t1?.refresh_token);
-const again = await tok({ grant_type: "authorization_code", code, code_verifier: verifier, client_id: reg.client_id, redirect_uri: redirect });
-check("a code works once", again?.error === "invalid_grant");
 
 let access = t1.access_token;
 let n = 1;
@@ -91,6 +89,18 @@ const t2 = await tok({ grant_type: "refresh_token", refresh_token: t1.refresh_to
 check("refresh gives new tokens", !!t2?.access_token && t2.refresh_token !== t1.refresh_token);
 access = t2.access_token;
 
+// A code used twice is refused, and the grant it came from ends (a stolen code): checked last but one.
+const again = await tok({ grant_type: "authorization_code", code, code_verifier: verifier, client_id: reg.client_id, redirect_uri: redirect });
+check("a code works once", again?.error === "invalid_grant");
+const afterReuse = await rpc("tools/list", {});
+check("a reused code ends the grant", afterReuse.status === 401);
+// Connect again for the Min side checks.
+const az3 = await fetch(auth, { redirect: "manual" });
+const koble3 = new URL(az3.headers.get("location")).searchParams.get("koble");
+const yes3 = await json(await fetch(`${BASE}/api/annonse/ai`, { method: "POST", headers: { "Content-Type": "application/json", cookie: COOKIE }, body: JSON.stringify({ koble: koble3, allow: true }) }));
+const t3 = await tok({ grant_type: "authorization_code", code: new URL(yes3.redirect).searchParams.get("code"), code_verifier: verifier, client_id: reg.client_id, redirect_uri: redirect });
+access = t3.access_token;
+check("connected again", (await rpc("tools/list", {})).status === 200);
 const grants = await json(await fetch(`${BASE}/api/annonse/ai?grants=1`, { headers: { cookie: COOKIE } }));
 const g = (grants?.grants || []).find(Boolean);
 check("Min side lists the connected assistant", !!g, g ? `${g.kind} ${g.created_at}` : "");
