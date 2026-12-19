@@ -10,9 +10,9 @@
 //   - "Neste" checks the step (the mockup let him walk through without filling);
 //   - invented example data is never shown (firm name, logo initials, register
 //     hits, advert number); the real advert number comes from the server;
-//   - sign-in and registration run against our server (a 6-digit code by
-//     e-mail); the fingerprint sign-in, the package and the send are not built
-//     yet and stay out of reach, as does the AI assistant;
+//   - sign-in, registration, package, summary and send run against our server
+//     (a 6-digit code by e-mail; prices by the Bransje's tier); the fingerprint
+//     sign-in and the AI assistant are not built yet and stay out of reach;
 //   - the answers are kept in the browser and as a draft on our server.
 //
 // Run: node scripts/build-annonse-form.mjs
@@ -62,10 +62,8 @@ body>section.band{padding:0!important}
 .phone,.stage:not(.desk) .phone,.stage.desk .phone{border-radius:0!important;border:0!important;box-shadow:none!important;min-height:100vh;min-height:100dvh}
 .stage:not(.desk) .phone{height:100vh;height:100dvh}
 .aiw{display:none!important}
-.pvacts [data-ps]{display:none!important}
-body.am-in .pvacts [data-pc]{display:none!important}
-[data-toc="19"],[data-toc="20"]{display:none!important}
 [data-lfp]{display:none!important}
+.adlink code{display:none!important}
 `;
 patch("screen css", "</style>\n</head>", `${SCREEN_CSS}</style>\n</head>`);
 
@@ -94,6 +92,25 @@ patch("no invented register hits",
 patch("no AI offer", "if(b.dataset.n==='1'&&i===0&&!AIOFF&&", "if(false&&b.dataset.n==='1'&&i===0&&!AIOFF&&");
 patch("no AI tip", 'const tipT=n=>{if(n>=19)return "";', 'const tipT=n=>{if(n>=19||n===0)return "";');
 
+// Prices follow the price tier of the advert's Bransje (his decision of 19 December
+// 2026: the tiers stay). The table below is the database's (jobbos.price_list) as a
+// first paint; the keeper replaces it with the live rows, and the server prices the
+// order again from the database when it is sent.
+const TIERS = {
+  1: { basis: { 15: 3200, 30: 5200, 60: 8300, 90: 10400 }, synlig: { 15: 4400, 30: 7200, 60: 11500, 90: 14400 }, maks: { 15: 6200, 30: 10200, 60: 16300, 90: 20400 } },
+  2: { basis: { 15: 3350, 30: 5450, 60: 8700, 90: 10900 }, synlig: { 15: 4600, 30: 7550, 60: 12050, 90: 15100 }, maks: { 15: 6500, 30: 10700, 60: 17100, 90: 21400 } },
+  3: { basis: { 15: 4200, 30: 6800, 60: 10850, 90: 13600 }, synlig: { 15: 5750, 30: 9400, 60: 15050, 90: 18850 }, maks: { 15: 8100, 30: 13350, 60: 21300, 90: 26700 } },
+  4: { basis: { 15: 4550, 30: 7400, 60: 11800, 90: 14800 }, synlig: { 15: 6250, 30: 10250, 60: 16350, 90: 20500 }, maks: { 15: 8800, 30: 14500, 60: 23200, 90: 29050 } },
+};
+const DEPT_TIER = {
+  "Bygg og anlegg": 2, "Elektro": 4, "Helse og omsorg": 4, "Hotell, restaurant og service": 1, "Håndverk": 2,
+  "Industri og produksjon": 1, "Landbruk, skog og fiske": 2, "Metall og mekanisk": 3, "Renhold og avfall": 1, "Transport og logistikk": 1,
+};
+patch("tier prices",
+  "const price=(k,d)=>k===\"rek\"?t(\"Pris etter avtale\"):(d?kr(PR[k][d]):t(\"fra\")+\" \"+kr(PR[k][15]));",
+  `let PRT=${JSON.stringify(TIERS)};const DT=${JSON.stringify(DEPT_TIER)};const TIER=()=>DT[curDep()]||2;const PRX=()=>PRT[TIER()]||PRT[2];window.__setPrices=(p,d)=>{if(p&&p[1])PRT=p;if(d)Object.assign(DT,d);draw()};` +
+  "const price=(k,d)=>k===\"rek\"?t(\"Pris etter avtale\"):(d?kr(PRX()[k][d]):t(\"fra\")+\" \"+kr(PRX()[k][15]));");
+
 // The page's state, for the keeper below.
 patch("state handle",
   "window.__t={set:o=>{Object.assign(S,o);draw()},go:n=>{i=n;draw()},get:()=>S};",
@@ -101,11 +118,18 @@ patch("state handle",
   "logged:()=>LOGGED,miss:()=>MISS(i).length,firms:()=>FIRMS,orgRefresh:()=>{const r=document.getElementById('orgres');if(r)r.innerHTML=orgRes()}," +
   "lsent:()=>{LST=1;draw();setTimeout(()=>{const c=document.getElementById('lcode');if(c)c.focus()},60)}," +
   "verOpen:()=>{VERO=true;VST=0;draw();setTimeout(()=>{const c=document.getElementById('vcode');if(c)c.focus()},60)}," +
-  "login:(o,n)=>{Object.assign(S,o);LOGGED=true;VER=true;LOGO=false;VERO=false;prev=false;PVMID=false;tab=1;i=Number.isInteger(n)?n:18;draw()}};");
+  "login:(o,n)=>{Object.assign(S,o);LOGGED=true;VER=true;LOGO=false;VERO=false;prev=false;PVMID=false;tab=1;i=Number.isInteger(n)?n:19;draw()}," +
+  "dept:()=>curDep()||null,priceNow:()=>S.pk&&S.pk!=='rek'&&S.days?PRX()[S.pk][S.days]:null,fb:()=>FB," +
+  "sent:()=>{SENTAT=new Date();CONFO=false;i=steps.length-1;draw()}};");
 
 // Sign-in never fills invented firm, invoice or contact data.
 const INVENTED = "if(!S.orgSel)S.orgSel=FIRMS[C]&&FIRMS[C][0]||null;if(!S.invMail)S.invMail='faktura@eksempel.no';if(!S.invWay)S.invWay='E-post';if(!S.contact)S.contact='Kari Nordmann';if(!S.phone)S.phone='40000000';if(!S.email)S.email='kari@eksempel.no';";
 patch("no invented sign-in data", INVENTED, "", 2);
+
+// The summary of "Vi rekrutterer for dere" names it (the mockup read a package that does not exist there).
+patch("recruit summary row", 'row("Pakke",S.pk?t(PK[S.pk][0])', 'row("Pakke",S.pk?t(S.pk==="rek"?"Vi rekrutterer for dere":PK[S.pk][0])');
+patch("terms link", `<a href="#" onclick="return false">\${t('vilkårene for annonser')}</a>`, `<a href="/annonse/vilkar" target="_blank" rel="noopener">\${t('vilkårene for annonser')}</a>`);
+patch("privacy link", `<a href="#" onclick="return false">\${t('personvernerklæringen')}</a>`, `<a href="/privacy" target="_blank" rel="noopener">\${t('personvernerklæringen')}</a>`);
 
 const KEEPER = readFileSync(join(ROOT, "scripts", "annonse-form-keeper.js"), "utf8");
 patch("keeper", "</body>", `<script>\n${KEEPER}</script>\n</body>`);

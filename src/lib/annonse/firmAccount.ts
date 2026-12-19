@@ -146,6 +146,23 @@ export async function sessionAccount(request: NextRequest): Promise<string | nul
   return error || !data ? null : String(data);
 }
 
+/** The signed-in account with its firm (admin first), from the session cookie. Null when signed out. */
+export async function sessionFirm(
+  request: NextRequest,
+): Promise<{ accountId: string; firmId: string; view: FirmView } | null> {
+  const accountId = await sessionAccount(request);
+  if (!accountId) return null;
+  const db = jobbos();
+  if (!db) return null;
+  const { data, error } = await db.from("accounts").select("email").eq("id", accountId).maybeSingle();
+  const email = error || !data ? "" : String((data as { email?: string }).email ?? "");
+  if (!email) return null;
+  const rows = await accountFirms(email);
+  const row = rows?.find((r) => r.firm_id && r.role === "admin") ?? rows?.find((r) => r.firm_id);
+  if (!row || !row.firm_id) return null;
+  return { accountId, firmId: row.firm_id, view: firmView(row, email) };
+}
+
 /** Moves the draft into the firm as its draft advert. Answers the advert number, or null. */
 export async function claimDraft(accountId: string, firmId: string, draft: { id: string; hash: string } | null): Promise<string | null> {
   if (!draft) return null;

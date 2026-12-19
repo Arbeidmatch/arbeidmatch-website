@@ -36,6 +36,10 @@
   let draftId = typeof saved.draftId === "string" ? saved.draftId : null;
   // Once the firm signed in, the draft belongs to it and is no longer saved as a draft.
   let claimed = saved.claimed === true;
+  // Once sent, this browser starts a new advert next time.
+  let done = false;
+  // The session cookie signs a firm in: a new draft becomes the firm's at once.
+  let session = false;
   let number = typeof saved.number === "string" ? saved.number : "";
   if (number) window.__setAdvertNumber(number);
 
@@ -56,6 +60,7 @@
   };
 
   const keepLocal = () => {
+    if (done) return;
     const S = T.get();
     const pics = {};
     for (const k of ["logo", "photo"]) if (typeof S[k] === "string" && S[k].length <= IMG_MAX) pics[k] = S[k];
@@ -90,6 +95,7 @@
             window.__setAdvertNumber(number);
           }
           keepLocal();
+          if (session && !claimed) claimForSession();
         }
       } else if (res.status === 404 && draftId) {
         // The draft is gone (taken or past its 30 days): the next save starts a new one.
@@ -129,9 +135,18 @@
     country: "Foreløpig kan bare norske firmaer registreres.",
     mail: "Vi kunne ikke sende koden. Prøv igjen.",
     invalid: "Sjekk feltene og prøv igjen.",
+    signed_out: "Logg inn på nytt for å sende annonsen.",
+    already_sent: "Annonsen er allerede sendt.",
+    price_changed: "Prisen er endret. Se den nye prisen og send igjen.",
+    visible_passed: "Datoen for «Synlig fra» har passert. Velg en ny dato.",
+    picture: "Et bilde kan ikke brukes. Bruk JPG, PNG eller WebP under 2 MB.",
+    firm_blocked: "Firmaet kan ikke publisere nå. Kontakt oss.",
+    not_found: "Vi fant ikke annonsen. Last inn siden på nytt.",
+    too_long: "Annonsen eller bildene er for store.",
+    consent: "Kryss av for å sende.",
   };
   const fail = (after, key) => {
-    const anchor = [].concat(after).map((id) => document.getElementById(id)).find(Boolean);
+    const anchor = [].concat(after).map((id) => (id instanceof Element ? id : document.getElementById(id) || document.querySelector(id))).find(Boolean);
     if (!anchor) return;
     let p = document.querySelector("[data-am-err]");
     if (!p) {
@@ -204,6 +219,39 @@
         e.stopImmediatePropagation();
       };
 
+      // "Ja, send": the advert, its package and the tick go to our server.
+      const confok = el.closest("[data-confok]");
+      if (confok) {
+        const S = T.get();
+        if (S.pk !== "rek" && !(S.terms && S.privacy && S.lawful)) return; // the page shakes the tick
+        stop();
+        hold(confok, async () => {
+          clearFail();
+          if (!number) return fail([".confsheet .calfoot"], "not_found");
+          const r = await post("/api/annonse/send", {
+            number,
+            pk: S.pk,
+            days: S.days,
+            visible: S.visible,
+            visDate: S.visDate,
+            seenPrice: T.priceNow(),
+            department: T.dept(),
+            consent: S.pk === "rek" ? undefined : true,
+            content: S,
+          });
+          if (r.ok) {
+            done = true;
+            try {
+              localStorage.removeItem(KEY);
+            } catch {}
+            T.sent();
+          } else {
+            if (r.error === "price_changed") loadPrices();
+            fail([".confsheet .calfoot"], r.error);
+          }
+        });
+        return;
+      }
       // Login sheet: send the code.
       const lsend = el.closest("[data-lsend]");
       if (lsend) {
@@ -325,19 +373,44 @@
     true,
   );
 
-  // After a reload: still signed in while the session cookie lives.
-  if (claimed && saved.S && saved.S.orgSel) {
-    fetch("/api/annonse/meg")
+  // The live price list (the page starts with the copy it was built with).
+  const loadPrices = () =>
+    fetch("/api/annonse/priser")
       .then((r) => r.json())
       .then((r) => {
-        if (r && r.signedIn) {
-          document.body.classList.add("am-in");
-          T.login({}, Number.isInteger(saved.step) && saved.step <= 18 ? saved.step : 18);
-        } else {
-          claimed = false;
-          keepLocal();
-        }
+        if (r && r.ok) window.__setPrices(r.prices, r.depts);
       })
       .catch(() => {});
-  }
+  loadPrices();
+
+  // A signed-in firm's new draft goes straight into the firm.
+  const claimForSession = () => {
+    if (!draftId || claimed) return;
+    post("/api/annonse/meg", { draft: draft() }).then((r) => {
+      if (!r.ok) return;
+      claimed = true;
+      if (r.number) {
+        number = r.number;
+        window.__setAdvertNumber(number);
+      }
+      keepLocal();
+    });
+  };
+
+  // On every load: still signed in while the session cookie lives.
+  fetch("/api/annonse/meg")
+    .then((r) => r.json())
+    .then((r) => {
+      if (r && r.signedIn) {
+        session = true;
+        document.body.classList.add("am-in");
+        const step = Number.isInteger(saved.step) && saved.step >= 0 && saved.step <= 20 ? saved.step : T.step();
+        T.login(r.firm || {}, claimed ? Math.max(step, 1) : step);
+        if (!claimed) claimForSession();
+      } else if (claimed) {
+        claimed = false;
+        keepLocal();
+      }
+    })
+    .catch(() => {});
 })();

@@ -932,6 +932,47 @@ export function errorAlertLetter(args: {
  * the footer already says why the mail came, and the letter said it twice
  * (seen by the owner on 13 September 2026).
  */
+/** To the office: an advert sent from the advert form, or a "Vi rekrutterer for dere" request. No candidate data. */
+export function firmAdvertOfficeLetter(args: {
+  kind: "advert" | "recruit";
+  number: string;
+  title: string;
+  firm: string;
+  orgNumber: string;
+  department: string | null;
+  place: string | null;
+  order: string | null;
+}): Letter {
+  const recruit = args.kind === "recruit";
+  return {
+    subject: recruit
+      ? `Ny forespørsel: Vi rekrutterer for dere - ${args.firm} (${args.number})`
+      : `Ny annonse til kontroll - ${args.firm} (${args.number})`,
+    html: buildArbeidmatchLetter({
+      title: recruit ? "Vi rekrutterer for dere" : "Ny annonse til kontroll",
+      innerHtml: [
+        letterParagraph(
+          recruit
+            ? "Et firma ba oss rekruttere for seg fra annonseskjemaet. Pris etter avtale: ring dem så snart som mulig."
+            : "Et firma sendte en annonse til kontroll. Den venter på ditt svar i varslene i RecOS.",
+        ),
+        letterFacts([
+          { label: "Annonse", value: args.number },
+          { label: "Stilling", value: args.title },
+          { label: "Firma", value: args.firm },
+          { label: "Org.nr.", value: args.orgNumber },
+          { label: "Bransje", value: args.department ?? "" },
+          { label: "Sted", value: args.place ?? "" },
+          { label: "Pakke", value: args.order ?? "" },
+        ]),
+      ].join(""),
+      lang: "no",
+      internal: true,
+      recipient: "post@arbeidmatch.no",
+    }),
+  };
+}
+
 /** The 6-digit code that signs a firm in, or creates its account, on the advert form (arbeidmatch.no/annonse/skriv). */
 export function firmAdvertCodeLetter(args: { code: string; to: string; unsubscribeUrl: string; purpose: "login" | "register" }): Letter {
   const register = args.purpose === "register";
