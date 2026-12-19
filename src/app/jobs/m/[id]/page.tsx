@@ -214,6 +214,10 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
         <Icon name="back" />
         {t.openJobs}
       </JobBackLink>
+      <JobBackLink className="job-fab" href={marketLangHref("/jobs", lang)} aria-label={t.openJobs}>
+        <Icon name="back" />
+        Back
+      </JobBackLink>
       {/* One language per page: with the advert in one language there is nothing to switch to. */}
       {isEmptyAdvert(advertFor(job, lang).words) ? (
         <MarketLanguageSwitch path={marketJobPath(job.id)} current={lang} explicit={job.norwegianRequired === true} />

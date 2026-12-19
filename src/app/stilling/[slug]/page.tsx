@@ -251,6 +251,10 @@ export default async function StillingPage({ params }: Props) {
             <Icon name="back" />
             Open jobs
           </JobBackLink>
+          <JobBackLink className="job-fab" href="/jobs" aria-label="Back to open jobs">
+            <Icon name="back" />
+            Back
+          </JobBackLink>
           <div className="band-g">
             <div>
               <span className="eb">{[company, trade].filter(Boolean).join(" · ") || "Open position"}</span>

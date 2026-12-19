@@ -1082,3 +1082,11 @@ html:has(.ams.mjpage),body:has(.ams.mjpage),html:has(.ams.jobpage),body:has(.ams
 .ams.am-frame{background:#0D1B2A}
 .ams .am-frame-f{display:block;width:100%;height:calc(100vh - 68px);height:calc(100dvh - 68px);border:0;background:#0D1B2A}
 @media (max-width:900px){.ams .am-frame-f{height:calc(100vh - 60px);height:calc(100dvh - 60px)}}
+
+/* His word, 19 December 2026: a Back that stays in reach anywhere on a job page, bottom left on a phone. */
+.ams .job-fab{display:none}
+@media (max-width:1023px){
+  .ams .job-fab{position:fixed;left:12px;bottom:calc(100px + var(--ck-h,0px) + env(safe-area-inset-bottom));z-index:40;display:inline-flex;align-items:center;gap:6px;height:46px;padding:0 18px 0 12px;border-radius:999px;text-decoration:none;color:#fff;font-weight:800;font-size:15px;background:radial-gradient(120% 140% at 50% 10%,#25466A 0%,#14283D 58%,#0A1724 100%);box-shadow:inset 0 0 0 1.5px rgba(226,196,114,.6),inset 0 2px 0 1.5px rgba(255,255,255,.14),0 8px 18px -6px rgba(0,0,0,.75)}
+  .ams .job-fab svg.i{width:20px;height:20px;stroke-width:2.4}
+  .ams .job-fab:active{transform:scale(.95)}
+}

@@ -31,11 +31,12 @@ export function ListExitMemory() {
  * (filters, sort, view, page, place on the page); opened any other way it is the
  * plain link to the whole list.
  */
-export function JobBackLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+export function JobBackLink({ href, className, children, "aria-label": label }: { href: string; className?: string; children: ReactNode; "aria-label"?: string }) {
   return (
     <Link
       className={className}
       href={href}
+      aria-label={label}
       onClick={(e) => {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         if (!listExitFor(window.sessionStorage, window.location.pathname.replace(/\/$/, ""))) return;
