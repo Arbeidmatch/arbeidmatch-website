@@ -32,9 +32,9 @@
     needs_fix: ["Må rettes", "due"],
     approved: ["Godkjent", "paid"],
     paid_or_quota: ["Godkjent", "paid"],
-    live: ["Publisert", "live"],
-    expiring: ["Publisert", "live"],
-    extended: ["Publisert", "live"],
+    live: ["Publisert", "on"],
+    expiring: ["Publisert", "on"],
+    extended: ["Publisert", "on"],
     expired: ["Utløpt", ""],
     archived: ["Arkivert", ""],
     recruit: ["Sendt til oss", "due"],
@@ -45,13 +45,13 @@
   window.__PADS = () => {
     const rows = ads.map((a) => {
       const [label, cls] = STATUS[a.status] || [a.status, ""];
-      const title = a.slug && cls === "live" ? `<a href="/jobb/${encodeURIComponent(a.slug)}">${esc(a.title || "Stilling")}</a>` : esc(a.title || "Stilling");
+      const title = a.slug && cls === "on" ? `<a href="/jobb/${encodeURIComponent(a.slug)}" style="color:inherit">${esc(a.title || "Stilling")}</a>` : esc(a.title || "Stilling");
       const bits = [`Annonse-ID <code>${esc(a.public_id)}</code>`];
       if (a.package) bits.push(esc(PACK[a.package] || a.package) + (a.days ? `, ${a.days} dager` : ""));
       if (a.from_bundle) bits.push("fra pakken");
-      if (cls === "live" && a.live_until) bits.push(`til ${date(a.live_until)}`);
+      if (cls === "on" && a.live_until) bits.push(`til ${date(a.live_until)}`);
       else if (a.sent_at) bits.push(`sendt ${date(a.sent_at)}`);
-      return `<div class="dad"><div class="dadt"><b>${title}</b><span>${bits.join(" · ")}</span></div><span class="stt ${cls}">${label}</span></div>`;
+      return `<div class="dad"><div class="dadt"><b>${title}</b><span>${bits.join(" · ")}</span></div><span class="stt ${cls === "on" ? "paid" : cls}">${label}</span></div>`;
     });
     if (!rows.length) rows.push('<div class="dad"><div class="dadt"><b>Ingen annonser ennå</b><span>Annonsene dere sender, vises her.</span></div></div>');
     return `${rows.join("")}<div style="grid-column:1/-1;display:flex;justify-content:flex-end;margin:4px 0 8px"><a class="go" href="/annonse/skriv" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;min-width:160px;height:44px;padding:0 22px">Ny annonse ›</a></div>`;
