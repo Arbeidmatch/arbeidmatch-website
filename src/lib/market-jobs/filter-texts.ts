@@ -56,6 +56,7 @@ export type FilterTexts = {
   perPage: string;
   next: string;
   previous: string;
+  pageOf: (page: number, pages: number) => string;
   pages: string;
   remove: (label: string) => string;
 };
@@ -110,6 +111,7 @@ const EN: FilterTexts = {
   perPage: "per page",
   next: "Next",
   previous: "Previous",
+  pageOf: (page, pages) => `Page ${page} of ${pages}`,
   pages: "Pages",
   remove: (label) => `Remove ${label}`,
 };
@@ -164,6 +166,7 @@ const NO: FilterTexts = {
   perPage: "per side",
   next: "Neste",
   previous: "Forrige",
+  pageOf: (page, pages) => `Side ${page} av ${pages}`,
   pages: "Sider",
   remove: (label) => `Fjern ${label}`,
 };
@@ -218,6 +221,7 @@ const RO: FilterTexts = {
   perPage: "pe pagină",
   next: "Următoarea",
   previous: "Anterioara",
+  pageOf: (page, pages) => `Pagina ${page} din ${pages}`,
   pages: "Pagini",
   remove: (label) => `Scoate ${label}`,
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -320,6 +320,24 @@ function Rail({
 }
 
 /** The chosen filters as chips that close with one press. */
+
+/** The page numbers in the compact pager: the first three near the start, else the first, the current one with its neighbours, and the last. */
+export function pagesShown(page: number, pages: number): number[] {
+  const want = page <= 3 ? [1, 2, 3, pages] : page >= pages - 2 ? [1, pages - 2, pages - 1, pages] : [1, page - 1, page, page + 1, pages];
+  return [...new Set(want.filter((n) => n >= 1 && n <= pages))].sort((a, b) => a - b);
+}
+
+function ArrowSvg({ d, label }: { d: string; label: string }) {
+  return (
+    <>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={d} />
+      </svg>
+      {label ? <span className="sr-only">{label}</span> : null}
+    </>
+  );
+}
+
 function chipsOf(s: FilterState, options: FilterOptions, t: FilterTexts, lang: MarketLang): Array<{ key: string; label: string; next: FilterState }> {
   const out: Array<{ key: string; label: string; next: FilterState }> = [];
   const tradeLabel = new Map(options.trades.map((o) => [o.value, o.label]));
@@ -613,21 +631,49 @@ export function JobFilters({
         {nowShown === 0 ? <div className="jf-empty">{t.noMatch}</div> : body}
 
         {nowShown > 0 ? (
+          // Approved 19 December 2026: one compact row (first, the pages round the current one, last) and one line below.
           <nav className="jf-pager" aria-label={t.pages}>
-            {nowPage > 1 ? pageLink("prev", nowPage - 1, "jf-pg", t.previous) : null}
-            {Array.from({ length: nowPages }, (_, i) => i + 1).map((p) => pageLink(String(p), p, p === nowPage ? "jf-pg on" : "jf-pg", p, p === nowPage))}
-            {nowPage < nowPages ? pageLink("next", nowPage + 1, "jf-pg", t.next) : null}
-            <label className="jf-per">
-              <span>{t.show}</span>
-              <select className="jf-sel" value={view.per} onChange={(e) => go(withChange(view, { per: Number(e.target.value) }))}>
-                {PER_PAGE_CHOICES.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-              <span>{t.perPage}</span>
-            </label>
+            <div className="jf-pbar">
+              {nowPage > 1 ? (
+                pageLink("prev", nowPage - 1, "jf-pg jf-ar", <ArrowSvg d="M15 18l-6-6 6-6" label={t.previous} />)
+              ) : (
+                <span className="jf-pg jf-ar" aria-hidden="true">
+                  <ArrowSvg d="M15 18l-6-6 6-6" label="" />
+                </span>
+              )}
+              {pagesShown(nowPage, nowPages).map((p, i, all) => (
+                <Fragment key={p}>
+                  {i > 0 && p - all[i - 1] > 1 ? (
+                    <span className="jf-gap" aria-hidden="true">
+                      …
+                    </span>
+                  ) : null}
+                  {pageLink(String(p), p, p === nowPage ? "jf-pg on" : "jf-pg", p, p === nowPage)}
+                </Fragment>
+              ))}
+              {nowPage < nowPages ? (
+                pageLink("next", nowPage + 1, "jf-pg jf-ar", <ArrowSvg d="M9 6l6 6-6 6" label={t.next} />)
+              ) : (
+                <span className="jf-pg jf-ar" aria-hidden="true">
+                  <ArrowSvg d="M9 6l6 6-6 6" label="" />
+                </span>
+              )}
+            </div>
+            <div className="jf-pmeta">
+              <span>{t.pageOf(nowPage, nowPages)}</span>
+              <span className="jf-dot" aria-hidden="true" />
+              <label className="jf-per">
+                <span>{t.show}</span>
+                <select className="jf-sel" value={view.per} onChange={(e) => go(withChange(view, { per: Number(e.target.value) }))}>
+                  {PER_PAGE_CHOICES.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+                <span>{t.perPage}</span>
+              </label>
+            </div>
           </nav>
         ) : null}
       </div>
