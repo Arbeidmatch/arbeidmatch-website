@@ -1,9 +1,11 @@
 import { NextRequest } from "next/server";
 
 import { jobbos, sessionAccount } from "@/lib/annonse/firmAccount";
+import { fileRecruitRequestInRecos } from "@/lib/annonse/recruitToRecos";
 import { getRateLimitResult, noStoreJson } from "@/lib/apiSecurity";
 import { createSmtpTransporter } from "@/lib/createSmtpTransporter";
 import { firmAdvertOfficeLetter } from "@/lib/emails/letters";
+import { notifyError } from "@/lib/errorNotifier";
 import { logApiError } from "@/lib/secureLogger";
 import { getSupabaseAdminClient } from "@/lib/supabaseAdmin";
 
@@ -112,6 +114,7 @@ export async function POST(request: NextRequest) {
 
   let firmId: string;
   let order: string | null = null;
+  let recruitRequestId: string | null = null;
   if (pk === "rek") {
     const r = await db.rpc("submit_recruit_request", {
       p_account: account,
@@ -121,6 +124,7 @@ export async function POST(request: NextRequest) {
     });
     if (r.error) return refusal("annonse-send/recruit", r.error);
     firmId = String((r.data as { firm_id: string }).firm_id);
+    recruitRequestId = String((r.data as { id: string }).id);
   } else {
     if (body.consent !== true) return noStoreJson({ ok: false, error: "consent" }, { status: 400 });
     const days = Number(body.days);
@@ -145,12 +149,33 @@ export async function POST(request: NextRequest) {
     order = `${pk[0].toUpperCase()}${pk.slice(1)}, ${days} dager, ${seen.toLocaleString("nb-NO")} kr eks. mva${visible ? `, synlig fra ${visible.split("-").reverse().join(".")}` : ""}`;
   }
 
+  const { data: firm } = await db.from("firms").select("name,org_number").eq("id", firmId).maybeSingle();
+  const f = firm as { name?: string; org_number?: string } | null;
+  // A test firm (the TEST register list) never writes to the office inbox or to RecOS.
+  const { data: testFirm } = await db.from("test_org_numbers").select("org_number").eq("org_number", f?.org_number ?? "").maybeSingle();
+
+  // "Vi rekrutterer for dere" is work for us: it becomes a client request in RecOS.
+  if (recruitRequestId && !testFirm) {
+    try {
+      const { data: acc } = await db.from("accounts").select("email").eq("id", account).maybeSingle();
+      const filed = await fileRecruitRequestInRecos(admin, {
+        number,
+        recruitRequestId,
+        department,
+        content: answers,
+        firm: { name: f?.name ?? "", orgNumber: f?.org_number ?? "" },
+        accountEmail: (acc as { email?: string } | null)?.email ?? "",
+      });
+      if (!filed) logApiError("annonse-send/recos", new Error(`recruit request ${number} not filed in RecOS`));
+    } catch (recosError) {
+      // The request is kept in JobbOS and the office letter below still goes; the failure is reported.
+      logApiError("annonse-send/recos", recosError);
+      await notifyError({ route: "/api/annonse/send (RecOS)", error: recosError, context: { number } });
+    }
+  }
+
   // The office hears of it at once; the owner's card in RecOS follows from the review worker.
   try {
-    const { data: firm } = await db.from("firms").select("name,org_number").eq("id", firmId).maybeSingle();
-    const f = firm as { name?: string; org_number?: string } | null;
-    // A test firm (the TEST register list) never writes to the office inbox.
-    const { data: testFirm } = await db.from("test_org_numbers").select("org_number").eq("org_number", f?.org_number ?? "").maybeSingle();
     const transporter = testFirm ? null : createSmtpTransporter();
     if (transporter) {
       const places = Array.isArray(content.places) ? (content.places as unknown[]).map(String) : [];
