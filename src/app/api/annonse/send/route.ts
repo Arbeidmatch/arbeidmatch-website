@@ -46,6 +46,9 @@ const MESSAGES: Array<[RegExp, string, number]> = [
  * invoiced and published. "Vi rekrutterer for dere" is kept as a request.
  * The office gets a short notice of either.
  */
+const FORM_ONLY = new Set(["logo", "photo", "terms", "privacy", "lawful", "pk", "days", "visible", "visDate", "placeQ", "indQ", "cty", "indAuto", "fbWhy"]);
+const PRIVATE = new Set(["contact", "phone", "email", "invWay", "invMail", "invRef", "orgSel"]);
+
 export async function POST(request: NextRequest) {
   const rate = getRateLimitResult(request, "annonse-send", 20, 30 * 60 * 1000);
   if (rate.limited) {
@@ -83,10 +86,13 @@ export async function POST(request: NextRequest) {
     if (pk !== "rek" && !["draft", "needs_fix"].includes(a.status)) return noStoreJson({ ok: false, error: "already_sent" }, { status: 409 });
   }
 
-  // Never kept in the advert: the pictures (stored on their own below) and the form's own switches.
+  // Never kept in the advert: the pictures (stored on their own below), the form's own
+  // switches and, for an advert that goes public, the firm's contact and invoicing (the
+  // account and the firm hold those; a recruit request keeps them so we can call).
   const answers: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(content)) {
-    if (["logo", "photo", "terms", "privacy", "lawful"].includes(k)) continue;
+    if (FORM_ONLY.has(k)) continue;
+    if (pk !== "rek" && PRIVATE.has(k)) continue;
     answers[k] = v;
   }
 

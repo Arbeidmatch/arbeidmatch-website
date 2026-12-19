@@ -154,6 +154,8 @@ export type PublicJob = {
    */
   title_en?: string | null;
   trade_no?: string | null;
+  /** A firm advert from JobbOS opens at its own page (/jobb/<slug>), not /stilling/. */
+  href?: string | null;
 };
 
 export type Industry = "construction" | "automotive" | "industry" | "electrical";
@@ -272,6 +274,7 @@ export function jobFacts(job: PublicJob, now: Date = new Date()): string[] {
  * site, beside pages already called bemanning-bygg-anlegg.
  */
 export function jobUrl(job: PublicJob): string | null {
+  if (job.href) return job.href;
   return job.public_slug ? `/stilling/${encodeURIComponent(job.public_slug)}` : null;
 }
 
@@ -421,10 +424,13 @@ export async function fetchPublicJobs(revalidateSeconds?: number): Promise<Publi
       data?: PublicJob[];
       meta?: { total_open_positions?: number; industries?: IndustryCount[]; locations?: LocationCount[]; glimt?: GlimtMeta };
     };
-    const jobs = (body.data ?? []).filter((j) => Boolean(j.public_slug)).map(withOwnLocation);
+    const own = (body.data ?? []).filter((j) => Boolean(j.public_slug)).map(withOwnLocation);
+    // Firm adverts (JobbOS) stand on the same board; the ATS's counts do not hold them.
+    const firm = await firmBoardJobs();
+    const jobs = [...own, ...firm];
     return {
       jobs,
-      totalOpen: body.meta?.total_open_positions ?? jobs.length,
+      totalOpen: (body.meta?.total_open_positions ?? own.length) + firm.length,
       ok: true,
       // The ATS counts these over the whole board. When it has not shipped the
       // change yet the page works them out from what it has, which is right for
@@ -519,7 +525,17 @@ export function jobReference(job: PublicJob): string | null {
  * a hole in the row.
  */
 export function jobCardImage(job: PublicJob): string {
-  if (job.image_url) return `${atsBaseUrl()}${job.image_url}`;
+  if (job.image_url) return /^https?:\/\//.test(job.image_url) ? job.image_url : `${atsBaseUrl()}${job.image_url}`;
   if (job.public_slug) return `${atsBaseUrl()}/api/public/job-card-image/${encodeURIComponent(job.public_slug)}?v=3`;
   return `${atsBaseUrl()}/api/public/job-card-image/fallback`;
+}
+
+/** The live firm adverts as board rows, loaded only when the board is read. */
+async function firmBoardJobs(): Promise<PublicJob[]> {
+  try {
+    const { fetchFirmAdverts, firmAdvertJob } = await import("@/lib/firm-adverts/board");
+    return (await fetchFirmAdverts()).map(firmAdvertJob);
+  } catch {
+    return [];
+  }
 }
