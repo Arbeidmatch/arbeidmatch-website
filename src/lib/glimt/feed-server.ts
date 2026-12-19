@@ -100,7 +100,7 @@ export function glimtPayFacts(payload: PayPayload | null): GlimtPayFacts {
       slug: t.key,
     };
   }
-  // ORDER 950: /pay answers only with at least one trade (pay-page.tsx); without one Glimt offers no Check my pay.
+  // ORDER 950: /info-salary answers only with at least one trade (pay-page.tsx); without one Glimt offers no Check my pay.
   return { trades, tax: payload.tax ?? null, eurNok: payload.fx?.EUR?.nokPerUnit ?? null, monthHours: payload.monthHours ?? null, live: payload.trades.length > 0 };
 }
 

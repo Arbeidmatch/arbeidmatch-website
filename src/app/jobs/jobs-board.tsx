@@ -50,8 +50,8 @@ export async function JobsBoard({ params, token, cached }: { params: Record<stri
   // which the edge does not keep, and the next visitor tries again.
   if (cached && !ok) throw new Error("jobs board unavailable; not kept at the edge");
   // ORDER 820: Glimt draws these same jobs on a phone; the pay check's figures feed its Good to know card.
-  // DEV-SBY7V8: read with the visitor's own preview cookie, as /pay reads it, so Glimt offers Check my pay
-  // exactly where /pay answers (a staff preview while the switch is off, everyone after).
+  // DEV-SBY7V8: read with the visitor's own preview cookie, as /info-salary reads it, so Glimt offers Check my pay
+  // exactly where /info-salary answers (a staff preview while the switch is off, everyone after).
   const payCheck = glimt ? await fetchPayCheck(token, cached ? EDGE_KEEP_SECONDS : undefined) : null;
   const facets = await listFacets();
   // ORDER 689: every choice is read from the address; ?search=, ?location= and

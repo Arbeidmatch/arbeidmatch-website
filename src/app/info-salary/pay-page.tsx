@@ -8,6 +8,7 @@ import { fetchMarketJobs, previewTokenFromCookies } from "@/lib/market-jobs/fetc
 import { parseMarketLang } from "@/lib/market-jobs/i18n";
 import { fetchPayCheck } from "@/lib/pay/fetch";
 import { payJobsFrom } from "@/lib/pay/jobs";
+import { payMetadataFor } from "@/lib/pay/metadata";
 import { tradeBySlug, tradeSlug, type PayLang } from "@/lib/pay/pure";
 
 import { PAY_FRAME_CSS } from "./frame";
@@ -22,19 +23,18 @@ function withLang(path: string, lang: PayLang, frame = false): string {
   return q ? `${path}?${q}` : path;
 }
 
-export function payMetadata(lang: PayLang): Metadata {
-  return {
-    title: lang === "no" ? "Hva blir lønnen din i Norge? | ArbeidMatch" : "What is your salary in Norway? | ArbeidMatch",
-    // Owner-only first (step 14): nothing about the page is indexed until he switches it on.
-    robots: { index: false, follow: false },
-  };
+/** Seconds the visitors' copy of the public read is kept (ORDER 1067 pattern); a preview token never uses it. */
+const PAY_META_KEEP_SECONDS = 300;
+
+export async function payMetadata(lang: PayLang, slug: string | null = null): Promise<Metadata> {
+  return payMetadataFor(lang, slug, await fetchPayCheck(null, PAY_META_KEEP_SECONDS));
 }
 
 /**
- * /pay and /pay/<trade> (ORDER 697). Per request, never cached: while the
+ * /info-salary and /info-salary/<trade> (ORDER 697, moved from /pay by ORDER 1126). Per request, never cached: while the
  * owner's switch is off RecOS answers only a signed-in staff member's preview,
  * so an anonymous visitor gets this site's 404. A trade the payload does not
- * offer (unknown, or without a live figure) falls back to /pay.
+ * offer (unknown, or without a live figure) falls back to /info-salary.
  */
 export async function PayPage({ slug, lang, frame = false }: { slug: string | null; lang: PayLang; frame?: boolean }) {
   const token = await previewTokenFromCookies();
@@ -44,12 +44,12 @@ export async function PayPage({ slug, lang, frame = false }: { slug: string | nu
   let given: string | null = null;
   if (slug !== null) {
     const t = tradeBySlug(payload, slug);
-    if (!t) redirect(withLang("/pay", lang, frame));
+    if (!t) redirect(withLang("/info-salary", lang, frame));
     given = t.key;
   }
   const market = await fetchMarketJobs(token);
   const jobs = payJobsFrom(market.jobs, payload.trades.map((t) => t.jobTradeKey));
-  const here = slug === null ? "/pay" : `/pay/${tradeSlug(given as string)}`;
+  const here = slug === null ? "/info-salary" : `/info-salary/${tradeSlug(given as string)}`;
   const register = candidateRegisterHref("site");
   return (
     // data-pay-check: Glimt's window reads it to know the frame holds the pay check (ORDER 950).

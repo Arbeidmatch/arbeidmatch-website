@@ -8,12 +8,12 @@ describe("payHrefForJobTrade", () => {
   const payload = { trades: [{ key: "carpenter_skilled", jobTradeKey: "carpenter" }, { key: "welder", jobTradeKey: null }] } as unknown as PayPayload;
 
   it("opens the pay trade whose job trade is the job's", () => {
-    expect(payHrefForJobTrade(payload, "carpenter", "en")).toBe("/pay/carpenter-skilled");
-    expect(payHrefForJobTrade(payload, "carpenter", "no")).toBe("/pay/carpenter-skilled?lang=no");
+    expect(payHrefForJobTrade(payload, "carpenter", "en")).toBe("/info-salary/carpenter-skilled");
+    expect(payHrefForJobTrade(payload, "carpenter", "no")).toBe("/info-salary/carpenter-skilled?lang=no");
   });
 
   it("falls back to the general pay check", () => {
-    expect(payHrefForJobTrade(payload, "plumber", "en")).toBe("/pay");
-    expect(payHrefForJobTrade(payload, null, "no")).toBe("/pay?lang=no");
+    expect(payHrefForJobTrade(payload, "plumber", "en")).toBe("/info-salary");
+    expect(payHrefForJobTrade(payload, null, "no")).toBe("/info-salary?lang=no");
   });
 });

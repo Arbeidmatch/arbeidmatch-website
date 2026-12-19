@@ -49,7 +49,7 @@ describe("the candidate pages", () => {
   it("show the pay check question only while the pay check is public, after the pay question, with its link", () => {
     const pay = FAQ_GROUPS.find((g) => g.title === "Pay and contract")?.questions ?? [];
     expect(pay.indexOf(PAY_CHECK_QUESTION)).toBe(pay.indexOf("How much is the pay?") + 1);
-    expect(FAQ_LINKS[PAY_CHECK_QUESTION]).toMatchObject({ label: "Check your pay", href: "/pay" });
+    expect(FAQ_LINKS[PAY_CHECK_QUESTION]).toMatchObject({ label: "Check your pay", href: "/info-salary" });
     expect(faqFor(false).map((f) => f.question)).not.toContain(PAY_CHECK_QUESTION);
     expect(faqFor(true).map((f) => f.question)).toContain(PAY_CHECK_QUESTION);
     const page = read("src/app/for-candidates/questions/page.tsx");

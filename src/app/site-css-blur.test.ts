@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { PAY_FRAME_CSS } from "@/app/pay/frame";
+import { PAY_FRAME_CSS } from "@/app/info-salary/frame";
 
 const css = readFileSync(join(process.cwd(), "src/app/site.css"), "utf8");
 

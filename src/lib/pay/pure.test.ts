@@ -47,7 +47,7 @@ describe("no empty slip (step 5)", () => {
 
   it("the stamp NO FIGURE YET exists nowhere in the page's code", () => {
     const dir = path.join(__dirname, "..", "..");
-    for (const f of ["components/pay/PayCheck.tsx", "lib/pay/pure.ts", "lib/pay/texts.ts", "app/pay/pay-page.tsx"]) {
+    for (const f of ["components/pay/PayCheck.tsx", "lib/pay/pure.ts", "lib/pay/texts.ts", "app/info-salary/pay-page.tsx"]) {
       expect(readFileSync(path.join(dir, f), "utf8")).not.toMatch(/NO FIGURE YET/i);
     }
   });

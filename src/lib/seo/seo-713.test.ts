@@ -6,8 +6,9 @@ import { employmentTypeOf, jobPosting } from "@/components/seo/JobPostingJsonLd"
 import { jobPageLinks, listFacets } from "@/lib/jobs-facets";
 import type { PublicJob } from "@/lib/jobs-fetch";
 import { marketSitemapPaths } from "@/lib/market-jobs/pure";
+import type { PayPayload } from "@/lib/pay/types";
 import { DESCRIPTION_MAX, TITLE_MAX, fitDescription, fitTitle } from "@/lib/seo/meta-length";
-import { SITEMAP_KINDS, facetEntries, jobEntries, pageEntries, sitemapIndexXml, urlsetXml } from "@/lib/seo/sitemaps";
+import { SITEMAP_KINDS, facetEntries, jobEntries, pageEntries, payCheckEntries, sitemapIndexXml, urlsetXml } from "@/lib/seo/sitemaps";
 
 /** ORDER 713: job markup, sitemaps and search-result lengths. */
 
@@ -192,5 +193,22 @@ describe("the shared text of an advert (12 December 2026)", () => {
     expect(advertOpening("**Flislegger** in Trondheim\nlong project\n- item")).toBe("Flislegger in Trondheim long project");
     expect(advertOpening("The employer offers:\n- a")).toBe("");
     expect(advertOpening(null)).toBe("");
+  });
+});
+
+// ORDER 1126: the pay check is in the sitemap only while it is public.
+describe("pay check in the sitemap (ORDER 1126)", () => {
+  const p = (privateTest: boolean, trades = [{ key: "tiler" }, { key: "carpenter_skilled" }]) => ({ ok: true, privateTest, trades }) as unknown as PayPayload;
+  it("lists /info-salary and each trade while public", () => {
+    expect(payCheckEntries(p(false)).map((e) => e.url)).toEqual([
+      "https://www.arbeidmatch.no/info-salary",
+      "https://www.arbeidmatch.no/info-salary/tiler",
+      "https://www.arbeidmatch.no/info-salary/carpenter-skilled",
+    ]);
+  });
+  it("lists nothing when private, empty or unanswered", () => {
+    expect(payCheckEntries(p(true))).toEqual([]);
+    expect(payCheckEntries(p(false, []))).toEqual([]);
+    expect(payCheckEntries(null)).toEqual([]);
   });
 });

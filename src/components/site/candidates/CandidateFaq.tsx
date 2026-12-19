@@ -39,7 +39,7 @@ export const FAQ_LINKS: Record<string, FaqLink> = {
   "Which trades do you recruit for?": { label: "See the open jobs", href: SITE_PATHS.jobs },
   "Who will employ me?": { label: "How employment works", href: SITE_PATHS.candidates },
   "How much is the pay?": { label: "See pay in each advert", href: SITE_PATHS.jobs },
-  [PAY_CHECK_QUESTION]: { label: "Check your pay", href: "/pay" },
+  [PAY_CHECK_QUESTION]: { label: "Check your pay", href: "/info-salary" },
   "Is accommodation included?": { label: "See what each job includes", href: SITE_PATHS.jobs },
   "Do you pay for the trip to Norway?": { label: "See what each job includes", href: SITE_PATHS.jobs },
   "Where are the jobs?": { label: "See jobs by place", href: SITE_PATHS.jobs },

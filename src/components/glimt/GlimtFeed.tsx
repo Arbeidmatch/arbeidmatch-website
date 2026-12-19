@@ -1856,7 +1856,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
         <button type="button" aria-label="Previous" onClick={() => (window.clearInterval(timers.current.page), setPage((p) => Math.max(0, p - 1)))} className="gl-unset" style={{ position: "absolute", left: 0, top: 100, width: "35%", bottom: 170 }} />
         <button type="button" aria-label="Next" onClick={() => (window.clearInterval(timers.current.page), setPage((p) => Math.min(total - 1, p + 1)))} className="gl-unset" style={{ position: "absolute", right: 0, top: 100, width: "65%", bottom: 170 }} />
         <div className="gl-fx" style={{ position: "absolute", left: 26, right: 26, bottom: 70, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          {/* DEV-SBY7V8: only where /pay answers this visitor; otherwise the window opened on a 404. */}
+          {/* DEV-SBY7V8: only where /info-salary answers this visitor; otherwise the window opened on a 404. */}
           {pay.live ? (
             <button type="button" onClick={() => (window.clearInterval(timers.current.page), setPayOpen(true))} className="gl-unset gl-btn gl-gold" style={{ alignSelf: "stretch", height: 54, flex: "none" }}>
               Check my pay
@@ -3683,7 +3683,7 @@ export function GlimtPublicDetails({
  * Glimt, so it leaves out the site's own header and footer under Glimt's close button.
  */
 export function payFrameHref(slug: string | null | undefined): string {
-  return slug ? `/pay/${encodeURIComponent(slug)}?frame=1` : "/pay?frame=1";
+  return slug ? `/info-salary/${encodeURIComponent(slug)}?frame=1` : "/info-salary?frame=1";
 }
 
 /** Marks the pay check's own page; a frame that loaded anything else (a refusal, a 404, a network error) failed. */
@@ -3734,7 +3734,7 @@ export function payFrameCatchLinks(frame: HTMLIFrameElement | null, open: (href:
       if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
       if (a.target && a.target !== "_self") return;
       const url = new URL(a.href, doc.baseURI);
-      if (url.origin !== window.location.origin || url.pathname.startsWith("/pay")) return;
+      if (url.origin !== window.location.origin || url.pathname.startsWith("/info-salary")) return;
       e.preventDefault();
       open(url.href);
     });

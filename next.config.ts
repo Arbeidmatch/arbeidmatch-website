@@ -9,7 +9,7 @@ const contentSecurityPolicy = [
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
   // 'self' on every page, not only /jobs: moving inside the site keeps the policy of the page first opened, so a
-  // visitor who came to /jobs from the home page or /pay had Glimt's Check my pay blocked (DEV-6756ZB).
+  // visitor who came to /jobs from the home page or /info-salary had Glimt's Check my pay blocked (DEV-6756ZB).
   "frame-src 'self' https://challenges.cloudflare.com",
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com`,
   // The pageview beacon is same-origin now (/api/track). ats.arbeidmatch.no was listed for
@@ -21,7 +21,7 @@ const contentSecurityPolicy = [
 
 const projectMapPolicy = contentSecurityPolicy.replace("connect-src 'self'", "connect-src 'self' https://tiles.maps.eox.at https://cache.kartverket.no") + "; worker-src 'self' blob:";
 
-/** /pay may be framed by this site only (Glimt's Check my pay). */
+/** /info-salary may be framed by this site only (Glimt's Check my pay). */
 const payPolicy = contentSecurityPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
 
 const nextConfig: NextConfig = {
@@ -38,6 +38,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // ORDER 1126 (his words, 17 December 2026): the pay check lives at /info-salary; every old /pay address goes there for good, query kept.
+      { source: "/pay", destination: "/info-salary", permanent: true },
+      { source: "/pay/:trade", destination: "/info-salary/:trade", permanent: true },
       // The old advert form gave way to the form of 18 December 2026 (his order, 19 December 2026);
       // the request wizard's prefill (?title=&city=&name=&email=&phone=) travels with it.
       { source: "/annonse/ny", destination: "/annonse/skriv", permanent: false },
@@ -95,9 +98,9 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
-      // DEV-SBY7V8: Glimt on /jobs opens Check my pay as /pay in a frame of its own, so /pay accepts this site's frames.
+      // DEV-SBY7V8: Glimt on /jobs opens Check my pay as /info-salary in a frame of its own, so /info-salary accepts this site's frames.
       {
-        source: "/pay/:path*",
+        source: "/info-salary/:path*",
         headers: [
           { key: "Content-Security-Policy", value: payPolicy },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },

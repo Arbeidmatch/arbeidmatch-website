@@ -26,7 +26,7 @@ function html(state: FlowState, over: Partial<PayCheckProps> = {}): string {
       registerHref="/candidate-register"
       employersHref="/for-employers"
       newsletterHref="/newsletter"
-      langHref={{ en: "/pay", no: "/pay?lang=no" }}
+      langHref={{ en: "/info-salary", no: "/info-salary?lang=no" }}
       initial={state}
       {...over}
     />,

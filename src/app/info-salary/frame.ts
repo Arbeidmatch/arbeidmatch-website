@@ -1,4 +1,4 @@
-/** ORDER 950: /pay?frame=1 is the pay check drawn inside Glimt's window; any other value is the page itself. */
+/** ORDER 950: /info-salary?frame=1 is the pay check drawn inside Glimt's window; any other value is the page itself. */
 export function payFramed(raw: string | string[] | undefined): boolean {
   return raw === "1";
 }

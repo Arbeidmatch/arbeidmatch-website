@@ -12,7 +12,7 @@ export type PayLang = "en" | "no";
 export type Level = "Professional" | "Intermediate" | "Basic" | "None";
 export const LEVELS: readonly Level[] = ["Professional", "Intermediate", "Basic", "None"];
 
-/** /pay/<slug>: a trade key with hyphens, as an advert link writes it. */
+/** /info-salary/<slug>: a trade key with hyphens, as an advert link writes it. */
 export function tradeSlug(key: string): string {
   return key.replace(/_/g, "-");
 }
@@ -25,11 +25,11 @@ export function tradeBySlug(payload: PayPayload, slug: string | undefined | null
 /**
  * Check my pay on a market job (his words, 17 December 2026): the pay check for the
  * job's trade, opened in a new tab, so the figures never read as this employer's
- * conditions. /pay/<trade> when a pay trade is the job's trade, else /pay.
+ * conditions. /info-salary/<trade> when a pay trade is the job's trade, else /info-salary.
  */
 export function payHrefForJobTrade(payload: PayPayload, jobTradeKey: string | null | undefined, lang: PayLang): string {
   const trade = jobTradeKey ? payload.trades.find((t) => t.jobTradeKey === jobTradeKey) : undefined;
-  const path = trade ? `/pay/${tradeSlug(trade.key)}` : "/pay";
+  const path = trade ? `/info-salary/${tradeSlug(trade.key)}` : "/info-salary";
   return lang === "no" ? `${path}?lang=no` : path;
 }
 

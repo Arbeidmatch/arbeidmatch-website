@@ -4,6 +4,9 @@ import { PREMIUM_ARTICLE_SLUGS } from "@/lib/premium/articleSlugs";
 import { facetPath, getBoard, jobsForFacet, listFacets, type Facet } from "@/lib/jobs-facets";
 import { jobUrl, type PublicJob } from "@/lib/jobs-fetch";
 import { fetchMarketJobs } from "@/lib/market-jobs/fetch";
+import { fetchPayCheck } from "@/lib/pay/fetch";
+import { tradeSlug } from "@/lib/pay/pure";
+import type { PayPayload } from "@/lib/pay/types";
 import { marketJobPath, marketSitemapPaths } from "@/lib/market-jobs/pure";
 import { SITE_POLICIES } from "@/lib/sitePolicies";
 
@@ -138,6 +141,18 @@ export function pageEntries(boardNewest?: Date): SitemapEntry[] {
 }
 
 /**
+ * ORDER 1126: the pay check and each trade it offers, listed only while the
+ * visitors' read of it answers as public (the same test the page's robots use).
+ */
+export function payCheckEntries(payload: PayPayload | null): SitemapEntry[] {
+  if (!payload || payload.privateTest !== false || payload.trades.length === 0) return [];
+  return [
+    { url: `${SITE}/info-salary`, changeFrequency: "weekly" as const, priority: 0.8 },
+    ...payload.trades.map((t) => ({ url: `${SITE}/info-salary/${tradeSlug(t.key)}`, changeFrequency: "weekly" as const, priority: 0.7 })),
+  ];
+}
+
+/**
  * One kind's entries, read live. Never fatal: a sitemap that cannot reach the
  * ATS still answers with what it has rather than 500 and take the file out of
  * use; for the jobs and list files that is an empty list.
@@ -162,10 +177,13 @@ export async function sitemapEntries(kind: SitemapKind): Promise<SitemapEntry[]>
     const [facets, jobs] = await Promise.all([listFacets().catch(() => [] as Facet[]), getBoard().then((b) => b?.jobs ?? []).catch(() => [] as PublicJob[])]);
     return facetEntries(facets, jobs, kind);
   }
-  const newest = await getBoard()
-    .then((b) => newestOf(b?.jobs ?? []))
-    .catch(() => undefined);
-  return pageEntries(newest);
+  const [newest, pay] = await Promise.all([
+    getBoard()
+      .then((b) => newestOf(b?.jobs ?? []))
+      .catch(() => undefined),
+    fetchPayCheck(null, 300).catch(() => null),
+  ]);
+  return [...pageEntries(newest), ...payCheckEntries(pay)];
 }
 
 /** Every kind together, in the order of the index. */
