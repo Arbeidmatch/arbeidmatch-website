@@ -104,6 +104,10 @@ body>section.band{padding:0!important}
 .stage:not(.desk) .phone{height:100vh;height:100dvh}
 body:not(.am-pk) [data-lfp]{display:none!important}
 .adlink code{display:none!important}
+.confsheet{box-sizing:border-box;max-height:min(100%,calc(100dvh - 24px));overflow-y:auto;overscroll-behavior:contain}
+.confsheet>.calfoot{position:sticky;bottom:-16px;z-index:2;margin:10px -18px -16px;padding:12px 18px 16px;background:#16273d}
+.aiws2>.calfoot{background:#0f1e31}
+.stage.desk .confsheet{position:fixed}
 `;
 patch("screen css", "</style>\n</head>", `${SCREEN_CSS}</style>\n</head>`);
 
