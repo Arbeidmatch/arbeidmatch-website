@@ -3444,7 +3444,7 @@ export function GlimtDetails({ job, pay, check, onBack, onSave, saved = false, l
             <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#3D4C5C" }}>{job.nextStep}</p>
             <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "#5B6B7B" }}>
               {job.reference ? `Reference ${job.reference}. ` : ""}
-              {job.certificate}. Open to EU and EEA citizens with a passport or national ID card..
+              {job.certificate}. Open to EU and EEA citizens with a passport or national ID card.
             </p>
           </div>
         </div>
@@ -4149,7 +4149,7 @@ function GlimtDeskDetails({ job, pay, check, onBack, onSave, saved, liked, likes
           {needs}
           {skills}
           <p style={{ margin: "0 4px", fontSize: 12, lineHeight: 1.5, color: "#5B6B7B" }}>
-            {`Open to EU and EEA citizens with a passport or national ID card. ${job.nextStep} ${job.certificate}..`}
+            {`Open to EU and EEA citizens with a passport or national ID card. ${job.nextStep} ${job.certificate}.`}
           </p>
         </>,
       ]}

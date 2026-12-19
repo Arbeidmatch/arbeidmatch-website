@@ -237,7 +237,7 @@ function buildDescription(job: PublicJob): string {
   else if (where) parts.push(`Work in ${where}, Norway.`);
   else parts.push("Work in Norway.");
 
-  parts.push("Open to EU and EEA citizens with a passport or national ID card..");
+  parts.push("Open to EU and EEA citizens with a passport or national ID card.");
   parts.push("Trade certificate or documented equivalent experience.");
   const benefitLine = job.accommodation?.label?.trim();
   if (benefitLine) parts.push(`${benefitLine}.`);
