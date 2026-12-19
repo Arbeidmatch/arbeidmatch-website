@@ -27,7 +27,12 @@ const payPolicy = contentSecurityPolicy.replace("frame-ancestors 'none'", "frame
 const nextConfig: NextConfig = {
   // Keep the immersive document independent of the agency navigation and page scroll.
   async rewrites() {
-    return [{ source: "/recos", destination: "/recos-experience/index.html" }];
+    return [
+      { source: "/recos", destination: "/recos-experience/index.html" },
+      // The firm advert form he approved on 18 December 2026, built by
+      // scripts/build-annonse-form.mjs; not linked until sign-in and sending are built.
+      { source: "/annonse/skriv", destination: "/annonse-form/index.html" },
+    ];
   },
   async redirects() {
     return [
