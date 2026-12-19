@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/recos", destination: "/recos-experience/index.html" },
       // The firm advert form he approved on 18 December 2026, built by
-      // scripts/build-annonse-form.mjs; not linked until sign-in and sending are built.
+      // scripts/build-annonse-form.mjs.
       { source: "/annonse/skriv", destination: "/annonse-form/index.html" },
       // The firm's panel: its adverts and advert bundles (the same approved page, third tab).
       { source: "/annonse/min-side", destination: "/annonse-panel/index.html" },
@@ -38,6 +38,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // The old advert form gave way to the form of 18 December 2026 (his order, 19 December 2026);
+      // the request wizard's prefill (?title=&city=&name=&email=&phone=) travels with it.
+      { source: "/annonse/ny", destination: "/annonse/skriv", permanent: false },
       // The profile page was renamed on 15 September 2026: candidates register, they do not
       // "request". The old address is already in Messenger replies, emails and Facebook posts.
       { source: "/candidate-request", destination: "/candidate-register", permanent: true },

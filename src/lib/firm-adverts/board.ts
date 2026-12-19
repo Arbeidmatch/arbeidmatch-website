@@ -7,9 +7,9 @@ import { getSupabaseAdminClient } from "@/lib/supabaseAdmin";
  * Firm adverts on the board (JobbOS, the form of 18 December 2026 at /annonse/skriv).
  *
  * A firm writes the advert, the owner approves it, the invoice is ordered and
- * JobbOS puts it live. The public view `jobbos.public_adverts` is the only thing
- * read here: it shows an advert only after the launch, never one of a test firm,
- * and never the firm's contact or invoicing (migration 021). The candidate
+ * JobbOS puts it live. `jobbos.board_firm_adverts()` is the only thing read
+ * here: it shows an advert once the form is open (migration 023), never one of a
+ * test firm or of a firm not verified, and never the firm's contact or invoicing. The candidate
  * applies at the firm, by its link, e-mail, telephone or SMS; nothing goes
  * through RecOS.
  *
@@ -90,6 +90,8 @@ type Row = {
   live_from: string | null;
   live_until: string | null;
   published_at: string | null;
+  firm_name: string | null;
+  firm_homepage: string | null;
 };
 
 const clean = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -102,25 +104,17 @@ const ddmmyyyy = (iso: string) => {
 async function readAll(): Promise<FirmAdvert[]> {
   const admin = getSupabaseAdminClient();
   if (!admin) return [];
-  const db = admin.schema("jobbos");
-  const { data, error } = await db
-    .from("public_adverts")
-    .select("id,firm_id,slug,content,package,live_from,live_until,published_at")
-    .order("published_at", { ascending: false })
-    .limit(500);
+  const { data, error } = await admin.schema("jobbos").rpc("board_firm_adverts");
   if (error || !data) return [];
   const rows = (data as Row[]).filter((r) => r.slug && r.content && r.content.format === "firm-advert-v2");
-  if (!rows.length) return [];
-  const { data: firms } = await db.from("public_firms").select("id,name,homepage").in("id", [...new Set(rows.map((r) => r.firm_id))]);
-  const byId = new Map(((firms ?? []) as Array<{ id: string; name: string | null; homepage: string | null }>).map((f) => [f.id, f]));
   return rows.map((r) => ({
     id: r.id,
     slug: r.slug as string,
     package: r.package,
     publishedAt: r.published_at ?? r.live_from,
     liveUntil: r.live_until,
-    firm: clean(byId.get(r.firm_id)?.name),
-    homepage: byId.get(r.firm_id)?.homepage ?? null,
+    firm: clean(r.firm_name),
+    homepage: r.firm_homepage ?? null,
     content: r.content as FirmAdvertContent,
   }));
 }

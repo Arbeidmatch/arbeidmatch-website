@@ -49,6 +49,29 @@
   if (Number.isInteger(saved.step) && saved.step > 0 && saved.step <= 18) T.go(saved.step);
   else T.set({});
 
+  // The request wizard sends what the client already told us (?title=&city=&name=&email=&phone=),
+  // for a new advert only; the address is cleaned at once so it is not kept in the history.
+  {
+    const q = new URLSearchParams(location.search);
+    const v = (k) => (q.get(k) || "").trim().slice(0, 200);
+    if (q.toString()) {
+      const S0 = T.get();
+      if (!S0.title) {
+        const o = {};
+        if (v("title")) o.title = v("title");
+        if (v("city")) {
+          o.city = v("city");
+          o.places = [v("city")];
+        }
+        if (v("name")) o.contact = v("name");
+        if (v("phone")) o.phone = v("phone");
+        if (v("email")) o.email = v("email").toLowerCase();
+        if (Object.keys(o).length) T.set(o);
+      }
+      history.replaceState(null, "", location.pathname);
+    }
+  }
+
   // The answers without the pictures (pictures stay in this browser only).
   const answers = () => {
     const out = {};
