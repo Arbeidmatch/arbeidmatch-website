@@ -17,7 +17,12 @@ describe("site.css glass keeps its blur in every browser", () => {
   });
 
   it("on a phone the job page reactions end above the Apply bar", () => {
-    expect(css).toContain(".ams .jp-apart{top:calc(100dvh - 350px - env(safe-area-inset-bottom))}");
+    expect(css).toContain(".ams .jp-apart{top:calc(100dvh - 350px - var(--ck-h,0px) - env(safe-area-inset-bottom))}");
+  });
+
+  it("while the cookie bar is up, the buttons at the bottom rise above it (19 December 2026)", () => {
+    expect(css).toContain(".ams .mj-react{position:sticky;bottom:calc(24px + var(--ck-h,0px));");
+    expect(css).toContain(".ams .jobbar{position:sticky;bottom:var(--ck-h,0px);");
   });
 
   it("inside Glimt's window the pay check header keeps clear of the close button", () => {

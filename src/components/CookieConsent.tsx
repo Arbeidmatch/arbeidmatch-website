@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { saveChoice, storedChoice } from "@/components/site/cookieChoice";
 import { SITE_PATHS, siteLang } from "@/components/site/siteNav";
@@ -15,6 +15,32 @@ import { isWelcomeOpen, WELCOME_CLOSED_EVENT, WELCOME_OPEN_EVENT, welcomeLikelyP
 export default function CookieConsent() {
   const no = siteLang(usePathname()) === "no";
   const [visible, setVisible] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
+
+  // His words, 19 December 2026: "muta butonul peste bannerul de cookie". While the bar
+  // is up, the page knows how much of the bottom it covers (--ck-h), and the buttons
+  // that live at the bottom (Share and the reactions, the phone's apply bar) rise above it.
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = bar.current;
+    if (!visible || !el) {
+      root.style.removeProperty("--ck-h");
+      return;
+    }
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      root.style.setProperty("--ck-h", `${Math.max(0, Math.round(window.innerHeight - r.top))}px`);
+    };
+    measure();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", measure);
+      root.style.removeProperty("--ck-h");
+    };
+  }, [visible]);
 
   useEffect(() => {
     if (storedChoice()) return;
@@ -50,7 +76,7 @@ export default function CookieConsent() {
 
   return (
     <div className="ams">
-      <div className="ck" role="region" aria-label={no ? "Informasjonskapsler" : "Cookies"} lang={no ? "nb" : "en"}>
+      <div ref={bar} className="ck" role="region" aria-label={no ? "Informasjonskapsler" : "Cookies"} lang={no ? "nb" : "en"}>
         <p>
           {no
             ? "Vi lagrer bare det som trengs for at siden skal virke. Vil du også tillate vår egen besøksstatistikk? "

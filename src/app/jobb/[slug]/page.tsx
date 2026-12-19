@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { JobBackLink } from "@/components/jobs/JobBack";
 import { FirmApply } from "@/components/jobs/FirmApply";
+import { ShareJobButton } from "@/components/jobs/ShareJobButton";
 import { Icon } from "@/components/site/Icon";
 import {
   applyWays,
@@ -125,6 +126,8 @@ export default async function FirmAdvertPage({ params }: Props) {
                 </dl>
               ) : null}
               <p className="fref">Annonse-ID {c.number}. Du søker direkte hos {a.firm || "arbeidsgiveren"}.</p>
+              {/* His yes, 19 December 2026: a firm's advert is shared as every job is, with its text and the first comment. */}
+              <ShareJobButton job={{ title: (c.title ?? "").trim() || "Stilling", url: `${SITE}${firmAdvertPath(slug)}`, place: placeText(c), pay: payText(c), lang: "no" }} />
             </div>
             {c.photoPath ? (
               <div className="jp-media">

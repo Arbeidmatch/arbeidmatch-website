@@ -505,7 +505,7 @@
 .ams .req li{display:flex;gap:10px;padding:6px 0;font-size:15px}
 .ams .req li svg{color:var(--goldink);width:18px;height:18px;margin-top:3px}
 .ams .req li.opt{color:var(--soft)}
-.ams .jobbar{position:sticky;bottom:0;z-index:4;display:none;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 var(--hair)}
+.ams .jobbar{position:sticky;bottom:var(--ck-h,0px);z-index:4;display:none;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 var(--hair)}
 .ams .jobbar .btn{flex:1;height:52px;font-size:16px;border-radius:16px}
 .ams .jobbar span{display:flex;flex-direction:column;min-width:0;font-weight:800;color:var(--goldink)}
 .ams .jobbar small{font-size:13px;color:var(--soft);font-weight:500}
@@ -777,7 +777,7 @@ html:has(.ams.mjpage),body:has(.ams.mjpage),html:has(.ams.jobpage),body:has(.ams
 /* The four reactions: four round white buttons (his words, 8 December 2026). On a computer they sit in a row right
    under the action card, Søk direkte last above them (his words, 17 December 2026); on a tablet and a phone down the
    right edge, in thumb reach. */
-.ams .mj-react{position:sticky;bottom:24px;z-index:5;height:0;width:auto;max-width:none;margin:0}
+.ams .mj-react{position:sticky;bottom:calc(24px + var(--ck-h,0px));z-index:5;height:0;width:auto;max-width:none;margin:0}
 .ams .mj-react-b{display:flex;position:absolute;right:10px;bottom:0;flex-direction:column;gap:12px;padding:0;background:none;box-shadow:none;border-radius:0}
 .ams .mj-ract{flex-direction:column;gap:3px;height:auto;padding:0;color:var(--navy)}
 .ams .mj-ract:hover,.ams .mj-ract[aria-pressed="true"]{background:none}
@@ -869,7 +869,7 @@ html:has(.ams.mjpage),body:has(.ams.mjpage),html:has(.ams.jobpage),body:has(.ams
 @media (max-width:1023px){
   /* Tablet and phone: bottom right, in thumb reach. */
   /* Four 56px buttons and their gaps end above the 76px Apply bar, never over it (mobile audit, 17 December 2026). */
-  .ams .jp-apart{top:calc(100dvh - 350px - env(safe-area-inset-bottom))}
+  .ams .jp-apart{top:calc(100dvh - 350px - var(--ck-h,0px) - env(safe-area-inset-bottom))}
   .ams .jp-apart .jp-rail{left:auto;right:10px}
 }
 .ams .jp-round{all:unset;box-sizing:border-box;width:44px;height:56px;flex:none;border-radius:22px;background:rgba(13,27,42,.82);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font-variant-numeric:tabular-nums;transition:transform .15s}
