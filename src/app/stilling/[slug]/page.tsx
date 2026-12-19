@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { JobPostingJsonLd } from "@/components/seo/JobPostingJsonLd";
 import { JobBackLink } from "@/components/jobs/JobBack";
 import { ApplyGateButton } from "@/components/jobs/ApplyGateButton";
+import { NorwegianCourseBox } from "@/components/jobs/MarketJobParts";
 import { JobPageEngagement } from "@/components/jobs/JobEngagement";
 import { Icon } from "@/components/site/Icon";
 import {
@@ -399,6 +400,9 @@ export default async function StillingPage({ params }: Props) {
                 </ul>
               </div>
             ) : null}
+
+            {/* His word, 19 December 2026: a job that asks for Norwegian offers the course, as on a public advert. */}
+            <NorwegianCourseBox job={{ id: reference || slug, norwegianRequired: job.public_requires_norwegian === true, englishWorks: false }} lang="en" />
 
             {/* The button again at the foot of the advert, for the reader who
                 got here by reading rather than by deciding at the top. */}

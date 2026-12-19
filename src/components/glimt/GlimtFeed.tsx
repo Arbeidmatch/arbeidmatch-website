@@ -43,6 +43,21 @@ import {
   type WorkLanguage,
 } from "@/lib/glimt/rules";
 
+/** His word, 19 December 2026: in Glimt too, a job that asks for Norwegian offers the course (the site's message form, topic Norwegian courses). */
+function GlimtCourse({ id, needed }: { id: string; needed: boolean }) {
+  if (!needed) return null;
+  const t = MARKET_TEXTS.en;
+  return (
+    <section className="gl-course">
+      <p>{t.courseText}</p>
+      <button type="button" data-sheet="message" data-sheet-set={`about=Norwegian courses;job=${id}`}>
+        {t.courseButton}
+      </button>
+    </section>
+  );
+}
+
+
 /**
  * GLIMT, THE JOBS AS A FULL-SCREEN PHONE FEED (ORDER 820, board 1 and board 2
  * of the approved mockup of 6 December 2026, docs/mockups/glimt-2026-12-06 in
@@ -258,6 +273,9 @@ export const GLIMT_CSS = `
 @keyframes ghPulse{0%,100%{box-shadow:0 0 0 0 rgba(226,196,114,.5)}55%{box-shadow:0 0 0 9px rgba(226,196,114,0)}}
 @media (prefers-reduced-motion: reduce){.glimt *{animation:none!important}.glimt .gl-we i{display:none}.glimt .gh-foot{opacity:1!important}}
 /* Sharper, deeper finish (approved 19.12.2026): same navy and gold, only light, edge and depth. */
+.glimt .gl-course{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:18px;background:linear-gradient(180deg,#1E3550,#132538);box-shadow:inset 0 0 0 1px rgba(226,196,114,.45)}
+.glimt .gl-course p{margin:0;font-size:15px;line-height:1.45;color:#fff}
+.glimt .gl-course button{align-self:flex-start;min-height:44px;padding:0 18px;border-radius:14px;border:1px solid #7A5F1C;background:linear-gradient(180deg,#F0D78F,#E2C472 45%,#C9A84C);color:#0D1B2A;font-weight:800;font-size:15px;cursor:pointer}
 .glimt{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 .glimt .gl-title{letter-spacing:-.015em;text-shadow:0 1px 0 rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.45)}
 .glimt .gl-pay{text-shadow:0 1px 0 rgba(60,40,0,.6),0 0 18px rgba(226,196,114,.18)}
@@ -3367,6 +3385,7 @@ export function GlimtDetails({ job, pay, check, onBack, onSave, saved = false, l
             </div>
           </div>
           <div className="gl-dbody" style={{ padding: "18px 70px 110px 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+            <GlimtCourse id={job.id} needed={job.norwegianRequired === true} />
             <section className="gl-card">
               {rows
                 .filter(([, v]) => v != null && v !== "")
@@ -3582,6 +3601,7 @@ export function GlimtPublicDetails({
             </div>
           </div>
           <div className="gl-dbody" style={{ padding: "18px 70px 110px 18px", display: "flex", flexDirection: "column", gap: 14 }}>
+            <GlimtCourse id={job.id} needed={job.norwegianRequired === true} />
             {closed ? (
               <p role="status" style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
                 {t.closed}
@@ -4143,6 +4163,7 @@ function GlimtDeskDetails({ job, pay, check, onBack, onSave, saved, liked, likes
         <>
           {about}
           {video}
+          <GlimtCourse id={job.id} needed={job.norwegianRequired === true} />
         </>,
         facts,
         <>
@@ -4234,7 +4255,10 @@ function GlimtDeskPublicDetails({ job, advert, check, onBack, onSave, saved, lik
       pills={<DeskPills job={job} views={views} liked={liked} likes={likes} shares={shares} onLike={onLike} onSave={onSave} saved={saved} share={share} />}
       onBack={onBack}
       cols={[
-        text,
+        <>
+          {text}
+          <GlimtCourse id={job.id} needed={job.norwegianRequired === true} />
+        </>,
         closed ? (
           <p role="status" style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
             {t.closed}
