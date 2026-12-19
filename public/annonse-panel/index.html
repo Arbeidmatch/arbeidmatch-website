@@ -1079,7 +1079,7 @@ body>section.band{padding:0!important}
 .phone,.stage:not(.desk) .phone,.stage.desk .phone{border-radius:0!important;border:0!important;box-shadow:none!important;min-height:100vh;min-height:100dvh}
 .stage:not(.desk) .phone{height:100vh;height:100dvh}
 .aiw{display:none!important}
-[data-lfp]{display:none!important}
+body:not(.am-pk) [data-lfp]{display:none!important}
 .adlink code{display:none!important}
 .phone,.stage.desk .phone,.stage:not(.desk) .phone{min-height:100vh!important;min-height:100dvh!important;height:auto!important}</style>
 </head>
@@ -1360,7 +1360,7 @@ document.addEventListener('change',e=>{const u=e.target.dataset.up;if(!u||!e.tar
 draw();
 window.__ownOpen=k=>{const v=S[k];if(Array.isArray(v)?v.includes("Annet"):v==="Annet"){OWN=k;draw()}};
 window.__calOpen=k=>{if(S[Object.keys({start:1,deadline:1,visible:1}).find(x=>({start:"startDate",deadline:"deadlineDate",visible:"visDate"})[x]===k)]==="Dato"){CALO=k;draw()}};
-window.__t={set:o=>{Object.assign(S,o);draw()},go:n=>{i=n;draw()},get:()=>S,step:()=>i,country:()=>C,setCountry:v=>{if(['no','se','dk'].includes(v)){C=v;draw()}},logged:()=>LOGGED,miss:()=>MISS(i).length,firms:()=>FIRMS,orgRefresh:()=>{const r=document.getElementById('orgres');if(r)r.innerHTML=orgRes()},lsent:()=>{LST=1;draw();setTimeout(()=>{const c=document.getElementById('lcode');if(c)c.focus()},60)},verOpen:()=>{VERO=true;VST=0;draw();setTimeout(()=>{const c=document.getElementById('vcode');if(c)c.focus()},60)},login:(o,n)=>{Object.assign(S,o);LOGGED=true;VER=true;LOGO=false;VERO=false;prev=false;PVMID=false;tab=1;i=Number.isInteger(n)?n:19;draw()},dept:()=>curDep()||null,priceNow:()=>S.pk&&S.pk!=='rek'&&S.days?PRX()[S.pk][S.days]:null,fb:()=>FB,sent:()=>{SENTAT=new Date();CONFO=false;i=steps.length-1;draw()}};
+window.__t={set:o=>{Object.assign(S,o);draw()},go:n=>{i=n;draw()},get:()=>S,step:()=>i,country:()=>C,setCountry:v=>{if(['no','se','dk'].includes(v)){C=v;draw()}},logged:()=>LOGGED,miss:()=>MISS(i).length,firms:()=>FIRMS,orgRefresh:()=>{const r=document.getElementById('orgres');if(r)r.innerHTML=orgRes()},lsent:()=>{LST=1;draw();setTimeout(()=>{const c=document.getElementById('lcode');if(c)c.focus()},60)},verOpen:()=>{VERO=true;VST=0;draw();setTimeout(()=>{const c=document.getElementById('vcode');if(c)c.focus()},60)},login:(o,n)=>{Object.assign(S,o);LOGGED=true;VER=true;LOGO=false;VERO=false;prev=false;PVMID=false;tab=1;i=Number.isInteger(n)?n:19;draw()},dept:()=>curDep()||null,priceNow:()=>S.pk&&S.pk!=='rek'&&S.days?PRX()[S.pk][S.days]:null,fb:()=>FB,sent:()=>{SENTAT=new Date();CONFO=false;i=steps.length-1;draw()},pkOffer:()=>{LOGO=false;VERO=true;VST=1;prev=false;tab=1;i=16;draw()},pkClose:()=>{PKEY=true;VERO=false;i=19;draw()}};
 }
 
 </script>

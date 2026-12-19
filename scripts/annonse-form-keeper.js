@@ -167,6 +167,9 @@
     not_found: "Vi fant ikke annonsen. Last inn siden på nytt.",
     too_long: "Annonsen eller bildene er for store.",
     consent: "Kryss av for å sende.",
+    unknown_key: "Fingeravtrykket er ikke koblet til en konto her. Logg inn med koden.",
+    refused: "Det gikk ikke. Prøv igjen, eller logg inn med koden.",
+    expired: "Det tok for lang tid. Prøv igjen.",
   };
   const fail = (after, key) => {
     const anchor = [].concat(after).map((id) => (id instanceof Element ? id : document.getElementById(id) || document.querySelector(id))).find(Boolean);
@@ -231,6 +234,57 @@
   };
   const draft = () => (draftId ? { id: draftId, secret } : null);
 
+  // Passkeys ("Logg inn med fingeravtrykk"), checked by our server (src/lib/annonse/webauthn.ts).
+  const pkOk = typeof window.PublicKeyCredential === "function" && !!navigator.credentials;
+  if (pkOk) document.body.classList.add("am-pk");
+  const unb = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+  const enb = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const pkOptions = async (purpose) => {
+    try {
+      const res = await fetch(`/api/annonse/passkey?for=${purpose}`, { cache: "no-store" });
+      return await res.json();
+    } catch {
+      return { ok: false };
+    }
+  };
+  const pkLogin = async () => {
+    const o = await pkOptions("login");
+    if (!o.ok) return o;
+    let cred;
+    try {
+      cred = await navigator.credentials.get({ publicKey: { ...o.options, challenge: unb(o.options.challenge) } });
+    } catch {
+      return { ok: false, error: "cancelled" };
+    }
+    if (!cred) return { ok: false, error: "cancelled" };
+    return post("/api/annonse/passkey", {
+      for: "login",
+      id: cred.id,
+      clientDataJSON: enb(cred.response.clientDataJSON),
+      authenticatorData: enb(cred.response.authenticatorData),
+      signature: enb(cred.response.signature),
+      draft: draft(),
+    });
+  };
+  const pkRegister = async () => {
+    const o = await pkOptions("register");
+    if (!o.ok) return o;
+    let cred;
+    try {
+      cred = await navigator.credentials.create({
+        publicKey: { ...o.options, challenge: unb(o.options.challenge), user: { ...o.options.user, id: unb(o.options.user.id) } },
+      });
+    } catch {
+      return { ok: false, error: "cancelled" };
+    }
+    if (!cred) return { ok: false, error: "cancelled" };
+    return post("/api/annonse/passkey", {
+      for: "register",
+      clientDataJSON: enb(cred.response.clientDataJSON),
+      attestationObject: enb(cred.response.attestationObject),
+    });
+  };
+
   // On the window, so it runs before the page's own sign-in handler (a capture listener on the document).
   window.addEventListener(
     "click",
@@ -272,6 +326,31 @@
             if (r.error === "price_changed") loadPrices();
             fail([".confsheet .calfoot"], r.error);
           }
+        });
+        return;
+      }
+      // Login sheet: "Logg inn med fingeravtrykk".
+      const lfp = el.closest("[data-lfp]");
+      if (lfp) {
+        stop();
+        if (!pkOk) return;
+        hold(lfp, async () => {
+          clearFail();
+          const r = await pkLogin();
+          if (r.ok && r.firm) signedIn(r);
+          else if (r.error !== "cancelled") fail(lfp, r.error);
+        });
+        return;
+      }
+      // "Kontoen er opprettet": "Slå på" makes the passkey; "Ikke nå" is the page's own.
+      const pk2 = el.closest('[data-pk2="1"]');
+      if (pk2) {
+        stop();
+        hold(pk2, async () => {
+          clearFail();
+          const r = await pkRegister();
+          if (r.ok || r.error === "cancelled") T.pkClose();
+          else fail(".confsheet .calfoot", r.error);
         });
         return;
       }
@@ -352,8 +431,11 @@
             country: T.country(),
             draft: draft(),
           });
-          if (r.ok && r.firm) signedIn(r);
-          else fail("vcode", r.error);
+          if (r.ok && r.firm) {
+            signedIn(r);
+            // The account is new: offer the fingerprint on this device (the mockup's sheet).
+            if (pkOk) T.pkOffer();
+          } else fail("vcode", r.error);
         });
       }
     },

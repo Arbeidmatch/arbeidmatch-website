@@ -63,7 +63,7 @@ body>section.band{padding:0!important}
 .phone,.stage:not(.desk) .phone,.stage.desk .phone{border-radius:0!important;border:0!important;box-shadow:none!important;min-height:100vh;min-height:100dvh}
 .stage:not(.desk) .phone{height:100vh;height:100dvh}
 .aiw{display:none!important}
-[data-lfp]{display:none!important}
+body:not(.am-pk) [data-lfp]{display:none!important}
 .adlink code{display:none!important}
 `;
 patch("screen css", "</style>\n</head>", `${SCREEN_CSS}</style>\n</head>`);
@@ -121,7 +121,8 @@ patch("state handle",
   "verOpen:()=>{VERO=true;VST=0;draw();setTimeout(()=>{const c=document.getElementById('vcode');if(c)c.focus()},60)}," +
   "login:(o,n)=>{Object.assign(S,o);LOGGED=true;VER=true;LOGO=false;VERO=false;prev=false;PVMID=false;tab=1;i=Number.isInteger(n)?n:19;draw()}," +
   "dept:()=>curDep()||null,priceNow:()=>S.pk&&S.pk!=='rek'&&S.days?PRX()[S.pk][S.days]:null,fb:()=>FB," +
-  "sent:()=>{SENTAT=new Date();CONFO=false;i=steps.length-1;draw()}};");
+  "sent:()=>{SENTAT=new Date();CONFO=false;i=steps.length-1;draw()}," +
+  "pkOffer:()=>{LOGO=false;VERO=true;VST=1;prev=false;tab=1;i=16;draw()},pkClose:()=>{PKEY=true;VERO=false;i=19;draw()}};");
 
 // Sign-in never fills invented firm, invoice or contact data.
 const INVENTED = "if(!S.orgSel)S.orgSel=FIRMS[C]&&FIRMS[C][0]||null;if(!S.invMail)S.invMail='faktura@eksempel.no';if(!S.invWay)S.invWay='E-post';if(!S.contact)S.contact='Kari Nordmann';if(!S.phone)S.phone='40000000';if(!S.email)S.email='kari@eksempel.no';";
