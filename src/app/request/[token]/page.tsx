@@ -62,6 +62,7 @@ import {
   readCarriedServiceChoice,
   presentationRequesterKind,
   serviceCardsFor,
+  ADVERT_FORM_PATH,
   serviceChoiceStorageKey,
   type RequestServiceKey,
   type RequesterKind,
@@ -282,7 +283,7 @@ const SERVICE_OPTIONS: ReadonlyArray<{ value: RequestServiceKey; labelKey: WordK
   { value: "staffing", labelKey: "serviceStaffingLabel", helpKey: "serviceStaffingHelp", comingSoon: false },
   { value: "recruitment", labelKey: "serviceRecruitmentLabel", helpKey: "serviceRecruitmentHelp", comingSoon: false },
   { value: "sourcing", labelKey: "serviceSourcingLabel", helpKey: "serviceSourcingHelp", comingSoon: false },
-  { value: "advertising", labelKey: "serviceAdvertisingLabel", helpKey: "serviceAdvertisingHelp", comingSoon: true },
+  { value: "advertising", labelKey: "serviceAdvertisingLabel", helpKey: "serviceAdvertisingHelp", comingSoon: false },
 ];
 
 const REQUESTER_KIND_OPTIONS: ReadonlyArray<{ value: RequesterKind; labelKey: WordKey; helpKey: WordKey }> = [
@@ -1535,7 +1536,7 @@ export default function RequestTokenPage() {
     add("title", form.workerType);
     add("city", form.locations[0] ?? "");
     const query = params.toString();
-    return query ? `/annonse/ny?${query}` : "/annonse/ny";
+    return query ? `${ADVERT_FORM_PATH}?${query}` : ADVERT_FORM_PATH;
   }, [
     form.companyName,
     form.orgNumber,

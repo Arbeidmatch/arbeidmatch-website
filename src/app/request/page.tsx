@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { trackEvent } from "@/lib/analytics";
 import { FormEvent, MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
@@ -34,6 +35,7 @@ import {
   presentationRequesterKind,
   keepServiceIfAllowed,
   REQUEST_SERVICE_CARDS_NB,
+  ADVERT_FORM_PATH,
   serviceCardsFor,
   withServiceChoice,
   type RequestServiceKey,
@@ -1393,7 +1395,7 @@ export default function RequestPage() {
                       <legend className="text-base font-semibold text-white">Hvilken tjeneste trenger dere?</legend>
                       <div
                         className={`mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 ${
-                          requesterKind === "agency" ? "lg:grid-cols-3" : "lg:grid-cols-4"
+                          "lg:grid-cols-3"
                         }`}
                       >
                         {serviceCardsFor(REQUEST_SERVICE_CARDS_NB, requesterKind).map((card) => (
@@ -1405,7 +1407,12 @@ export default function RequestPage() {
                             selected={serviceChoice === card.key}
                             disabled={card.comingSoon}
                             onSelect={() => {
-                              if (card.key !== "advertising") handleServiceSelect(card.key);
+                              if (card.key === "advertising") {
+                                trackEvent("request_advert_handoff", { from: "picker" });
+                                router.push(ADVERT_FORM_PATH);
+                                return;
+                              }
+                              handleServiceSelect(card.key);
                             }}
                           />
                         ))}

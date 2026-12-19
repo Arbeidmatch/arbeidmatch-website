@@ -97,7 +97,7 @@ export default function SiteHome() {
             </Link>
           </div>
           <div className="rows wide">
-            <button type="button" className="prow" data-sheet="notify" data-sheet-set="what=Stillingsannonser">
+            <a className="prow" href={SITE_PATHS.advertForm}>
               <span className="ri">
                 <Icon name="msg" />
               </span>
@@ -105,8 +105,10 @@ export default function SiteHome() {
                 <b>Stillingsannonser for bedrifter</b>
                 <small>Annonser ledige stillinger hos oss.</small>
               </span>
-              <span className="soon">Kommer</span>
-            </button>
+              <span data-ic="chev">
+                <Icon name="chev" />
+              </span>
+            </a>
             <button type="button" className="prow" data-sheet="notify" data-sheet-set="what=RecOS for byråer">
               <span className="ri">
                 <Icon name="brief" />

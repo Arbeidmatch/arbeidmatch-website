@@ -98,14 +98,14 @@ export default function ForBedrifter() {
               </span>
               <Chev />
             </a>
-            <div className="prow">
+            <a className="prow" href={SITE_PATHS.advertForm}>
               <RowIcon name="msg" />
               <span className="rl">
                 <b>Stillingsannonsering</b>
                 <small>Annonser ledige stillinger i våre kanaler i EU/EØS.</small>
               </span>
-              <span className="soon">Kommer snart</span>
-            </div>
+              <Chev />
+            </a>
           </div>
         </div>
       </section>

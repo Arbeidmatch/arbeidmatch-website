@@ -8,6 +8,7 @@ import {
   keepServiceIfAllowed,
   readCarriedServiceChoice,
   REQUEST_SERVICE_CARDS_NB,
+  ADVERT_FORM_PATH,
   serviceCardsFor,
   withServiceChoice,
 } from "./request-service";
@@ -62,12 +63,21 @@ describe("which services a firm may ask for", () => {
 describe("the cards", () => {
   it("shows a firm hiring for its own work Bemanning and Rekruttering", () => {
     const cards = serviceCardsFor(REQUEST_SERVICE_CARDS_NB, "own_operation");
-    expect(cards.map((c) => c.label)).toEqual(["Bemanning", "Rekruttering"]);
+    expect(cards.map((c) => c.label)).toEqual(["Bemanning", "Rekruttering", "Stillingsannonser"]);
   });
 
   it("shows an agency Rekruttering and Sourcing", () => {
     const cards = serviceCardsFor(REQUEST_SERVICE_CARDS_NB, "agency");
-    expect(cards.map((c) => c.label)).toEqual(["Rekruttering", "Sourcing"]);
+    expect(cards.map((c) => c.label)).toEqual(["Rekruttering", "Sourcing", "Stillingsannonser"]);
+  });
+
+  it("lets every firm choose Stillingsannonser, which is never a request", () => {
+    for (const kind of ["own_operation", "agency"] as const) {
+      const card = serviceCardsFor(REQUEST_SERVICE_CARDS_NB, kind).find((c) => c.key === "advertising");
+      expect(card?.comingSoon).toBe(false);
+      expect(isServiceAllowedFor("advertising", kind)).toBe(false);
+    }
+    expect(ADVERT_FORM_PATH).toBe("/annonse/skriv");
   });
 
   it("carries no en or em dash and no exclamation mark", () => {

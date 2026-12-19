@@ -35,6 +35,8 @@ export const SITE_PATHS = {
   security: "/security",
   flislegger: "/flislegger",
   minSide: "/min-side",
+  /** The firm's own job-advert form (JobbOS, 19 December 2026). */
+  advertForm: "/annonse/skriv",
   /** Min side for bedrifter signs in through the portal's own dialog: the form opens at once, with no page in between (ORDER 1028). */
   minSideLogin: "#logg-inn",
   /** Opens the project portal's own log-in dialog over any page (PortalDialogs). */

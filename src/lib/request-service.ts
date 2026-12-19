@@ -11,8 +11,9 @@
  * `hiring_type` (the column the ATS reads its service from) and in
  * `form_answers.service_type`, beside `form_answers.requester_is_agency`.
  *
- * Job advertising is shown and cannot be chosen yet ("Kommer snart"). Its key
- * is listed so the ATS vocabulary stays whole, but no form accepts it.
+ * Job advertising is not a request: its card leaves for the advert form
+ * (ADVERT_FORM_PATH), where the firm writes the advert itself. Its key is
+ * listed so the ATS vocabulary stays whole, but no request form accepts it.
  *
  * Pure on purpose: the picker, the wizard and the save route all read it.
  */
@@ -70,18 +71,25 @@ export type ServiceCard = {
   comingSoon: boolean;
 };
 
+/** Where the Stillingsannonser card leads: the firm's own advert form. */
+export const ADVERT_FORM_PATH = "/annonse/skriv";
+
 /** The four services as the Norwegian picker on /request shows them. */
 export const REQUEST_SERVICE_CARDS_NB: readonly ServiceCard[] = [
   { key: "staffing", label: "Bemanning", blurb: "Vi leier ut fagfolk som er ansatt hos oss.", comingSoon: false },
   { key: "recruitment", label: "Rekruttering", blurb: "Vi tar hele prosessen frem til ansettelse hos dere.", comingSoon: false },
   { key: "sourcing", label: "Sourcing", blurb: "Vi finner og sorterer kandidatene, dere ansetter selv.", comingSoon: false },
-  { key: "advertising", label: "Stillingsannonser", blurb: "Kommer snart", comingSoon: true },
+  { key: "advertising", label: "Stillingsannonser", blurb: "Dere skriver annonsen, vi kontrollerer og publiserer den.", comingSoon: false },
 ];
 
-/** The cards this kind of firm sees: a client Bemanning and Rekruttering, an agency Rekruttering and Sourcing. */
+/**
+ * The cards this kind of firm sees: a client Bemanning and Rekruttering, an
+ * agency Rekruttering and Sourcing, and both Stillingsannonser, which leads to
+ * the advert form instead of a request.
+ */
 export function serviceCardsFor<T extends { key: RequestServiceKey }>(cards: readonly T[], kind: RequesterKind | null | undefined): T[] {
   if (!kind) return cards.filter((card) => card.key !== "advertising");
-  return cards.filter((card) => isServiceAllowedFor(card.key, kind));
+  return cards.filter((card) => card.key === "advertising" || isServiceAllowedFor(card.key, kind));
 }
 
 /**
