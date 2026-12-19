@@ -83,7 +83,7 @@ const saved = await call("save_draft", { advert, country: "no" });
 const nr = saved?.structuredContent?.number;
 check("save_draft: a draft, not published", /^AM-\d{6}$/.test(nr || "") && saved.structuredContent.published === false && saved.structuredContent.missing.length === 0, nr);
 const stats = await call("get_advert_stats", {});
-check("get_advert_stats answers for the firm's own adverts", Array.isArray(stats?.structuredContent?.adverts), JSON.stringify(stats?.structuredContent?.adverts?.length));
+check("get_advert_stats answers for the firm's own adverts", Array.isArray(stats?.structuredContent?.adverts), JSON.stringify((stats?.structuredContent?.adverts || []).map((a) => [a.number, a.views, a.applyClicks, a.last7Days])));
 const bundle = await call("get_bundle", {});
 check("get_bundle reads the adverts left", typeof bundle?.structuredContent?.advertsLeft === "number", String(bundle?.structuredContent?.advertsLeft));
 const extra = [];
