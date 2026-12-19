@@ -33,8 +33,12 @@ export async function shareFromPhone(job: ShareJob): Promise<"shared" | "dismiss
   return shareNatively({ title: job.title, url: job.url, text: post });
 }
 
-/** The panel inside a Share window: the ready text, the places, then the first comment for Facebook. */
-export function SharePanel({ job, onShare }: { job: ShareJob; onShare: () => void }) {
+/**
+ * The panel inside a Share window: the ready text, the places, then the first comment for Facebook.
+ * `afterPhone`: the phone's own sheet has just sent it (his yes, 19 December 2026): only the first
+ * comment is offered, one tap away, since the phone has no window of ours.
+ */
+export function SharePanel({ job, onShare, afterPhone = false }: { job: ShareJob; onShare: () => void; afterPhone?: boolean }) {
   const l = LIST_TEXTS[job.lang];
   const m = MARKET_TEXTS[job.lang];
   const touch = useTouchDevice();
@@ -44,6 +48,19 @@ export function SharePanel({ job, onShare }: { job: ShareJob; onShare: () => voi
     void toClipboard(value).then((ok) => setCopied(ok ? which : ""));
   };
   const url = encodeURIComponent(job.url);
+  if (afterPhone) {
+    return (
+      <div className="mj-share">
+        <p style={{ margin: 0, fontSize: 14 }}>{l.phoneComment}</p>
+        <button type="button" className="btn gold" onClick={() => copy(texts.comment, "comment")}>
+          {copied === "comment" ? l.commentCopied : l.copyComment}
+        </button>
+        <span className="sr-only" role="status">
+          {copied === "comment" ? l.commentCopied : ""}
+        </span>
+      </div>
+    );
+  }
   return (
     <>
       <p className="mj-share-text" style={{ whiteSpace: "pre-line", padding: "10px 12px", borderRadius: 8, background: "rgba(127,127,127,.1)", fontSize: 14, lineHeight: 1.45 }}>

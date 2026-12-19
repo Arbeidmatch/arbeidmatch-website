@@ -504,6 +504,7 @@ function GlimtRecommend({ id, advert, check, className: base, pulse = false, fin
 /** Share on a public advert: the market job page's four places, counted as its Send (once a visit). */
 function GlimtMarketShare({ job, className, trigger, onCounted }: { job: GlimtJob; className: string; trigger: ReactNode; onCounted?: () => void }) {
   const [open, setOpen] = useState(false);
+  const [afterPhone, setAfterPhone] = useState(false);
   const sent = useRef(false);
   const t = MARKET_TEXTS.en;
   const id = job.advert?.id ?? job.id;
@@ -521,8 +522,16 @@ function GlimtMarketShare({ job, className, trigger, onCounted }: { job: GlimtJo
         onClick={async () => {
           // On a phone: the phone's own share sheet. Our window only where there is none.
           const result = await shareFromPhone(share);
-          if (result === "shared") countSend();
-          if (result === "unavailable") setOpen(true);
+          if (result === "shared") {
+            countSend();
+            // Back from the sheet: the first comment waits in our window.
+            setAfterPhone(true);
+            setOpen(true);
+          }
+          if (result === "unavailable") {
+            setAfterPhone(false);
+            setOpen(true);
+          }
         }}
         aria-haspopup="dialog"
         aria-label={t.send}
@@ -531,8 +540,8 @@ function GlimtMarketShare({ job, className, trigger, onCounted }: { job: GlimtJo
       </button>
       <span className="ams" style={{ display: "contents" }}>
         <Dialog open={open} onClose={() => setOpen(false)} title={t.sendTitle}>
-          <p>{t.sendLead}</p>
-          {open ? <SharePanel job={share} onShare={countSend} /> : null}
+          {afterPhone ? null : <p>{t.sendLead}</p>}
+          {open ? <SharePanel job={share} onShare={countSend} afterPhone={afterPhone} /> : null}
           <div className="mj-dlg-a">
             <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
               {t.close}

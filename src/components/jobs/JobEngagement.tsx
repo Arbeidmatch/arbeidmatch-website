@@ -61,6 +61,7 @@ export function JobShareButton({
   const t = LIST_TEXTS[lang];
   const m = MARKET_TEXTS[lang];
   const [open, setOpen] = useState(false);
+  const [afterPhone, setAfterPhone] = useState(false);
   const sent = useRef(false);
   // One source for every Share (his words, 19 December 2026): the panel and its words live in share-panel.
   const job = { title, url: `${SITE}${path}`, place, pay, lang };
@@ -79,8 +80,16 @@ export function JobShareButton({
         onClick={async () => {
           // On a phone: the phone's own share sheet. Our window only where there is none.
           const result = await shareFromPhone(job);
-          if (result === "shared") shared();
-          if (result === "unavailable") setOpen(true);
+          if (result === "shared") {
+            shared();
+            // Back from the sheet: the first comment waits in our window.
+            setAfterPhone(true);
+            setOpen(true);
+          }
+          if (result === "unavailable") {
+            setAfterPhone(false);
+            setOpen(true);
+          }
         }}
         aria-haspopup="dialog"
         aria-label={trigger ? t.share : undefined}
@@ -96,9 +105,9 @@ export function JobShareButton({
           The window's styles hang on the site's own wrapper, and Glimt is drawn outside it. */}
       <span className={trigger ? "ams" : undefined} style={{ display: "contents" }}>
         <Dialog open={open} onClose={() => setOpen(false)} title={t.shareTitle}>
-          <p>{t.shareLead}</p>
+          {afterPhone ? null : <p>{t.shareLead}</p>}
           {/* Drawn only while the window is open: a list of cards carries no hidden copies of it. */}
-          {open ? <SharePanel job={job} onShare={shared} /> : null}
+          {open ? <SharePanel job={job} onShare={shared} afterPhone={afterPhone} /> : null}
           <div className="mj-dlg-a">
             <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
               {m.close}

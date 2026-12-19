@@ -680,7 +680,7 @@ export function MarketReactions({
   const [interested, setInterested] = useState(false);
   const [passed, setPassed] = useState(false);
   const [sharedNow, setSharedNow] = useState(false);
-  const [dialog, setDialog] = useState<"pass" | "send" | null>(null);
+  const [dialog, setDialog] = useState<"pass" | "send" | "comment" | null>(null);
   const shared = useRef(false);
   const countSend = () => {
     if (shared.current) return;
@@ -739,7 +739,11 @@ export function MarketReactions({
           onClick={async () => {
             // On a phone: the phone's own share sheet. Our window only where there is none.
             const result = await shareFromPhone({ title, url: marketShareUrl(id, lang), lang });
-            if (result === "shared") countSend();
+            if (result === "shared") {
+              countSend();
+              // Back from the sheet: the first comment waits in our window.
+              setDialog("comment");
+            }
             if (result === "unavailable") setDialog("send");
           }}
         >
@@ -768,9 +772,9 @@ export function MarketReactions({
         />
       </Dialog>
 
-      <Dialog open={dialog === "send"} onClose={() => setDialog(null)} title={t.sendTitle}>
-        <p>{t.sendLead}</p>
-        {dialog === "send" ? <SharePanel job={{ title, url: marketShareUrl(id, lang), lang }} onShare={countSend} /> : null}
+      <Dialog open={dialog === "send" || dialog === "comment"} onClose={() => setDialog(null)} title={t.sendTitle}>
+        {dialog === "send" ? <p>{t.sendLead}</p> : null}
+        {dialog ? <SharePanel job={{ title, url: marketShareUrl(id, lang), lang }} onShare={countSend} afterPhone={dialog === "comment"} /> : null}
         <div className="mj-dlg-a">
           <button type="button" className="btn ghost" onClick={() => setDialog(null)}>
             {t.close}
