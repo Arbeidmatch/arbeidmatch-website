@@ -7,7 +7,8 @@ import { cardImageAt, cardImageWidthFor } from "@/components/jobs/card-image";
 import { JobShareButton } from "@/components/jobs/JobEngagement";
 import { Dialog, marketShareUrl, RecommendButton, ShareLinks } from "@/components/jobs/MarketJobClient";
 import { SupportButton } from "@/components/support/SupportRequest";
-import { shareNatively } from "@/components/jobs/native-share";
+import { isTouchDevice, shareNatively } from "@/components/jobs/native-share";
+import { shareTexts } from "@/components/jobs/share-text";
 import { LANGUAGE_LABELS } from "@/lib/job-advert-languages";
 import { loadGlimtAdvert } from "@/lib/glimt/advert-action";
 import { cityOptions, countryName, groupNb, jobsMatching, payInEuro, placeOf, plainOptions, POSTER_TONES, roleLabelOf, roleOptions, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
@@ -519,7 +520,11 @@ function GlimtMarketShare({ job, className, trigger, onCounted }: { job: GlimtJo
         className={className}
         onClick={async () => {
           // On a phone: the phone's own share sheet. Our window only where there is none.
-          const result = await shareNatively({ title: job.title, url: marketShareUrl(id, "en") });
+          const url = marketShareUrl(id, "en");
+          const post = shareTexts({ title: job.title, url, place: job.city, pay: job.pay }, "en").post;
+          // The text also waits on the clipboard: an app that drops it (Facebook) takes it with Paste.
+          if (isTouchDevice()) void navigator.clipboard?.writeText(post).catch(() => undefined);
+          const result = await shareNatively({ title: job.title, url, text: post });
           if (result === "shared") countSend();
           if (result === "unavailable") setOpen(true);
         }}
@@ -535,6 +540,8 @@ function GlimtMarketShare({ job, className, trigger, onCounted }: { job: GlimtJo
             lang="en"
             id={id}
             title={job.title}
+            place={job.city}
+            pay={job.pay}
             onShare={countSend}
           />
           <div className="mj-dlg-a">
@@ -1992,7 +1999,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
     j.advert ? (
       <GlimtMarketShare key={`s-${j.id}`} job={j} className={className} onCounted={onShared(j)} trigger={trigger} />
     ) : (
-      <JobShareButton key={`s-${j.id}`} id={j.id} title={j.title} path={j.href} className={className} onCounted={onShared(j)} trigger={trigger} />
+      <JobShareButton key={`s-${j.id}`} id={j.id} title={j.title} path={j.href} place={j.city} pay={j.pay} className={className} onCounted={onShared(j)} trigger={trigger} />
     );
   const onSave = (j: GlimtJob, from?: HTMLElement) => saveJob(j, from);
   const saved = isSaved;
@@ -2687,7 +2694,7 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
             return cur.advert ? (
               <GlimtMarketShare key={`s-${cur.id}`} job={cur} className="gl-unset gl-railbtn" onCounted={onCounted} trigger={trigger} />
             ) : (
-              <JobShareButton id={cur.id} title={cur.title} path={cur.href} className="gl-unset gl-railbtn" onCounted={onCounted} trigger={trigger} />
+              <JobShareButton id={cur.id} title={cur.title} path={cur.href} place={cur.city} pay={cur.pay} className="gl-unset gl-railbtn" onCounted={onCounted} trigger={trigger} />
             );
           })()}
           {/* ORDER 959: Save needs no account; a visitor's save is kept for the visit. */}
@@ -3440,7 +3447,7 @@ export function GlimtDetails({ job, pay, check, onBack, onSave, saved = false, l
             <Svg d={HEART} size={20} stroke={liked ? "#FF4D6D" : "#fff"} fill={liked ? "#FF4D6D" : "none"} width={1.8} />
             <small>{likes}</small>
           </button>
-          <JobShareButton id={job.id} title={job.title} path={job.href} className="gl-unset gl-dround" onCounted={onShared} trigger={<><Svg d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" size={20} stroke="#fff" /><small>{shares}</small></>} />
+          <JobShareButton id={job.id} title={job.title} path={job.href} place={job.city} pay={job.pay} className="gl-unset gl-dround" onCounted={onShared} trigger={<><Svg d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" size={20} stroke="#fff" /><small>{shares}</small></>} />
           <button type="button" aria-label={saved ? "Saved" : "Save"} aria-pressed={saved} data-gl-save="" onClick={(e) => onSave(e.currentTarget)} className="gl-unset gl-dround">
             <Svg d="M6 3h12v18l-6-4.5L6 21z" size={20} stroke="#fff" fill={saved ? "#fff" : "none"} />
           </button>

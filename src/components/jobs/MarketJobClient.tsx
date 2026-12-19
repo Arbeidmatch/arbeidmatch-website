@@ -4,9 +4,10 @@ import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/site/Icon";
-import { MARKET_TEXTS, fitQuestionText, fitWindowLang, floorSourceText, marketLangHref, type MarketLang } from "@/lib/market-jobs/i18n";
+import { LIST_TEXTS, MARKET_TEXTS, fitQuestionText, fitWindowLang, floorSourceText, marketLangHref, type MarketLang } from "@/lib/market-jobs/i18n";
 import { marketCardView, marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayAnswer, type PayWeek } from "@/lib/market-jobs/pure";
-import { shareNatively, useTouchDevice } from "./native-share";
+import { isTouchDevice, shareNatively, useTouchDevice } from "./native-share";
+import { shareTexts } from "./share-text";
 import type { FitAnswer, FitQuestion, StartingPay } from "@/lib/market-jobs/types";
 
 /**
@@ -640,45 +641,96 @@ export function ReportAdvert({ id, lang = "en" }: { id: string; lang?: MarketLan
   );
 }
 
-export function ShareLinks({ id, title, onShare, lang }: { id: string; title: string; onShare: () => void; lang: MarketLang }) {
+export function ShareLinks({
+  id,
+  title,
+  onShare,
+  lang,
+  place,
+  pay,
+}: {
+  id: string;
+  title: string;
+  onShare: () => void;
+  lang: MarketLang;
+  /** The town and a stated pay, for the text that goes with the link. */
+  place?: string | null;
+  pay?: string | null;
+}) {
   const t = MARKET_TEXTS[lang];
-  const [copied, setCopied] = useState(false);
+  const l = LIST_TEXTS[lang];
+  const [copied, setCopied] = useState<"" | "text" | "post" | "comment">("");
   const touch = useTouchDevice();
   const url = marketShareUrl(id, lang);
-  const text = `${title}: ${url}`;
+  // His words, 19 December 2026: the share leaves with its text, Facebook too, and the first comment is ready.
+  const texts = shareTexts({ title, url, place, pay }, lang);
+  const copy = (value: string, which: "text" | "post" | "comment") => {
+    void navigator.clipboard
+      ?.writeText(value)
+      .then(() => setCopied(which))
+      .catch(() => setCopied(""));
+  };
   return (
-    <div className="mj-share">
-      <button
-        type="button"
-        className="btn ghost"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(url);
-            setCopied(true);
-          } catch {
-            setCopied(false);
-          }
-          onShare();
-        }}
-      >
-        {copied ? t.linkCopied : t.copyLink}
-      </button>
-      <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={onShare}>
-        WhatsApp
-      </a>
-      {/* The Messenger link opens the app, and only a phone has it. */}
-      {touch ? (
-        <a className="btn ghost" href={`fb-messenger://share/?link=${encodeURIComponent(url)}`} onClick={onShare}>
-          Messenger
+    <>
+      <p className="mj-share-text" style={{ whiteSpace: "pre-line", padding: "10px 12px", borderRadius: 8, background: "rgba(127,127,127,.1)", fontSize: 14, lineHeight: 1.45 }}>
+        {texts.full}
+      </p>
+      <div className="mj-share">
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() => {
+            copy(texts.full, "text");
+            onShare();
+          }}
+        >
+          {copied === "text" ? l.textCopied : l.copyText}
+        </button>
+        <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(texts.full)}`} target="_blank" rel="noopener noreferrer" onClick={onShare}>
+          WhatsApp
         </a>
+        {/* The Messenger link opens the app, and only a phone has it. */}
+        {touch ? (
+          <a
+            className="btn ghost"
+            href={`fb-messenger://share/?link=${encodeURIComponent(url)}`}
+            onClick={() => {
+              copy(texts.post, "post");
+              onShare();
+            }}
+          >
+            Messenger
+          </a>
+        ) : null}
+        <a
+          className="btn ghost"
+          href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(texts.post)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => {
+            // Facebook fills nothing in by itself: the text waits on the clipboard for Paste.
+            copy(texts.post, "post");
+            onShare();
+          }}
+        >
+          Facebook
+        </a>
+        <a className="btn ghost" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(texts.full)}`} onClick={onShare}>
+          {t.email}
+        </a>
+      </div>
+      {copied === "post" || copied === "comment" ? (
+        <div className="mj-share">
+          <p style={{ margin: 0, fontSize: 14 }}>{l.fbHint}</p>
+          <button type="button" className="btn ghost" onClick={() => copy(texts.comment, "comment")}>
+            {copied === "comment" ? l.commentCopied : l.copyComment}
+          </button>
+        </div>
       ) : null}
-      <a className="btn ghost" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`} onClick={onShare}>
-        {t.email}
-      </a>
       <span className="sr-only" role="status">
-        {copied ? t.linkCopied : ""}
+        {copied === "text" ? l.textCopied : copied === "comment" ? l.commentCopied : copied === "post" ? l.fbHint : ""}
       </span>
-    </div>
+    </>
   );
 }
 
@@ -780,7 +832,10 @@ export function MarketReactions({
           aria-label={sharesShown === null ? t.send : `${t.send}, ${t.sharesLabel(sharesShown)}`}
           onClick={async () => {
             // On a phone: the phone's own share sheet. Our window only where there is none.
-            const result = await shareNatively({ title, url: marketShareUrl(id, lang) });
+            const url = marketShareUrl(id, lang);
+            const post = shareTexts({ title, url }, lang).post;
+            if (isTouchDevice()) void navigator.clipboard?.writeText(post).catch(() => undefined);
+            const result = await shareNatively({ title, url, text: post });
             if (result === "shared") countSend();
             if (result === "unavailable") setDialog("send");
           }}
