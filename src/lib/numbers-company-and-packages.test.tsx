@@ -49,7 +49,7 @@ describe("advert packages: the ATS says what each holds", () => {
     expect(packageGives(TODAY, "basis")).toEqual([
       "Annonsen på arbeidmatch.no til søknadsfristen, høyst 42 dager",
       "Kontrollert mot annonsereglene",
-      "Søkerne rett inn i deres egen RecOS-konto",
+      "Søkerne rett inn i deres egen konto",
     ]);
     expect(packageGives(TODAY, "synlig")).toEqual([
       "Alt i Basis",

@@ -201,7 +201,7 @@ export function packageGives(contents: PackageContents | null, pkg: AdPackage): 
     return [
       `Annonsen på arbeidmatch.no til søknadsfristen, høyst ${contents.maxDays} dager`,
       "Kontrollert mot annonsereglene",
-      "Søkerne rett inn i deres egen RecOS-konto",
+      "Søkerne rett inn i deres egen konto",
     ];
   }
   const prevPkg = PACKAGES[index - 1];

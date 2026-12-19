@@ -15,8 +15,9 @@ describe("the website letter, aligned with the ATS", () => {
     unsubscribeUrl: "https://arbeidmatch.no/api/unsubscribe?token=t",
   });
 
-  it("names the system RecOS beta, never ArbeidMatch ATS", () => {
-    expect(html).toContain("RecOS beta");
+  it("never names the system to the reader (his word, 19 December 2026)", () => {
+    expect(html).toContain("vårt eget system, i beta");
+    expect(html).not.toContain("RecOS");
     expect(html).not.toContain("ArbeidMatch ATS");
   });
 

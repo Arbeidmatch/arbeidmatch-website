@@ -113,7 +113,7 @@ export function PlatformStatus() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-widest text-emerald-300">
-            RecOS
+            ArbeidMatch
           </p>
           <h1 className="mt-2 text-3xl font-semibold">Platform status</h1>
         </div>

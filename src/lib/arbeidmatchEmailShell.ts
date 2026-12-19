@@ -100,10 +100,9 @@ const WORDS = {
     confidentialTo: (to: string) =>
       `Denne meldingen er fortrolig og er adressert til ${to}. Har den kommet feil, gi oss beskjed, så fjerner vi adressen.`,
     confidentialNoTo: "Denne meldingen er fortrolig og er kun ment for mottakeren.",
-    // As the ATS says it since 13 September 2026: the system is RecOS beta (the
-    // owner's wording, 10 September), and no "svar på denne e-posten" here,
+    // His word, 19 December 2026: the system is not named to clients; still no "svar på denne e-posten" here,
     // because a letter that asks for a reply in its body then said it twice.
-    ownSystem: "Sendt fra vårt eget system, RecOS beta. Ser du feil i tekst eller oppsett, si gjerne ifra.",
+    ownSystem: "Sendt fra vårt eget system, i beta. Ser du feil i tekst eller oppsett, si gjerne ifra.",
   },
   en: {
     supportCta: "Questions? Contact our support",
@@ -114,7 +113,7 @@ const WORDS = {
     confidentialTo: (to: string) =>
       `This message is confidential and is addressed to ${to}. If it reached you by mistake, tell us and we will remove the address.`,
     confidentialNoTo: "This message is confidential and is meant for the addressed recipient only.",
-    ownSystem: "Sent from our own system, RecOS beta. If you notice an error in the text or layout, please let us know.",
+    ownSystem: "Sent from our own system, in beta. If you notice an error in the text or layout, please let us know.",
   },
 } as const;
 
