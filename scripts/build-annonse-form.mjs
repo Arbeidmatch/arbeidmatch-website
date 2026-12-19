@@ -108,6 +108,17 @@ body:not(.am-pk) [data-lfp]{display:none!important}
 .confsheet>.calfoot{position:sticky;bottom:-16px;z-index:2;margin:10px -18px -16px;padding:12px 18px 16px;background:#16273d}
 .aiws2>.calfoot{background:#0f1e31}
 .stage.desk .confsheet{position:fixed}
+/* phone: the question and its options on one screen */
+.stage:not(.desk) .head .q{font-size:25px!important;line-height:1.14!important;margin:0 0 8px!important}
+.stage:not(.desk) .head .hint{font-size:14px!important;line-height:1.42!important}
+.stage:not(.desk) .head{margin-bottom:12px!important}
+.stage:not(.desk) .head .eu{margin-bottom:10px!important}
+.stage:not(.desk) .cty{gap:8px}
+.stage:not(.desk) .cty button{padding:11px 16px}
+.stage:not(.desk) .chip{min-height:44px!important}
+.stage:not(.desk) .dock{padding-top:10px!important;padding-bottom:12px!important}
+.stage:not(.desk) .dock .nav{margin-top:6px!important}
+.chips:has([data-k=payKind])>*{grid-column:auto!important}
 `;
 patch("screen css", "</style>\n</head>", `${SCREEN_CSS}</style>\n</head>`);
 
@@ -248,7 +259,7 @@ mkdirSync(dirname(PANEL_OUT), { recursive: true });
 writeFileSync(PANEL_OUT, panel);
 console.log(`wrote ${PANEL_OUT} (${(panel.length / 1024).toFixed(0)} KiB)`);
 
-const KEEPER = readFileSync(join(ROOT, "scripts", "annonse-form-keeper.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-form-ai.js"), "utf8");
+const KEEPER = readFileSync(join(ROOT, "scripts", "annonse-form-keeper.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-form-ai.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-form-polish.js"), "utf8");
 patch("keeper", "</body>", `<script>\n${KEEPER}</script>\n</body>`);
 
 writeFileSync(OUT, html);
