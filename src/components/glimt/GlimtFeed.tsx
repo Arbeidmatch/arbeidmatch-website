@@ -257,6 +257,21 @@ export const GLIMT_CSS = `
 @keyframes ghRing{0%,45.45%{opacity:0;transform:scale(1)}51.5%{opacity:.9;transform:scale(1)}90.9%,100%{opacity:0;transform:scale(1.9)}}
 @keyframes ghPulse{0%,100%{box-shadow:0 0 0 0 rgba(226,196,114,.5)}55%{box-shadow:0 0 0 9px rgba(226,196,114,0)}}
 @media (prefers-reduced-motion: reduce){.glimt *{animation:none!important}.glimt .gl-we i{display:none}.glimt .gh-foot{opacity:1!important}}
+/* Sharper, deeper finish (approved 19.12.2026): same navy and gold, only light, edge and depth. */
+.glimt{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+.glimt .gl-title{letter-spacing:-.015em;text-shadow:0 1px 0 rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.45)}
+.glimt .gl-pay{text-shadow:0 1px 0 rgba(60,40,0,.6),0 0 18px rgba(226,196,114,.18)}
+.glimt .gl-cat{text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.glimt .gl-photo .gl-pic{box-shadow:0 0 0 1px rgba(255,255,255,.14),0 18px 40px -12px rgba(0,0,0,.85),0 4px 10px rgba(0,0,0,.5) !important}
+.glimt .gl-img{filter:contrast(1.06) saturate(1.06)}
+.glimt .gl-btn.gl-gold{background:linear-gradient(180deg,#F0D78F 0%,#E2C472 45%,#C9A84C 100%) !important;color:#0D1B2A !important;border:1.5px solid #7A5F1C !important;box-shadow:inset 0 2px 0 rgba(255,248,220,.75),inset 0 -3px 0 rgba(122,95,28,.55),0 4px 0 #6B5218,0 10px 22px -6px rgba(0,0,0,.7) !important;text-shadow:0 1px 0 rgba(255,240,200,.6);transform:translateY(-2px)}
+.glimt .gl-btn.gl-gold:active{transform:translateY(1px);box-shadow:inset 0 2px 0 rgba(255,248,220,.6),0 1px 0 #6B5218 !important}
+.glimt .gl-btn.gl-ghost{background:linear-gradient(180deg,#1E3550 0%,#132538 100%) !important;border:1.5px solid rgba(226,196,114,.55) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.16),inset 0 -2px 0 rgba(0,0,0,.35),0 4px 0 #08121D,0 10px 22px -6px rgba(0,0,0,.7) !important;text-shadow:0 1px 0 rgba(0,0,0,.6);transform:translateY(-2px)}
+.glimt .gl-btn.gl-ghost:active{transform:translateY(1px);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.12),0 1px 0 #08121D !important}
+.glimt :not(.gl-flash) > .gl-rb.gl-rb{background:radial-gradient(120% 120% at 50% 12%,#25466A 0%,#14283D 58%,#0A1724 100%) !important;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.glimt .gl-rb svg{filter:drop-shadow(0 1px 0 rgba(0,0,0,.7))}
+.glimt .gl-rl{text-shadow:0 1px 0 rgba(0,0,0,.8)}
+.glimt .gl-ph svg,.glimt .gl-line svg{filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))}
 `;
 const LAST_VISIT_KEY = "am.glimt.lastVisit";
 /** Where the computer layout starts: the width above which the phone feed is no longer used (GlimtGate's PHONE). */
