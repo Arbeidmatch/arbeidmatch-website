@@ -1090,3 +1090,18 @@ html:has(.ams.mjpage),body:has(.ams.mjpage),html:has(.ams.jobpage),body:has(.ams
   .ams .job-fab svg.i{width:20px;height:20px;stroke-width:2.4}
   .ams .job-fab:active{transform:scale(.95)}
 }
+
+/* Approved 19 December 2026: the job pages' round buttons as in Glimt, and on a phone in exactly Glimt's place
+   (20px from the right, the same height and spacing). Kept with !important so the older page rules below cannot move them. */
+.ams .mj-ract{gap:4px !important}
+.ams .mj-ri{width:46px !important;height:46px !important;color:#fff !important;background:radial-gradient(120% 120% at 50% 12%,#25466A 0%,#14283D 58%,#0A1724 100%) !important;box-shadow:inset 0 0 0 1.5px rgba(226,196,114,.6),inset 0 2px 0 1.5px rgba(255,255,255,.14),0 6px 14px -4px rgba(0,0,0,.75) !important}
+.ams .mj-ri svg.i{width:22px !important;height:22px !important;color:#fff !important}
+.ams .mj-ract[aria-pressed="true"] .mj-ri svg.i{color:#E2C472 !important}
+.ams .mj-rn,.ams .mj-rw{font-size:11px !important;font-weight:700 !important;color:#fff !important;background:rgba(13,27,42,.88) !important;border-radius:8px !important;padding:2px 7px !important;line-height:1.2 !important}
+@media (max-width:1023px){
+.ams .mj-react,.ams .jp-media:not(.bare) .jp-rail,.ams .jp-apart .jp-rail{position:fixed !important;left:auto !important;top:auto !important;right:20px !important;bottom:calc(161px + var(--ck-h,0px) + env(safe-area-inset-bottom)) !important;z-index:40 !important;transform:none !important;padding:0 !important;margin:0 !important;width:auto !important;background:none !important;box-shadow:none !important}
+.ams .mj-react .mj-react-b,.ams .jp-rail{display:flex !important;flex-direction:column !important;gap:7px !important;align-items:center !important}
+.ams .mj-ract,.ams .jp-round{width:46px !important;height:68px !important;justify-content:flex-start !important;gap:3px !important;padding:0 !important}
+.ams .jp-round svg.i{box-sizing:border-box !important;width:46px !important;height:46px !important;padding:12px !important}
+}
+@media (max-width:1023px){.ams .mj-react{right:10px !important}}
