@@ -77,10 +77,11 @@ describe("assistant connection: the form's lists and checks", () => {
   });
 });
 
-describe("assistant connection: the eight tools", () => {
-  it("are the approved page's eight things, and only save_draft writes", () => {
+describe("assistant connection: the tools", () => {
+  it("are the approved page's eight things plus what the consent promises, and only save_draft writes", () => {
     expect(TOOLS.map((t) => t.name)).toEqual([
       "get_rules", "find_occupation", "find_place", "get_form_questions", "get_firm", "find_firm_in_register", "check_advert", "save_draft",
+      "get_advert_stats", "get_bundle",
     ]);
     expect(TOOLS.filter((t) => t.annotations.readOnlyHint === false).map((t) => t.name)).toEqual(["save_draft"]);
   });

@@ -1,7 +1,7 @@
 // Walks the firm-assistant connection end to end as an assistant would
 // (ORDER 1201): metadata, the refusal without a token, registration, the
 // firm's yes (with a TEST firm's session cookie), the code for tokens, the
-// eight tools, a saved draft that opens in the form, refresh rotation, and
+// ten tools, a saved draft that opens in the form, refresh rotation, and
 // "Koble fra" stopping the next call. Writes only to the TEST firm.
 //
 // Run: BASE=https://www.arbeidmatch.no AM_FIRM=<TEST firm session token> node scripts/mcp-check.mjs
@@ -62,7 +62,7 @@ const rpc = async (method, params) => {
 const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } });
 check("initialize", init.body?.result?.serverInfo?.name === "arbeidmatch");
 const list = await rpc("tools/list", {});
-check("eight tools", list.body?.result?.tools?.length === 8, (list.body?.result?.tools || []).map((t) => t.name).join(", "));
+check("ten tools", list.body?.result?.tools?.length === 10, (list.body?.result?.tools || []).map((t) => t.name).join(", "));
 const call = async (name, args) => (await rpc("tools/call", { name, arguments: args })).body?.result;
 const occ = await call("find_occupation", { query: "tømrer" });
 check("find_occupation", occ?.structuredContent?.occupations?.some((o) => o.code === "7115"));
@@ -82,6 +82,21 @@ check("check_advert finds gender and age", (chk?.structuredContent?.problems || 
 const saved = await call("save_draft", { advert, country: "no" });
 const nr = saved?.structuredContent?.number;
 check("save_draft: a draft, not published", /^AM-\d{6}$/.test(nr || "") && saved.structuredContent.published === false && saved.structuredContent.missing.length === 0, nr);
+const stats = await call("get_advert_stats", {});
+check("get_advert_stats answers for the firm's own adverts", Array.isArray(stats?.structuredContent?.adverts), JSON.stringify(stats?.structuredContent?.adverts?.length));
+const bundle = await call("get_bundle", {});
+check("get_bundle reads the adverts left", typeof bundle?.structuredContent?.advertsLeft === "number", String(bundle?.structuredContent?.advertsLeft));
+const extra = [];
+if (bundle?.structuredContent?.advertsLeft > 0) {
+  const withBundle = await call("save_draft", { advert, country: "no", use_bundle: true });
+  const bn = withBundle?.structuredContent?.number;
+  extra.push(bn);
+  const bo = await json(await fetch(`${BASE}/api/annonse/ai?utkast=${bn}`, { headers: { cookie: COOKIE } }));
+  check("use_bundle sets Synlig, 30 days on the draft, still not published", withBundle?.structuredContent?.published === false && bo?.content?.pk === "synlig" && Number(bo?.content?.days) === 30, bn);
+} else {
+  const noBundle = await rpc("tools/call", { name: "save_draft", arguments: { advert, country: "no", use_bundle: true } });
+  check("use_bundle without adverts left is refused", noBundle.body?.result?.isError === true || !!noBundle.body?.error);
+}
 const opened = await json(await fetch(`${BASE}/api/annonse/ai?utkast=${nr}`, { headers: { cookie: COOKIE } }));
 check("the draft opens in the form with its answers", opened?.content?.title === "Tømrer" && opened?.content?.city === "Trondheim");
 
@@ -110,5 +125,5 @@ const after = await rpc("tools/list", {});
 check("after Koble fra the next call is refused", after.status === 401);
 
 console.log(failed ? `${failed} failed` : "all passed");
-console.log(`draft to delete: ${nr}; client: ${reg.client_id}`);
+console.log(`drafts to delete: ${[nr, ...extra].join(", ")}; client: ${reg.client_id}`);
 process.exit(failed ? 1 : 0);

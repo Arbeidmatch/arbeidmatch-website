@@ -22,7 +22,7 @@ MCP connection) and it fills the form through our connection.
 4. Tillat gives the assistant a one-time code (60 s, PKCE S256), which it
    trades at /mcp/token for an access token (1 h) and a refresh token (90
    days, rotated on every use; a reused one ends the grant).
-5. The assistant calls the eight tools at POST /mcp (src/lib/annonse/ai/tools.ts).
+5. The assistant calls the tools at POST /mcp (src/lib/annonse/ai/tools.ts): the eight of the approved page, plus get_advert_stats (views and apply clicks of the firm's own sent adverts) and get_bundle (adverts left in its bundles). save_draft with use_bundle: true sets Synlig, 30 days so the advert takes one from the bundle once the firm sends it and it is approved; the assistant never buys or sends.
    save_draft writes a draft advert of that firm only and answers its AM
    number and the link /annonse/skriv?utkast=AM-xxxxxx. Nothing is published
    or sent: the firm opens the draft, picks the package and sends it.

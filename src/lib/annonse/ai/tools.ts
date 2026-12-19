@@ -10,10 +10,12 @@ import type { Caller } from "./oauth";
 import { checkText, rulesFor, type Country } from "./rules";
 
 /**
- * The eight things ArbeidMatch does for the firm's assistant (the approved
- * page, "Hva ArbeidMatch gjør for assistenten deres"), as MCP tools. Each one
- * reads only what the connected firm may see; the last saves a draft and never
- * publishes or sends it.
+ * What ArbeidMatch does for the firm's assistant (the approved page, "Hva
+ * ArbeidMatch gjør for assistenten deres", and the consent it asks for), as MCP
+ * tools. Each one reads only what the connected firm may see; save_draft saves
+ * a draft and never publishes or sends it, and never spends anything: an
+ * advert takes one from the firm's bundle only when the firm itself sends it
+ * and ArbeidMatch approves it.
  */
 
 type Json = Record<string, unknown>;
@@ -71,11 +73,82 @@ async function registerSearch(q: string) {
     });
 }
 
+async function advertStats(args: Json, caller: Caller) {
+  const db = jobbos();
+  if (!db) throw new Error("unavailable");
+  const number = str(args.number, 9);
+  if (number && !DRAFT.test(number)) throw new Error("number must look like AM-123456");
+  let q = db
+    .from("adverts")
+    .select("id,public_id,status,content,live_from,live_until,package,days")
+    .eq("firm_id", caller.firmId)
+    .eq("content_format", "firm-advert-v2")
+    .neq("status", "draft")
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (number) q = q.eq("public_id", number);
+  const { data: ads, error } = await q;
+  if (error) throw new Error("the adverts could not be read");
+  const rows = (ads ?? []) as { id: string; public_id: string | null; status: string; content: Json | null; live_from: string | null; live_until: string | null; package: string | null; days: number | null }[];
+  if (number && !rows.length) throw new Error(`no sent advert ${number} for this firm`);
+  const ids = rows.map((r) => r.id);
+  const { data: stats, error: e2 } = ids.length
+    ? await db.from("advert_stats_daily").select("advert_id,day,views,apply_clicks").in("advert_id", ids)
+    : { data: [], error: null };
+  if (e2) throw new Error("the numbers could not be read");
+  const since = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  const days = (stats ?? []) as { advert_id: string; day: string; views: number; apply_clicks: number }[];
+  return {
+    adverts: rows.map((r) => {
+      const mine = days.filter((d) => d.advert_id === r.id);
+      const sum = (list: typeof mine, k: "views" | "apply_clicks") => list.reduce((n, d) => n + (Number(d[k]) || 0), 0);
+      const week = mine.filter((d) => d.day >= since);
+      return {
+        number: r.public_id,
+        title: r.content?.title ?? "",
+        status: r.status,
+        package: r.package,
+        days: r.days,
+        liveFrom: r.live_from?.slice(0, 10) ?? null,
+        liveUntil: r.live_until?.slice(0, 10) ?? null,
+        views: sum(mine, "views"),
+        applyClicks: sum(mine, "apply_clicks"),
+        last7Days: { views: sum(week, "views"), applyClicks: sum(week, "apply_clicks") },
+      };
+    }),
+    note: "Views are the times the advert page was opened; apply clicks are the times someone pressed the button to apply. Only the firm's own sent adverts are counted.",
+  };
+}
+
+async function bundleFacts(caller: Caller) {
+  const db = jobbos();
+  if (!db) throw new Error("unavailable");
+  const { data, error } = await db.rpc("bundle_overview", { p_account: caller.accountId });
+  if (error) throw new Error("the bundles could not be read");
+  const o = (Array.isArray(data) ? data[0] : data) as { left_count?: number; valid_until?: string | null; tier?: number } | null;
+  const left = Number(o?.left_count ?? 0);
+  return {
+    advertsLeft: left,
+    validUntil: o?.valid_until ?? null,
+    serves: "Synlig, 30 days",
+    howItIsUsed:
+      left > 0
+        ? "Save the draft with use_bundle: true. The firm opens it, checks it and sends it itself; when ArbeidMatch approves it, it takes one advert from the bundle instead of an invoice and goes live."
+        : "The firm has no bundle adverts left. It can buy a bundle in Min side; the assistant cannot buy one.",
+  };
+}
+
 async function saveDraft(args: Json, caller: Caller, origin: string) {
   const db = jobbos();
   if (!db) throw new Error("unavailable");
   const answers = cleanAnswers(args.advert);
   if (!str(answers.title)) throw new Error("advert.title is required to save a draft");
+  if (args.use_bundle === true) {
+    const b = await bundleFacts(caller);
+    if (b.advertsLeft < 1) throw new Error("the firm has no bundle adverts left; leave use_bundle out, the firm chooses a package itself");
+    answers.pk = "synlig";
+    answers.days = 30;
+  }
   const c = country(args.country);
   const number = str(args.number, 9);
   let saved = "";
@@ -185,10 +258,27 @@ export const TOOLS: Tool[] = [
         advert: { type: "object", description: "The answers, keyed as get_form_questions says." },
         country: { type: "string", enum: ["no", "se", "dk"] },
         number: { type: "string", description: "Optional: the AM number of a draft to update." },
+        use_bundle: { type: "boolean", description: "Optional: true to set the package to Synlig, 30 days, so the advert takes one from the firm's bundle once the firm sends it and it is approved. Only when get_bundle shows adverts left and the firm said yes." },
       },
       required: ["advert"],
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     run: saveDraft,
+  },
+  {
+    name: "get_advert_stats",
+    title: "Visninger og klikk for egne annonser",
+    description: "Views and apply clicks for the connected firm's own sent adverts (all time and the last 7 days), with their status and dates. Optionally one advert by its AM number.",
+    inputSchema: { type: "object", properties: { number: { type: "string", description: "Optional: the AM number of one advert." } } },
+    annotations: readOnly,
+    run: async (a, caller) => advertStats(a, caller),
+  },
+  {
+    name: "get_bundle",
+    title: "Annonser igjen i pakken",
+    description: "How many adverts the connected firm has left in the bundles it bought, until when, and how a draft uses one. Reading only: the assistant never buys or spends; an advert is taken from the bundle only when the firm sends it and ArbeidMatch approves it.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: readOnly,
+    run: async (_a, caller) => bundleFacts(caller),
   },
 ];
