@@ -941,11 +941,11 @@ html:has(.ams.mjpage),body:has(.ams.mjpage),html:has(.ams.jobpage),body:has(.ams
 .ams .jf-per{display:inline-flex;align-items:center;gap:8px;margin-left:auto}
 /* Approved 19 December 2026: the compact pager, one row in a white tray and one line below. */
 .ams .jf-pager{flex-direction:column;flex-wrap:nowrap;gap:12px;margin:22px 0 8px}
-.ams .jf-pbar{display:inline-flex;align-items:center;gap:4px;padding:5px;border-radius:16px;background:#fff;border:1px solid #E6E1D6;box-shadow:0 1px 0 rgba(13,27,42,.04),0 8px 20px -12px rgba(13,27,42,.25)}
-.ams .jf-pbar .jf-pg{min-width:40px;height:40px;border:0;border-radius:11px;background:none;font-weight:700;font-size:15px;color:#0D1B2A;padding:0 6px}
-.ams .jf-pbar a.jf-pg:hover{background:#F4F1EA}
-.ams .jf-pbar .jf-pg.on{background:#0D1B2A;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 6px rgba(13,27,42,.35)}
-.ams .jf-pbar span.jf-ar{color:#C9CDD3}
+.ams .jf-pgbar{display:inline-flex;align-items:center;gap:4px;padding:5px;border-radius:16px;background:#fff;border:1px solid #E6E1D6;box-shadow:0 1px 0 rgba(13,27,42,.04),0 8px 20px -12px rgba(13,27,42,.25)}
+.ams .jf-pgbar .jf-pg{min-width:40px;height:40px;border:0;border-radius:11px;background:none;font-weight:700;font-size:15px;color:#0D1B2A;padding:0 6px}
+.ams .jf-pgbar a.jf-pg:hover{background:#F4F1EA}
+.ams .jf-pgbar .jf-pg.on{background:#0D1B2A;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 6px rgba(13,27,42,.35)}
+.ams .jf-pgbar span.jf-ar{color:#C9CDD3}
 .ams .jf-gap{min-width:22px;text-align:center;color:#8A8F98;font-weight:600}
 .ams .jf-pmeta{display:flex;align-items:center;gap:10px;font-size:14px;color:#5B6470}
 .ams .jf-pmeta .jf-per{margin-left:0}

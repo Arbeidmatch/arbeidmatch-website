@@ -633,7 +633,7 @@ export function JobFilters({
         {nowShown > 0 ? (
           // Approved 19 December 2026: one compact row (first, the pages round the current one, last) and one line below.
           <nav className="jf-pager" aria-label={t.pages}>
-            <div className="jf-pbar">
+            <div className="jf-pgbar">
               {nowPage > 1 ? (
                 pageLink("prev", nowPage - 1, "jf-pg jf-ar", <ArrowSvg d="M15 18l-6-6 6-6" label={t.previous} />)
               ) : (
