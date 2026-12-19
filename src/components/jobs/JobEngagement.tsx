@@ -5,8 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/site/Icon";
 import { LIST_TEXTS, MARKET_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
 import { Dialog } from "./MarketJobClient";
-import { shareNatively, useTouchDevice } from "./native-share";
-import { shareTexts } from "./share-text";
+import { SharePanel, shareFromPhone } from "./share-panel";
 
 /** The address a shared job carries: the public site, the same on the server and in the browser. */
 const SITE = "https://www.arbeidmatch.no";
@@ -62,18 +61,9 @@ export function JobShareButton({
   const t = LIST_TEXTS[lang];
   const m = MARKET_TEXTS[lang];
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState<"" | "text" | "post" | "comment">("");
   const sent = useRef(false);
-  const touch = useTouchDevice();
-  const url = `${SITE}${path}`;
-  // His words, 19 December 2026: the share leaves with its text, and the first comment is ready too.
-  const texts = shareTexts({ title, url, place, pay }, lang);
-  const copy = (value: string, which: "text" | "post" | "comment") => {
-    void navigator.clipboard
-      ?.writeText(value)
-      .then(() => setCopied(which))
-      .catch(() => setCopied(""));
-  };
+  // One source for every Share (his words, 19 December 2026): the panel and its words live in share-panel.
+  const job = { title, url: `${SITE}${path}`, place, pay, lang };
   const shared = () => {
     if (sent.current) return;
     sent.current = true;
@@ -88,9 +78,7 @@ export function JobShareButton({
         className={className}
         onClick={async () => {
           // On a phone: the phone's own share sheet. Our window only where there is none.
-          // The text is also put on the clipboard: an app that drops it (Facebook) can take it with Paste.
-          if (touch) copy(texts.post, "post");
-          const result = await shareNatively({ title, url, text: texts.post });
+          const result = await shareFromPhone(job);
           if (result === "shared") shared();
           if (result === "unavailable") setOpen(true);
         }}
@@ -110,63 +98,7 @@ export function JobShareButton({
         <Dialog open={open} onClose={() => setOpen(false)} title={t.shareTitle}>
           <p>{t.shareLead}</p>
           {/* Drawn only while the window is open: a list of cards carries no hidden copies of it. */}
-          {open ? (
-            <p className="mj-share-text" style={{ whiteSpace: "pre-line", padding: "10px 12px", borderRadius: 8, background: "rgba(127,127,127,.1)", fontSize: 14, lineHeight: 1.45 }}>
-              {texts.full}
-            </p>
-          ) : null}
-          <div className="mj-share">
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => {
-                copy(texts.full, "text");
-                shared();
-              }}
-            >
-              {copied === "text" ? t.textCopied : t.copyText}
-            </button>
-            <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(texts.full)}`} target="_blank" rel="noopener noreferrer" onClick={shared}>
-              WhatsApp
-            </a>
-            {/* The Messenger link opens the app, and only a phone has it. */}
-            {touch ? (
-              <a
-                className="btn ghost"
-                href={`fb-messenger://share/?link=${encodeURIComponent(url)}`}
-                onClick={() => {
-                  copy(texts.post, "post");
-                  shared();
-                }}
-              >
-                Messenger
-              </a>
-            ) : null}
-            <a
-              className="btn ghost"
-              href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(texts.post)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => {
-                // Facebook fills nothing in by itself: the text waits on the clipboard for Paste.
-                copy(texts.post, "post");
-                shared();
-              }}
-            >
-              Facebook
-            </a>
-          </div>
-          {copied === "post" || copied === "comment" ? (
-            <div className="mj-share">
-              <p style={{ margin: 0, fontSize: 14 }}>{t.fbHint}</p>
-              <button type="button" className="btn ghost" onClick={() => copy(texts.comment, "comment")}>
-                {copied === "comment" ? t.commentCopied : t.copyComment}
-              </button>
-            </div>
-          ) : null}
-          <span className="sr-only" role="status">
-            {copied === "text" ? t.textCopied : copied === "comment" ? t.commentCopied : copied === "post" ? t.fbHint : ""}
-          </span>
+          {open ? <SharePanel job={job} onShare={shared} /> : null}
           <div className="mj-dlg-a">
             <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
               {m.close}

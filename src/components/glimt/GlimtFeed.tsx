@@ -5,10 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { ApplyGateButton } from "@/components/jobs/ApplyGateButton";
 import { cardImageAt, cardImageWidthFor } from "@/components/jobs/card-image";
 import { JobShareButton } from "@/components/jobs/JobEngagement";
-import { Dialog, marketShareUrl, RecommendButton, ShareLinks } from "@/components/jobs/MarketJobClient";
+import { Dialog, marketShareUrl, RecommendButton } from "@/components/jobs/MarketJobClient";
 import { SupportButton } from "@/components/support/SupportRequest";
-import { isTouchDevice, shareNatively } from "@/components/jobs/native-share";
-import { shareTexts } from "@/components/jobs/share-text";
+import { SharePanel, shareFromPhone } from "@/components/jobs/share-panel";
 import { LANGUAGE_LABELS } from "@/lib/job-advert-languages";
 import { loadGlimtAdvert } from "@/lib/glimt/advert-action";
 import { cityOptions, countryName, groupNb, jobsMatching, payInEuro, placeOf, plainOptions, POSTER_TONES, roleLabelOf, roleOptions, type GlimtAdvert, type GlimtJob, type GlimtPayFacts, type GlimtPublicAdvert } from "@/lib/glimt/feed";
@@ -508,6 +507,7 @@ function GlimtMarketShare({ job, className, trigger, onCounted }: { job: GlimtJo
   const sent = useRef(false);
   const t = MARKET_TEXTS.en;
   const id = job.advert?.id ?? job.id;
+  const share = { title: job.title, url: marketShareUrl(id, "en"), place: job.city, pay: job.pay, lang: "en" as const };
   const countSend = () => {
     if (sent.current) return;
     sent.current = true;
@@ -520,11 +520,7 @@ function GlimtMarketShare({ job, className, trigger, onCounted }: { job: GlimtJo
         className={className}
         onClick={async () => {
           // On a phone: the phone's own share sheet. Our window only where there is none.
-          const url = marketShareUrl(id, "en");
-          const post = shareTexts({ title: job.title, url, place: job.city, pay: job.pay }, "en").post;
-          // The text also waits on the clipboard: an app that drops it (Facebook) takes it with Paste.
-          if (isTouchDevice()) void navigator.clipboard?.writeText(post).catch(() => undefined);
-          const result = await shareNatively({ title: job.title, url, text: post });
+          const result = await shareFromPhone(share);
           if (result === "shared") countSend();
           if (result === "unavailable") setOpen(true);
         }}
@@ -536,14 +532,7 @@ function GlimtMarketShare({ job, className, trigger, onCounted }: { job: GlimtJo
       <span className="ams" style={{ display: "contents" }}>
         <Dialog open={open} onClose={() => setOpen(false)} title={t.sendTitle}>
           <p>{t.sendLead}</p>
-          <ShareLinks
-            lang="en"
-            id={id}
-            title={job.title}
-            place={job.city}
-            pay={job.pay}
-            onShare={countSend}
-          />
+          {open ? <SharePanel job={share} onShare={countSend} /> : null}
           <div className="mj-dlg-a">
             <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
               {t.close}
