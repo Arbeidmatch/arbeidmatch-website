@@ -89,7 +89,7 @@ export function JobShareButton({
         onClick={async () => {
           // On a phone: the phone's own share sheet. Our window only where there is none.
           // The text is also put on the clipboard: an app that drops it (Facebook) can take it with Paste.
-          copy(texts.post, "post");
+          if (touch) copy(texts.post, "post");
           const result = await shareNatively({ title, url, text: texts.post });
           if (result === "shared") shared();
           if (result === "unavailable") setOpen(true);
