@@ -150,7 +150,7 @@ export function MarketCard({ card, item, lang, first = false }: { card: MarketSi
       norwegianRequired={card.norwegianRequired === true}
       footer={item.pay ?? item.applyBy ?? ""}
       lang={lang}
-      share={item.href ? { id: card.id, title, path: item.href } : null}
+      share={item.href ? { id: card.id, title, path: item.href, place: town || item.place, pay: item.pay } : null}
       corner={item.privateTest ? <span className="mj-test jc-pic">{m.privateTest}</span> : null}
     />
   );

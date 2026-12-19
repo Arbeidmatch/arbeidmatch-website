@@ -33,7 +33,7 @@ export type JobCardFrameProps = {
   norwegianRequired: boolean;
   footer: string;
   lang: MarketLang;
-  share: { id: string; title: string; path: string } | null;
+  share: { id: string; title: string; path: string; place?: string | null; pay?: string | null } | null;
   /** A link or a mark for staff over the photo's top left (Change picture, Private test). */
   corner?: ReactNode;
   /** ORDER 1067: the list's first card, whose photo is the largest thing painted: loaded at once, first. */
@@ -98,7 +98,7 @@ export function JobCardFrame(p: JobCardFrameProps) {
   return (
     <div className="jc-staff">
       {card}
-      {p.share ? <JobShareButton id={p.share.id} title={p.share.title} path={p.share.path} lang={p.lang} /> : null}
+      {p.share ? <JobShareButton id={p.share.id} title={p.share.title} path={p.share.path} place={p.share.place} pay={p.share.pay} lang={p.lang} /> : null}
       {p.corner ?? null}
     </div>
   );
@@ -144,7 +144,7 @@ export function OwnJobCard({ job, lang = "en", staffPicture = false, ats = "", f
       norwegianRequired={job.public_requires_norwegian === true}
       footer={ownPayLine(job.rate, t)}
       lang={lang}
-      share={href ? { id: job.id, title, path: href } : null}
+      share={href ? { id: job.id, title, path: href, place: where, pay: job.rate } : null}
       corner={
         staffPicture ? (
           <a className="mj-test jc-pic" href={staffPictureUrl(ats, job.id)} title={MARKET_TEXTS[lang].staffOnly}>

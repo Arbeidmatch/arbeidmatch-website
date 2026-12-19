@@ -25,10 +25,10 @@ export function useTouchDevice(): boolean {
  * none (a computer, or a browser inside another app): the caller then opens
  * our own window.
  */
-export async function shareNatively(data: { title: string; url: string }): Promise<"shared" | "dismissed" | "unavailable"> {
+export async function shareNatively(data: { title: string; url: string; text?: string }): Promise<"shared" | "dismissed" | "unavailable"> {
   if (!isTouchDevice() || typeof navigator === "undefined" || typeof navigator.share !== "function") return "unavailable";
   try {
-    await navigator.share({ title: data.title, text: data.title, url: data.url });
+    await navigator.share({ title: data.title, text: data.text ?? data.title, url: data.url });
     return "shared";
   } catch (err) {
     return err instanceof DOMException && err.name === "AbortError" ? "dismissed" : "unavailable";

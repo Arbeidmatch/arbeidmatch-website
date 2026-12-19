@@ -307,6 +307,8 @@ export default async function StillingPage({ params }: Props) {
           initial={{ views: job.public_views ?? 0, likes: job.public_likes ?? 0, shares: job.public_shares ?? 0 }}
           photo={null}
           apart
+          place={where}
+          pay={rate}
           loginHref={loginHref}
           registerHref={registerHref}
         />

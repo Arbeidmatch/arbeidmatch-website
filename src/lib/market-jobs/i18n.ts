@@ -987,6 +987,12 @@ export type ListTexts = {
   share: string;
   shareTitle: string;
   shareLead: string;
+  /** His words, 19 December 2026: the share carries its own text, and the first comment. */
+  copyText: string;
+  textCopied: string;
+  fbHint: string;
+  copyComment: string;
+  commentCopied: string;
   numbers: (views: number, likes: number, shares: number) => string;
 };
 
@@ -1022,6 +1028,11 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     share: "Share",
     shareTitle: "Share this job",
     shareLead: "Send it to someone it could suit.",
+    copyText: "Copy text and link",
+    textCopied: "Text and link copied",
+    fbHint: "The post text is copied: paste it into the Facebook post, then copy the first comment.",
+    copyComment: "Copy first comment",
+    commentCopied: "Comment copied",
     numbers: (v, l, s) => `${v} ${v === 1 ? "view" : "views"}, ${l} ${l === 1 ? "like" : "likes"}, ${s} ${s === 1 ? "share" : "shares"}`,
   },
   no: {
@@ -1055,6 +1066,11 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     share: "Del",
     shareTitle: "Del denne jobben",
     shareLead: "Send den til noen den kan passe for.",
+    copyText: "Kopier tekst og lenke",
+    textCopied: "Tekst og lenke kopiert",
+    fbHint: "Teksten er kopiert: lim den inn i Facebook-innlegget, og kopier så første kommentar.",
+    copyComment: "Kopier første kommentar",
+    commentCopied: "Kommentaren er kopiert",
     numbers: (v, l, s) => `${v} ${v === 1 ? "visning" : "visninger"}, ${l} liker, ${s} ${s === 1 ? "deling" : "delinger"}`,
   },
   ro: {
@@ -1088,6 +1104,11 @@ export const LIST_TEXTS: Record<MarketLang, ListTexts> = {
     share: "Distribuie",
     shareTitle: "Distribuie acest job",
     shareLead: "Trimite-l cuiva căruia i s-ar potrivi.",
+    copyText: "Copiază textul și linkul",
+    textCopied: "Text și link copiate",
+    fbHint: "Textul postării e copiat: lipește-l în postarea de pe Facebook, apoi copiază primul comentariu.",
+    copyComment: "Copiază primul comentariu",
+    commentCopied: "Comentariu copiat",
     numbers: (v, l, s) => `${v} ${v === 1 ? "vizualizare" : "vizualizări"}, ${l} aprecieri, ${s} ${s === 1 ? "distribuire" : "distribuiri"}`,
   },
 };
