@@ -45,7 +45,7 @@ const FONT_FACES = `@font-face{font-family:'Plus Jakarta Sans';src:url(/annonse-
 // The page itself.
 patch("language", '<html lang="ro">', '<html lang="nb">');
 patch("title", "<title>JobbOS în stil Glimt</title>",
-  '<title>Ny stillingsannonse | ArbeidMatch</title>\n<meta name="robots" content="noindex,nofollow">\n<meta name="theme-color" content="#0D1B2A">');
+  '<title>Ny stillingsannonse | ArbeidMatch</title>\n<meta name="robots" content="noindex,nofollow">\n<meta name="theme-color" content="#0D1B2A">\n<base target="_top">');
 html = html.replace(/<meta name="claude:search"[^>]*>\r?\n/, "");
 // No font from Google: the site serves its own copy of the same face.
 patch("google fonts preconnect", '<link rel="preconnect" href="https://fonts.googleapis.com">\n', "");

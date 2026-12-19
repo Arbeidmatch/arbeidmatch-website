@@ -29,11 +29,6 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: "/recos", destination: "/recos-experience/index.html" },
-      // The firm advert form he approved on 18 December 2026, built by
-      // scripts/build-annonse-form.mjs.
-      { source: "/annonse/skriv", destination: "/annonse-form/index.html" },
-      // The firm's panel: its adverts and advert bundles (the same approved page, third tab).
-      { source: "/annonse/min-side", destination: "/annonse-panel/index.html" },
     ];
   },
   async redirects() {
@@ -104,6 +99,23 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Content-Security-Policy", value: payPolicy },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
+      // The advert form and the firm's panel run framed by /annonse/skriv and /annonse/min-side (site header and footer).
+      {
+        source: "/annonse-form/index.html",
+        headers: [
+          { key: "Content-Security-Policy", value: contentSecurityPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Robots-Tag", value: "noindex" },
+        ],
+      },
+      {
+        source: "/annonse-panel/index.html",
+        headers: [
+          { key: "Content-Security-Policy", value: contentSecurityPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Robots-Tag", value: "noindex" },
         ],
       },
       {

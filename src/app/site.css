@@ -1069,3 +1069,8 @@ html:has(.ams.mjpage),body:has(.ams.mjpage),html:has(.ams.jobpage),body:has(.ams
   .ams .jv-q>.jv-q2,.ams .jv-q>.jv-q3,.ams .jv-q>.jv-q4{order:3;font-size:14px}
   .ams .jv-q>.jv-q2:empty,.ams .jv-q>.jv-q3:empty,.ams .jv-q>.jv-q4:empty{display:none}
 }
+
+/* /annonse/skriv and /annonse/min-side: the approved page in a frame under the site header */
+.ams.am-frame{background:#0D1B2A}
+.ams .am-frame-f{display:block;width:100%;height:calc(100vh - 68px);height:calc(100dvh - 68px);border:0;background:#0D1B2A}
+@media (max-width:900px){.ams .am-frame-f{height:calc(100vh - 60px);height:calc(100dvh - 60px)}}
