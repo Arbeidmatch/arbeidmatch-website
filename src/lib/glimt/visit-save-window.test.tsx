@@ -57,7 +57,7 @@ describe("the first-save window (ORDER 959)", () => {
 
   it("says exactly the approved words, in the approved order", () => {
     const text = html.replace(/<[^>]+>/g, "|").split("|").map((t) => t.trim()).filter(Boolean);
-    expect(text).toEqual(["Saved for this visit", "Your saved jobs wait under Save until you close the page. Create a free profile and they move into it.", "Create profile", "Sign in", "Not now"]);
+    expect(text).toEqual(["Sign in to save", "Sign in or create a free profile, and the jobs you save stay in it.", "Create profile", "Sign in", "Not now"]);
     expect(html).not.toContain("Sign in to save");
   });
 

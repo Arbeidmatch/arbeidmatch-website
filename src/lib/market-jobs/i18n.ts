@@ -420,6 +420,10 @@ type Texts = {
   noteWhy: (needed: boolean) => string;
   keep: string;
   kept: string;
+  keepSignInTitle: string;
+  keepSignInText: string;
+  keepSignIn: string;
+  keepNotNow: string;
   interested: string;
   pass: string;
   passed: string;
@@ -556,6 +560,10 @@ const EN: Texts = {
   noteWhy: (needed) => (needed ? "Tell us why (required)" : "Anything else (optional)"),
   keep: "Keep",
   kept: "Kept",
+  keepSignInTitle: "Sign in to save",
+  keepSignInText: "Sign in, and the jobs you save stay in your profile.",
+  keepSignIn: "Sign in",
+  keepNotNow: "Not now",
   interested: "Interested",
   pass: "Pass",
   passed: "Passed",
@@ -699,6 +707,10 @@ const NO: Texts = {
   noteWhy: (needed) => (needed ? "Fortell oss hvorfor (påkrevd)" : "Noe annet (valgfritt)"),
   keep: "Lagre",
   kept: "Lagret",
+  keepSignInTitle: "Logg inn for å lagre",
+  keepSignInText: "Logg inn, så blir jobbene du lagrer i profilen din.",
+  keepSignIn: "Logg inn",
+  keepNotNow: "Ikke nå",
   interested: "Interessert",
   pass: "Ikke for meg",
   passed: "Ikke for meg",
@@ -842,6 +854,10 @@ const RO: Texts = {
   noteWhy: (needed) => (needed ? "Spune-ne de ce (obligatoriu)" : "Altceva (opțional)"),
   keep: "Păstrează",
   kept: "Păstrat",
+  keepSignInTitle: "Intră în cont ca să salvezi",
+  keepSignInText: "Intră în cont, iar joburile pe care le salvezi rămân în profilul tău.",
+  keepSignIn: "Intră în cont",
+  keepNotNow: "Nu acum",
   interested: "Interesat",
   pass: "Nu mă interesează",
   passed: "Nu mă interesează",

@@ -7,6 +7,7 @@ import { Icon } from "@/components/site/Icon";
 import { MARKET_TEXTS, fitQuestionText, fitWindowLang, floorSourceText, marketLangHref, type MarketLang } from "@/lib/market-jobs/i18n";
 import { marketCardView, marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayAnswer, type PayWeek } from "@/lib/market-jobs/pure";
 import { SharePanel, shareFromPhone } from "./share-panel";
+import { candidateSignedIn } from "@/lib/candidateSession";
 import type { FitAnswer, FitQuestion, StartingPay } from "@/lib/market-jobs/types";
 
 /**
@@ -685,7 +686,18 @@ export function MarketReactions({
   const [interested, setInterested] = useState(false);
   const [passed, setPassed] = useState(false);
   const [sharedNow, setSharedNow] = useState(false);
-  const [dialog, setDialog] = useState<"pass" | "send" | "comment" | null>(null);
+  const [dialog, setDialog] = useState<"pass" | "send" | "comment" | "keep" | null>(null);
+  // His word, 19 December 2026: a job is saved only for a signed-in candidate, so nothing kept is lost.
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    void candidateSignedIn().then((yes) => {
+      if (!gone) setSignedIn(yes);
+    });
+    return () => {
+      gone = true;
+    };
+  }, []);
   const shared = useRef(false);
   const countSend = () => {
     if (shared.current) return;
@@ -722,6 +734,7 @@ export function MarketReactions({
           className="mj-ract"
           aria-pressed={kept}
           onClick={() => {
+            if (!signedIn) return setDialog("keep");
             if (!kept) void postEvent(id, { kind: "keep" });
             setKept(true);
           }}
@@ -760,6 +773,17 @@ export function MarketReactions({
         </button>
       </div>
 
+      <Dialog open={dialog === "keep"} onClose={() => setDialog(null)} title={t.keepSignInTitle}>
+        <p>{t.keepSignInText}</p>
+        <div className="mj-dlg-a">
+          <button type="button" className="btn ghost" onClick={() => setDialog(null)}>
+            {t.keepNotNow}
+          </button>
+          <a className="btn gold" href={marketSignInPath(id)}>
+            {t.keepSignIn}
+          </a>
+        </div>
+      </Dialog>
       <Dialog open={dialog === "pass"} onClose={() => setDialog(null)} title={t.whyPass}>
         <p>{t.passLead}</p>
         <ReasonForm

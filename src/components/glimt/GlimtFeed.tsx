@@ -1282,6 +1282,8 @@ export function GlimtFeed({ jobs: allJobs, cards, trades, pay, signInHref, onClo
    */
   const saveJob = (j: GlimtJob, from?: HTMLElement | null, swipe = false) => {
     if (movingRef.current) return;
+    // His word, 19 December 2026: no save without signing in, so a visitor never loses what he kept.
+    if (!signedIn) return setAskSave(true);
     const step = saveStep({ saved: isSaved(j), swipe, advert: Boolean(j.advert), signedIn, told: visitSaves.told || visitTold() });
     if (step === "unsave") return unsaveJob(j);
     if (step === "none") return;
@@ -3083,10 +3085,10 @@ export function VisitSaveWindow({ wide, regHref, signInHref, onClose }: { wide: 
             <Svg d={BOOKMARK} size={22} stroke="#8A6D1E" />
           </span>
           <span id="gl-visit-save" style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.25 }}>
-            Saved for this visit
+            Sign in to save
           </span>
         </div>
-        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "#3D4A58" }}>Your saved jobs wait under Save until you close the page. Create a free profile and they move into it.</p>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "#3D4A58" }}>Sign in or create a free profile, and the jobs you save stay in it.</p>
         <a href={regHref} className="gl-unset" style={{ height: 52, borderRadius: 16, fontWeight: 800, fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center", background: "#0D1B2A", color: "#fff" }}>
           Create profile
         </a>
