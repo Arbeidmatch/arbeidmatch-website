@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 import { cardImageAt, cardImageWidthFor } from "@/components/jobs/card-image";
 import { VIEW_KEY } from "@/components/jobs/ListViewSwitch";
@@ -25,9 +25,32 @@ import { GlimtFeed } from "./GlimtFeed";
 const PHONE = "(max-width: 760px)";
 export const GATE_CSS = `.jv-glimt{display:none}
 html[data-glimt="1"] .jv-glimt{display:inline-flex;align-items:center;gap:6px;font-weight:800}
-html[data-glimt-open="1"],html[data-glimt-open="1"] body{overflow:hidden}
+html[data-glimt-open="1"],html[data-glimt-open="1"] body,html[data-glimt-wait="1"],html[data-glimt-wait="1"] body{overflow:hidden}
+html[data-glimt-wait="1"] body::after{content:"";position:fixed;inset:0;z-index:2000;background:radial-gradient(60% 40% at 50% 42%,rgba(226,196,114,.16),transparent 70%),#050B12}
 html[data-glimt-open="1"] .ams.sheet-host .scrim{z-index:1100}
 html[data-glimt-open="1"] .ams.sheet-host .sheet{z-index:1101}`;
+
+/**
+ * His word, 19 December 2026: "View open jobs" opens Glimt straight away, with no list seen on the way. While Glimt
+ * loads, a visit that will open in Glimt shows Glimt's own dark ground instead of the list. Run as early as the page
+ * is read (a full load) and again before the first paint after an in-site link (useLayoutEffect).
+ */
+function opensInGlimt(phoneView: PhoneJobView): boolean {
+  if (new URLSearchParams(window.location.search).get("view") === "glimt") return true;
+  if (!window.matchMedia(PHONE).matches) return false;
+  let chosen: string | null = null;
+  try {
+    chosen = window.localStorage.getItem(VIEW_KEY);
+  } catch {
+    chosen = null;
+  }
+  return chosen === "glimt" || (!chosen && phoneView === "glimt");
+}
+const waitScript = (phoneView: PhoneJobView) =>
+  `try{var q=/[?&]view=glimt(&|$)/.test(location.search),p=matchMedia(${JSON.stringify(PHONE)}).matches,c=null;try{c=localStorage.getItem(${JSON.stringify(VIEW_KEY)})}catch(e){}if(q||(p&&(c==="glimt"||(!c&&${JSON.stringify(phoneView)}==="glimt"))))document.documentElement.dataset.glimtWait="1"}catch(e){}`;
+const stopWaiting = () => {
+  delete document.documentElement.dataset.glimtWait;
+};
 
 export function GlimtGate({
   count,
@@ -51,6 +74,16 @@ export function GlimtGate({
   const [open, setOpen] = useState(false);
   const [jobs, setJobs] = useState<GlimtJob[] | null>(null);
 
+  useLayoutEffect(() => {
+    if (count && opensInGlimt(phoneView)) document.documentElement.dataset.glimtWait = "1";
+    // Never a dark screen for long: if Glimt has not come in 8 seconds, the list shows.
+    const t = window.setTimeout(stopWaiting, 8000);
+    return () => {
+      window.clearTimeout(t);
+      stopWaiting();
+    };
+  }, [count, phoneView]);
+
   // ORDER 1067: the jobs travel only to a visitor who opens Glimt (397 KB of the page before), once a visit.
   useEffect(() => {
     if (!open || jobs) return;
@@ -60,10 +93,15 @@ export function GlimtGate({
       .then((body) => {
         if (gone) return;
         if (body?.jobs?.length) setJobs(body.jobs);
-        else setOpen(false);
+        else {
+          stopWaiting();
+          setOpen(false);
+        }
       })
       .catch(() => {
-        if (!gone) setOpen(false);
+        if (gone) return;
+        stopWaiting();
+        setOpen(false);
       });
     return () => {
       gone = true;
@@ -109,13 +147,17 @@ export function GlimtGate({
 
   const shown = open && sized !== null;
   useEffect(() => {
-    if (shown) document.documentElement.dataset.glimtOpen = "1";
+    if (shown) {
+      document.documentElement.dataset.glimtOpen = "1";
+      stopWaiting();
+    }
     else delete document.documentElement.dataset.glimtOpen;
   }, [shown]);
 
   return (
     <>
       <style>{GATE_CSS}</style>
+      {count ? <script dangerouslySetInnerHTML={{ __html: waitScript(phoneView) }} /> : null}
       {shown && sized ? <GlimtFeed jobs={sized} cards={cards} trades={trades} pay={pay} signInHref={signInHref} onClose={() => setOpen(false)} /> : null}
     </>
   );
