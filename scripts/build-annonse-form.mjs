@@ -260,6 +260,9 @@ writeFileSync(PANEL_OUT, panel);
 console.log(`wrote ${PANEL_OUT} (${(panel.length / 1024).toFixed(0)} KiB)`);
 
 const KEEPER = readFileSync(join(ROOT, "scripts", "annonse-form-keeper.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-form-ai.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-form-polish.js"), "utf8");
+patch("fill it in yourself, in every language", '${t("Fyll ut selv")}', '${({se:"Fyll i själv",dk:"Udfyld selv",en:"Fill it in myself"})[L]||t("Fyll ut selv")}');
+patch("upload logo, in every language", '${logoBox()}Last opp logo<input', '${logoBox()}${t("Last opp logo")}<input');
+patch("upload photo, in every language", '${photoBox()}Last opp bilde til annonsen<input', '${photoBox()}${t("Last opp bilde til annonsen")}<input');
 patch("keeper", "</body>", `<script>\n${KEEPER}</script>\n</body>`);
 
 writeFileSync(OUT, html);
