@@ -129,6 +129,8 @@ body:not(.am-pk) [data-lfp]{display:none!important}
 .stage:not(.desk) .aiw{margin-bottom:6px!important;padding-top:6px!important;padding-bottom:6px!important}
 .stage:not(.desk) .dock{margin-top:8px!important;padding-bottom:10px!important}
 .stage:not(.desk) .head{margin-bottom:10px!important}
+.aiguide{margin-top:6px!important}
+.aiguide a{color:#f0d78c;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 `;
 patch("screen css", "</style>\n</head>", `${SCREEN_CSS}</style>\n</head>`);
 
@@ -172,6 +174,10 @@ patch("ai handle",
 patch("address for every assistant",
   '${sel==="other"?`<p class="ailab">${t("Koble til med denne adressen")}',
   '${sel?`<p class="ailab">${t("Koble til med denne adressen")}');
+// His ask, 20 December 2026: the firm's guide to the AI advert, linked from the assistant sheet in its language.
+patch("guide link",
+  'Det virker med alle assistenter som støtter det, for eksempel Gemini, Mistral og Perplexity.")}</p>',
+  'Det virker med alle assistenter som støtter det, for eksempel Gemini, Mistral og Perplexity.")}</p><p class="aisub aiguide"><a href="/annonse/ai${L!=="no"?"?lang="+L:""}" target="_top">${({en:"How it works, step by step",se:"Så gör ni, steg för steg",dk:"Sådan gør I, trin for trin"})[L]||"Slik gjør dere det, steg for steg"}</a></p>');
 patch("connection address", 'const MCPURL="https://arbeidmatch.no/mcp";', 'const MCPURL="https://www.arbeidmatch.no/mcp";');
 patch("open the assistant",
   "if(q('[data-aiopen]')){if(!AIWSEL)return;AIRUN=AIWSEL;AIPH=0;draw();",
