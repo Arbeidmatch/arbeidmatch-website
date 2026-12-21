@@ -28,8 +28,12 @@ export async function GET(request: NextRequest) {
   // "Vi rekrutterer for dere" is a request to us, not an advert of its own: it is named so.
   const list = (ads.data ?? []) as { public_id: string }[];
   const recruit = new Set<string>();
+  const copies = new Set<string>();
   if (list.length) {
-    const { data: rows } = await db.from("adverts").select("id, public_id").in("public_id", list.map((a) => a.public_id));
+    const { data: rows } = await db.from("adverts").select("id, public_id, copy:content->>archiveDraft").eq("firm_id", me.firmId).in("public_id", list.map((a) => a.public_id));
+    for (const row of (rows ?? []) as { public_id: string; copy?: string }[]) {
+      if (row.copy === "true") copies.add(row.public_id);
+    }
     const byId = new Map(((rows ?? []) as { id: string; public_id: string }[]).map((r) => [r.id, r.public_id]));
     if (byId.size) {
       const { data: reqs } = await db.from("recruit_requests").select("advert_id").in("advert_id", [...byId.keys()]);
@@ -53,6 +57,6 @@ export async function GET(request: NextRequest) {
           admin: o.is_admin,
         }
       : null,
-    adverts: list.map((a) => (recruit.has(a.public_id) ? { ...a, package: "rek", days: null, status: "recruit" } : a)),
+    adverts: list.map((a) => (recruit.has(a.public_id) ? { ...a, package: "rek", days: null, status: "recruit" } : copies.has(a.public_id) ? { ...a, reusableDraft: true } : a)),
   });
 }

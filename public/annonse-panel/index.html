@@ -1446,10 +1446,68 @@ new MutationObserver(fix).observe(ph,{childList:true});})();
   const PACK = { basis: "Basis", synlig: "Synlig", maks: "Maks", rek: "Vi rekrutterer for dere" };
 
   let ads = [];
+  let archiveOpen = false;
+  let archived = [];
+  let more = true;
+  let working = false;
+  let notice = "";
+  const archiveView = () => {
+    const link = 'style="background:none;border:0;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 6px"';
+    const cards = archived.map((a) => {
+      const when = date(a.live_until);
+      return `<div class="dad" style="flex-wrap:wrap"><div class="dadt" style="min-width:120px;overflow-wrap:anywhere"><b>${esc(a.title || "Stilling")}</b><span>Annonse-ID ${esc(a.public_id)}${when ? " · Utløpt " + when : ""}</span></div>
+        <button type="button" ${link} data-copy-ad="${esc(a.public_id)}" ${working ? "disabled" : ""}>Bruk som mal</button></div>`;
+    });
+    const loadMore = more && !working ? `<button type="button" data-more-ads ${link}>${archived.length ? "Vis flere" : "Prøv igjen"}</button>` : "";
+    return `<div style="grid-column:1/-1">
+      <button type="button" ${link} data-archive aria-expanded="${archiveOpen}">Arkiv ${archiveOpen ? "▴" : "▾"}</button>
+      ${archiveOpen ? `<div>${cards.length ? "<p>Bruk en annonse som mal for et nytt utkast med ny annonse-ID.</p>" : ""}
+        ${cards.join("")}<div role="status">${esc(notice || (working ? "Venter …" : !cards.length ? "Ingen arkiverte annonser." : ""))}</div>${loadMore}</div>` : ""}
+    </div>`;
+  };
+
+  const showArchive = () => {
+    const box = document.getElementById("am-archive");
+    if (box) box.innerHTML = archiveView();
+  };
+  document.addEventListener("click", async (event) => {
+    const action = event.target.closest("#am-archive button");
+    if (!action || working) return;
+    event.preventDefault();
+    if (action.hasAttribute("data-archive")) {
+      archiveOpen = !archiveOpen;
+      if (!archiveOpen || archived.length || !more) return showArchive();
+    }
+    const source = action.dataset.copyAd;
+    notice = "";
+    working = true;
+    showArchive();
+    try {
+      if (source) {
+        const response = await fetch("/api/annonse/arkiv?mal=" + encodeURIComponent(source), {
+          method: "POST", headers: { "x-annonse-action": "copy" },
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok || !/^AM-\d{6}$/.test(result.number) || result.number === source) throw Error();
+        window.top.location.assign("/annonse/skriv?kopi=" + result.number);
+        return;
+      }
+      const response = await fetch("/api/annonse/arkiv?offset=" + archived.length, { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok || !result.ok || !Array.isArray(result.adverts)) throw Error();
+      archived = archived.concat(result.adverts);
+      more = result.more;
+    } catch {
+      notice = source ? "Kunne ikke bekrefte kopien. Sjekk utkast før du prøver igjen." : "Kunne ikke hente arkivet. Prøv igjen.";
+    }
+    working = false;
+    showArchive();
+  });
+
   window.__PADS = () => {
-    const rows = ads.map((a) => {
+    const rows = ads.filter((a) => !["expired", "archived"].includes(a.status)).map((a) => {
       const [label, cls] = STATUS[a.status] || [a.status, ""];
-      const title = a.slug && cls === "on" ? `<a href="/jobb/${encodeURIComponent(a.slug)}" style="color:inherit">${esc(a.title || "Stilling")}</a>` : esc(a.title || "Stilling");
+      const title = a.reusableDraft && a.status === "draft" ? `<a target="_top" href="/annonse/skriv?kopi=${encodeURIComponent(a.public_id)}" style="color:inherit">${esc(a.title || "Stilling")} · Fortsett</a>` : a.slug && cls === "on" ? `<a href="/jobb/${encodeURIComponent(a.slug)}" style="color:inherit">${esc(a.title || "Stilling")}</a>` : esc(a.title || "Stilling");
       const bits = [`Annonse-ID <code>${esc(a.public_id)}</code>`];
       if (a.package) bits.push(esc(PACK[a.package] || a.package) + (a.days ? `, ${a.days} dager` : ""));
       if (a.from_bundle) bits.push("fra pakken");
@@ -1457,8 +1515,8 @@ new MutationObserver(fix).observe(ph,{childList:true});})();
       else if (a.sent_at) bits.push(`sendt ${date(a.sent_at)}`);
       return `<div class="dad"><div class="dadt"><b>${title}</b><span>${bits.join(" · ")}</span></div><span class="stt ${cls === "on" ? "paid" : cls}">${label}</span></div>`;
     });
-    if (!rows.length) rows.push('<div class="dad"><div class="dadt"><b>Ingen annonser ennå</b><span>Annonsene dere sender, vises her.</span></div></div>');
-    return `${rows.join("")}<div style="grid-column:1/-1;display:flex;justify-content:flex-end;margin:4px 0 8px"><a class="go" href="/annonse/skriv" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;min-width:160px;height:44px;padding:0 22px">Ny annonse ›</a></div>`;
+    if (!rows.length) rows.push('<div class="dad"><div class="dadt"><b>Ingen aktive annonser</b><span>Annonsene dere sender, vises her.</span></div></div>');
+    return `${rows.join("")}<div id="am-archive" style="grid-column:1/-1">${archiveView()}</div><div style="grid-column:1/-1;display:flex;justify-content:flex-end;margin:4px 0 8px"><a class="go" href="/annonse/skriv" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;min-width:160px;height:44px;padding:0 22px">Ny annonse ›</a></div>`;
   };
 
   const load = () =>

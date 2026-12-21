@@ -9,7 +9,20 @@
   const T = window.__t;
   const stage = document.getElementById("stage");
   if (!T || !stage) return;
-  const KEY = "am-annonse-ny-v1";
+  const copyNumber = new URLSearchParams(location.search).get("kopi");
+  const copy = /^AM-\d{6}$/.test(copyNumber || "") ? copyNumber : "";
+  const KEY = copy ? "am-annonse-kopi-" + copy : "am-annonse-ny-v1";
+  let loadingCopy = Boolean(copy);
+  if (copy) {
+    stage.inert = true;
+    stage.hidden = true;
+    window.__amQuery = "";
+  }
+  const copyError = () => {
+    stage.inert = false;
+    stage.hidden = false;
+    stage.innerHTML = '<p role="alert" style="padding:24px">Kunne ikke åpne utkastet. <a href="/annonse/min-side" target="_top">Tilbake til Mine annonser</a></p>';
+  };
   const IMG_MAX = 1_500_000;
 
   // Phone layout below 900 px, desktop layout from there.
@@ -22,12 +35,12 @@
 
   const read = () => {
     try {
-      return JSON.parse(localStorage.getItem(KEY) || "null") || {};
+      return JSON.parse((copy ? sessionStorage : localStorage).getItem(KEY) || "null") || {};
     } catch {
       return {};
     }
   };
-  const saved = read();
+  const saved = copy ? {} : read();
   const secret = (() => {
     if (typeof saved.secret === "string" && /^[0-9a-f]{64}$/.test(saved.secret)) return saved.secret;
     const b = new Uint8Array(32);
@@ -55,7 +68,7 @@
   {
     const q = new URLSearchParams(location.search);
     const v = (k) => (q.get(k) || "").trim().slice(0, 200);
-    if (q.toString()) {
+    if (!copy && q.toString()) {
       const S0 = T.get();
       if (!S0.title) {
         const o = {};
@@ -84,16 +97,16 @@
   };
 
   const keepLocal = () => {
-    if (done) return;
+    if (done || loadingCopy) return;
     const S = T.get();
     const pics = {};
     for (const k of ["logo", "photo"]) if (typeof S[k] === "string" && S[k].length <= IMG_MAX) pics[k] = S[k];
     const data = { secret, draftId, number, claimed, step: T.step(), country: T.country(), S: { ...answers(), ...pics } };
     try {
-      localStorage.setItem(KEY, JSON.stringify(data));
+      (copy ? sessionStorage : localStorage).setItem(KEY, JSON.stringify(data));
     } catch {
       try {
-        localStorage.setItem(KEY, JSON.stringify({ ...data, S: answers() }));
+        (copy ? sessionStorage : localStorage).setItem(KEY, JSON.stringify({ ...data, S: answers() }));
       } catch {}
     }
   };
@@ -102,7 +115,7 @@
   let sending = false;
   const keepOnServer = async () => {
     const S = T.get();
-    if (sending || claimed || !String(S.title || "").trim()) return;
+    if (loadingCopy || sending || claimed || !String(S.title || "").trim()) return;
     const content = answers();
     const body = JSON.stringify({ id: draftId, secret, step: Math.min(T.step(), 21), country: T.country() || "no", content });
     if (body === lastSent) return;
@@ -321,7 +334,7 @@
           if (r.ok) {
             done = true;
             try {
-              localStorage.removeItem(KEY);
+              (copy ? sessionStorage : localStorage).removeItem(KEY);
             } catch {}
             T.sent();
           } else {
@@ -525,7 +538,22 @@
   // On every load: still signed in while the session cookie lives.
   fetch("/api/annonse/meg")
     .then((r) => r.json())
-    .then((r) => {
+    .then(async (r) => {
+      if (copy) {
+        if (!r?.signedIn) return copyError();
+        const response = await fetch("/api/annonse/arkiv?utkast=" + copy, { cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok || !result.ok || !result.content) return copyError();
+        const previous = read();
+        if (previous.number === copy && previous.claimed) Object.assign(saved, previous);
+        number = copy;
+        claimed = true;
+        window.__setAdvertNumber(copy);
+        T.set(saved.S || result.content);
+        loadingCopy = false;
+        stage.hidden = false;
+        stage.inert = false;
+      }
       if (r && r.signedIn) {
         session = true;
         document.body.classList.add("am-in");
@@ -539,5 +567,5 @@
         keepLocal();
       }
     })
-    .catch(() => {});
+    .catch(() => { if (copy) copyError(); });
 })();

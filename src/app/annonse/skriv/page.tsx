@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const PASS = ["title", "city", "name", "email", "phone", "utkast", "ai", "koble"] as const;
+const PASS = ["title", "city", "name", "email", "phone", "utkast", "kopi", "ai", "koble"] as const;
 
 /** The advert form of 18 December 2026 in the site's header and footer; the wizard's prefill travels into it. */
 export default async function AdvertFormPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
