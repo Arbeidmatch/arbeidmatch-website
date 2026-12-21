@@ -1132,3 +1132,17 @@ body:has(.mj-dlg[open]) .ams .mj-react,body:has(.mj-dlg[open]) .ams .jp-rail,bod
 /* His words, 21 December 2026: on a phone the job buttons still sat on the photo. As in Glimt, the photo and the text
    keep to a left column and the fixed round buttons have the right edge to themselves (20px + 46px + a 12px gap). */
 @media (max-width:1023px){.ams.jobpage .w,.ams.mjpage .w{padding-right:78px}}
+/* His words, 21 December 2026: Back no longer covers the advert. On a phone it is a round button at the left of the
+   bottom bar (as Glimt's round back), so it stays in reach and covers nothing. */
+@media (max-width:1023px){
+  .ams .jobbar>.job-fab{position:static;flex:none;width:46px;height:46px;padding:0;gap:0;justify-content:center}
+  .ams .jobbar>.job-fab svg.i{width:22px;height:22px}
+}
+/* His words, 21 December 2026: with the cookie bar up the round buttons rose under the site's menu. They now stop
+   below the menu (112px) and, on a screen too short for both, wait until the cookie bar is answered. */
+@media (max-width:1023px){
+  .ams .mj-react,.ams .jp-media:not(.bare) .jp-rail,.ams .jp-apart .jp-rail{bottom:min(calc(161px + var(--ck-h,0px) + env(safe-area-inset-bottom)),calc(100dvh - 412px)) !important}
+}
+@media (max-width:1023px) and (max-height:659px){
+  html[style*="--ck-h"] .ams .mj-react,html[style*="--ck-h"] .ams .jp-rail{visibility:hidden}
+}

@@ -214,10 +214,6 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
         <Icon name="back" />
         {t.openJobs}
       </JobBackLink>
-      <JobBackLink className="job-fab" href={marketLangHref("/jobs", lang)} aria-label={t.openJobs}>
-        <Icon name="back" />
-        Back
-      </JobBackLink>
       {/* One language per page: with the advert in one language there is nothing to switch to. */}
       {isEmptyAdvert(advertFor(job, lang).words) ? (
         <MarketLanguageSwitch path={marketJobPath(job.id)} current={lang} explicit={job.norwegianRequired === true} />
@@ -396,6 +392,10 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
 
       {/* Tablet and phone: Check if I fit always in reach. */}
       <div className="jobbar">
+        {/* His words, 21 December 2026: Back in reach on a phone without covering the advert, so it sits in the bar. */}
+        <JobBackLink className="job-fab" href={marketLangHref("/jobs", lang)} aria-label={t.openJobs}>
+          <Icon name="back" />
+        </JobBackLink>
         <span>
           {v.pay}
           <small>{v.placeLine}</small>

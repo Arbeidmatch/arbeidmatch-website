@@ -252,10 +252,6 @@ export default async function StillingPage({ params }: Props) {
             <Icon name="back" />
             Open jobs
           </JobBackLink>
-          <JobBackLink className="job-fab" href="/jobs" aria-label="Back to open jobs">
-            <Icon name="back" />
-            Back
-          </JobBackLink>
           <div className="band-g">
             <div>
               <span className="eb">{[company, trade].filter(Boolean).join(" · ") || "Open position"}</span>
@@ -448,6 +444,10 @@ export default async function StillingPage({ params }: Props) {
 
       {/* Phone: pay and Apply always in reach. */}
       <div className="jobbar">
+        {/* His words, 21 December 2026: Back in reach on a phone without covering the advert, so it sits in the bar. */}
+        <JobBackLink className="job-fab" href="/jobs" aria-label="Back to open jobs">
+          <Icon name="back" />
+        </JobBackLink>
         <span>
           {ownPayLine(rate, LIST_TEXTS.en)}
           <small>{where}</small>
