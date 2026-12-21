@@ -92,23 +92,38 @@ export function recruitRequestRow(input: RecruitInput): Record<string, unknown> 
   };
 }
 
-/**
- * Files the recruit request in RecOS once (a repeated send finds the row it
- * already made) and tells RecOS at once. Returns the row's id, or null when it
- * could not be filed; the caller logs that, the firm's request stays in JobbOS.
- */
-export async function fileRecruitRequestInRecos(admin: SupabaseClient, input: RecruitInput): Promise<string | null> {
-  const { data: existing, error: findError } = await admin
+// Older rows have an independent id. Only the source reference identifies those.
+async function findFiledRequest(admin: SupabaseClient, sourceId: string): Promise<string | null> {
+  const { data, error } = await admin
     .from("employer_requests")
     .select("id")
-    .contains("form_answers", { jobbosRecruitRequestId: input.recruitRequestId })
+    .contains("form_answers", { jobbosRecruitRequestId: sourceId })
     .limit(1)
     .maybeSingle();
-  if (findError) throw findError;
-  if (existing && typeof (existing as { id?: unknown }).id === "string") return (existing as { id: string }).id;
-  const { data, error } = await admin.from("employer_requests").insert(recruitRequestRow(input)).select("id").maybeSingle();
   if (error) throw error;
-  const id = (data as { id?: string } | null)?.id ?? null;
-  if (id) await tellAtsAboutRequest(id);
-  return id;
+  return data?.id ?? null;
+}
+
+/** Only the writer that creates the intake row should also notify the office. */
+export async function fileRecruitRequestInRecos(admin: SupabaseClient, input: RecruitInput) {
+  const sourceId = input.recruitRequestId;
+  const existing = await findFiledRequest(admin, sourceId);
+  if (existing) return { id: existing, created: false };
+
+  // Both concurrent callers can miss the lookup. Use the source UUID as the
+  // primary key so the database admits exactly one insert, without an update.
+  const { data, error } = await admin.from("employer_requests")
+    .insert({ ...recruitRequestRow(input), id: sourceId })
+    .select("id").maybeSingle();
+  if (error?.code === "23505") {
+    const winner = await findFiledRequest(admin, sourceId);
+    if (winner) return { id: winner, created: false };
+  }
+  if (error) throw error;
+  if (!data?.id) throw new Error("No employer request receipt");
+  // The saved row is also picked up by the inbox if the immediate signal fails.
+  if (!(await tellAtsAboutRequest(data.id))) {
+    console.warn("[annonse] proposal signal not confirmed for request", data.id);
+  }
+  return { id: data.id, created: true };
 }

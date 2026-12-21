@@ -61,31 +61,45 @@ describe("recruitRequestRow", () => {
 });
 
 describe("fileRecruitRequestInRecos", () => {
-  const fake = (existing: { id: string } | null) => {
-    const inserted: unknown[] = [];
+  function fake(existing: string | null = null, fail = false) {
+    let saved = existing;
+    const writes: unknown[] = [];
     const client = {
       from: () => ({
-        select: () => ({ contains: () => ({ limit: () => ({ maybeSingle: async () => ({ data: existing, error: null }) }) }) }),
-        insert: (row: unknown) => {
-          inserted.push(row);
-          return { select: () => ({ maybeSingle: async () => ({ data: { id: "22222222-2222-4222-8222-222222222222" }, error: null }) }) };
-        },
+        select: () => ({ contains: () => ({ limit: () => ({
+          maybeSingle: async () => ({ data: saved ? { id: saved } : null, error: null }),
+        }) }) }),
+        insert: (row: { id: string }) => ({ select: () => ({
+          maybeSingle: async () => {
+            if (fail) return { data: null, error: { code: "23505" } };
+            if (saved) return { data: null, error: { code: "23505" } };
+            saved = row.id;
+            writes.push(row);
+            return { data: { id: saved }, error: null };
+          },
+        }) }),
       }),
     };
-    return { client, inserted };
-  };
+    return { client: client as never, writes };
+  }
 
-  it("files once and tells RecOS", async () => {
-    const { client, inserted } = fake(null);
-    const id = await fileRecruitRequestInRecos(client as never, input);
-    expect(id).toBe("22222222-2222-4222-8222-222222222222");
-    expect(inserted).toHaveLength(1);
-    expect(tellAtsAboutRequest).toHaveBeenCalledWith(id);
+  it("admits one writer and signals once when two submissions race", async () => {
+    vi.mocked(tellAtsAboutRequest).mockClear();
+    const { client, writes } = fake();
+    const results = await Promise.all([fileRecruitRequestInRecos(client, input), fileRecruitRequestInRecos(client, input)]);
+    expect(results.map((r) => r.created).sort()).toEqual([false, true]);
+    expect(writes).toEqual([{ ...recruitRequestRow(input), id: input.recruitRequestId }]);
+    expect(tellAtsAboutRequest).toHaveBeenCalledExactlyOnceWith(input.recruitRequestId);
   });
 
-  it("a repeated send finds the row it already made", async () => {
-    const { client, inserted } = fake({ id: "33333333-3333-4333-8333-333333333333" });
-    expect(await fileRecruitRequestInRecos(client as never, input)).toBe("33333333-3333-4333-8333-333333333333");
-    expect(inserted).toHaveLength(0);
+  it("finds a previously filed request with a legacy id", async () => {
+    const id = "33333333-3333-4333-8333-333333333333";
+    const { client, writes } = fake(id);
+    expect(await fileRecruitRequestInRecos(client, input)).toEqual({ id, created: false });
+    expect(writes).toHaveLength(0);
+  });
+
+  it("does not mistake an unrelated unique conflict for a receipt", async () => {
+    await expect(fileRecruitRequestInRecos(fake(null, true).client, input)).rejects.toMatchObject({ code: "23505" });
   });
 });

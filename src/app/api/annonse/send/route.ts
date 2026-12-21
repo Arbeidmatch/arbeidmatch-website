@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
 
   let firmId: string;
   let order: string | null = null;
-  let recruitRequestId: string | null = null;
+  let recruitment: { id: string; firm_id: string; department: string | null; content: Record<string, unknown>; account_id: string } | null = null;
   if (pk === "rek") {
     const r = await db.rpc("submit_recruit_request", {
       p_account: account,
@@ -123,8 +123,12 @@ export async function POST(request: NextRequest) {
       p_department: department,
     });
     if (r.error) return refusal("annonse-send/recruit", r.error);
-    firmId = String((r.data as { firm_id: string }).firm_id);
-    recruitRequestId = String((r.data as { id: string }).id);
+    // A retry returns the first saved request. Keep its original details.
+    recruitment = r.data;
+    if (!recruitment?.id || !recruitment.firm_id || !recruitment.content) {
+      return noStoreJson({ ok: false, error: "unavailable" }, { status: 503 });
+    }
+    firmId = recruitment.firm_id;
   } else {
     if (body.consent !== true) return noStoreJson({ ok: false, error: "consent" }, { status: 400 });
     const days = Number(body.days);
@@ -149,28 +153,30 @@ export async function POST(request: NextRequest) {
     order = `${pk[0].toUpperCase()}${pk.slice(1)}, ${days} dager, ${seen.toLocaleString("nb-NO")} kr eks. mva${visible ? `, synlig fra ${visible.split("-").reverse().join(".")}` : ""}`;
   }
 
-  const { data: firm } = await db.from("firms").select("name,org_number").eq("id", firmId).maybeSingle();
+  const { data: firm, error: firmError } = await db.from("firms").select("name,org_number").eq("id", firmId).maybeSingle();
   const f = firm as { name?: string; org_number?: string } | null;
   // A test firm (the TEST register list) never writes to the office inbox or to RecOS.
-  const { data: testFirm } = await db.from("test_org_numbers").select("org_number").eq("org_number", f?.org_number ?? "").maybeSingle();
+  const { data: testFirm, error: testError } = await db.from("test_org_numbers").select("org_number").eq("org_number", f?.org_number ?? "").maybeSingle();
 
   // "Vi rekrutterer for dere" is work for us: it becomes a client request in RecOS.
-  if (recruitRequestId && !testFirm) {
+  if (recruitment && !testFirm) {
     try {
-      const { data: acc } = await db.from("accounts").select("email").eq("id", account).maybeSingle();
+      if (firmError || !f?.org_number || testError) throw new Error("Cannot verify submitting firm");
+      const { data: acc, error: accountError } = await db.from("accounts").select("email").eq("id", recruitment.account_id).maybeSingle();
+      if (accountError || !acc?.email) throw new Error("Cannot verify submitting account");
       const filed = await fileRecruitRequestInRecos(admin, {
         number,
-        recruitRequestId,
-        department,
-        content: answers,
+        recruitRequestId: recruitment.id,
+        department: recruitment.department,
+        content: recruitment.content,
         firm: { name: f?.name ?? "", orgNumber: f?.org_number ?? "" },
         accountEmail: (acc as { email?: string } | null)?.email ?? "",
       });
-      if (!filed) logApiError("annonse-send/recos", new Error(`recruit request ${number} not filed in RecOS`));
+      if (!filed.created) return noStoreJson({ ok: true, number, sentAt: new Date().toISOString() });
     } catch (recosError) {
-      // The request is kept in JobbOS and the office letter below still goes; the failure is reported.
       logApiError("annonse-send/recos", recosError);
-      await notifyError({ route: "/api/annonse/send (RecOS)", error: recosError, context: { number } });
+      await notifyError({ route: "/api/annonse/send (RecOS)", error: new Error("Recruit request handoff incomplete"), context: { number } });
+      return noStoreJson({ ok: false, error: "recruit_pending" }, { status: 503 });
     }
   }
 
@@ -178,14 +184,15 @@ export async function POST(request: NextRequest) {
   try {
     const transporter = testFirm ? null : createSmtpTransporter();
     if (transporter) {
-      const places = Array.isArray(content.places) ? (content.places as unknown[]).map(String) : [];
+      const submitted = recruitment?.content ?? content;
+      const places = Array.isArray(submitted.places) ? submitted.places.map(String) : [];
       const letter = firmAdvertOfficeLetter({
         kind: pk === "rek" ? "recruit" : "advert",
         number,
-        title: String(content.title ?? ""),
+        title: String(submitted.title ?? ""),
         firm: f?.name ?? "",
         orgNumber: f?.org_number ?? "",
-        department,
+        department: recruitment ? recruitment.department : department,
         place: places.join(", ") || null,
         order,
       });
