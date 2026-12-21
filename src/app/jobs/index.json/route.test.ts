@@ -19,6 +19,13 @@ function req(path: string) {
 }
 
 describe("ORDER 711: /jobs/index.json", () => {
+  it("does not cache a partial feed during a firm advert outage", async () => {
+    board.mockResolvedValue({ jobs: [], ok: true, firmUnavailable: true, glimt: { trades: [] } });
+    const res = await GET(req("/jobs/index.json"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
   beforeEach(() => {
     board.mockReset();
     market.mockReset();

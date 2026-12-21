@@ -45,22 +45,24 @@ export function jobsMetadata(lang: MarketLang): Metadata {
 }
 
 export async function JobsBoard({ params, token, cached }: { params: Record<string, string | string[] | undefined>; token: string | null; cached: boolean }) {
-  const { jobs, totalOpen, ok, glimt } = await getBoard();
+  // Start the independent market read while the board loads. The pay check needs Glimt.
+  const keep = cached ? EDGE_KEEP_SECONDS : undefined;
+  const marketRead = fetchMarketJobs(token, keep);
+  const { jobs, totalOpen, ok, glimt, firmUnavailable } = await getBoard();
   // ORDER 1067: the copy kept at the edge is never one built without the ATS. A thrown error answers 500,
   // which the edge does not keep, and the next visitor tries again.
-  if (cached && !ok) throw new Error("jobs board unavailable; not kept at the edge");
+  if (cached && (!ok || firmUnavailable)) throw new Error("jobs board unavailable; not kept at the edge");
   // ORDER 820: Glimt draws these same jobs on a phone; the pay check's figures feed its Good to know card.
   // DEV-SBY7V8: read with the visitor's own preview cookie, as /info-salary reads it, so Glimt offers Check my pay
   // exactly where /info-salary answers (a staff preview while the switch is off, everyone after).
-  const payCheck = glimt ? await fetchPayCheck(token, cached ? EDGE_KEEP_SECONDS : undefined) : null;
-  const facets = await listFacets();
+  const [market, payCheck, facets] = await Promise.all([
+    marketRead,
+    glimt ? fetchPayCheck(token, keep) : null,
+    listFacets(),
+  ]);
   // ORDER 689: every choice is read from the address; ?search=, ?location= and
   // ?english=1 keep working as the word search, the place search and "English works".
   const state = parseFilters(params);
-  // ORDER 514: the market jobs, read per request with this visitor's own preview
-  // cookie and never cached. Without a staff preview the ATS returns none, so a
-  // visitor sees exactly our own list while the Go public switch is off.
-  const market = await fetchMarketJobs(token, cached ? EDGE_KEEP_SECONDS : undefined);
   // The same rule as the board above: a list missing the market jobs is never kept for everybody;
   // a failed refresh leaves the last good copy in place.
   if (cached && !market.ok) throw new Error("market jobs unavailable; not kept at the edge");

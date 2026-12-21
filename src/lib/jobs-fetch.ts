@@ -164,6 +164,8 @@ export type IndustryCount = { key: Industry; en: string; no: string; count: numb
 export type LocationCount = { name: string; count: number };
 
 export type PublicJobsResult = {
+  /** A partial board may be shown to this visitor but must not be shared. */
+  firmUnavailable?: boolean;
   jobs: PublicJob[];
   totalOpen: number;
   ok: boolean;
@@ -325,6 +327,7 @@ export async function fetchPublicJob(
   try {
     // ?count=0: a view is counted once per device per day by the page itself (ORDER 57), not by this cached read.
     const res = await fetch(`${atsBaseUrl()}/api/public/jobs/s/${encodeURIComponent(slug)}?count=0`, {
+      signal: AbortSignal.timeout(8_000),
       next: { revalidate: revalidateSeconds ?? JOB_CACHE_SECONDS, tags: [BOARD_TAG, jobTag(slug)] },
     });
     if (!res.ok) return null;
@@ -417,6 +420,7 @@ export function jobShareImage(job: PublicJob): { url: string; width?: number; he
 export async function fetchPublicJobs(revalidateSeconds?: number): Promise<PublicJobsResult> {
   try {
     const res = await fetch(`${atsBaseUrl()}/api/public/jobs`, {
+      signal: AbortSignal.timeout(5_000),
       next: { revalidate: revalidateSeconds ?? JOB_CACHE_SECONDS, tags: [BOARD_TAG] },
     });
     if (!res.ok) return EMPTY_RESULT;
@@ -424,13 +428,15 @@ export async function fetchPublicJobs(revalidateSeconds?: number): Promise<Publi
       data?: PublicJob[];
       meta?: { total_open_positions?: number; industries?: IndustryCount[]; locations?: LocationCount[]; glimt?: GlimtMeta };
     };
-    const own = (body.data ?? []).filter((j) => Boolean(j.public_slug)).map(withOwnLocation);
+    if (!Array.isArray(body.data) || body.data.some((j) => !j || typeof j.id !== "string" || !j.id)) return EMPTY_RESULT;
+    const own = body.data.filter((j) => Boolean(j.public_slug)).map(withOwnLocation);
     // Firm adverts (JobbOS) stand on the same board; the ATS's counts do not hold them.
     const firm = await firmBoardJobs();
-    const jobs = [...own, ...firm];
+    const jobs = firm ? [...own, ...firm] : own;
     return {
       jobs,
-      totalOpen: (body.meta?.total_open_positions ?? own.length) + firm.length,
+      ...(firm === null ? { firmUnavailable: true } : {}),
+      totalOpen: (body.meta?.total_open_positions ?? own.length) + (firm?.length ?? 0),
       ok: true,
       // The ATS counts these over the whole board. When it has not shipped the
       // change yet the page works them out from what it has, which is right for
@@ -531,11 +537,12 @@ export function jobCardImage(job: PublicJob): string {
 }
 
 /** The live firm adverts as board rows, loaded only when the board is read. */
-async function firmBoardJobs(): Promise<PublicJob[]> {
+async function firmBoardJobs(): Promise<PublicJob[] | null> {
   try {
     const { fetchFirmAdverts, firmAdvertJob } = await import("@/lib/firm-adverts/board");
     return (await fetchFirmAdverts()).map(firmAdvertJob);
   } catch {
-    return [];
+    console.error("[jobs] firm adverts unavailable");
+    return null;
   }
 }

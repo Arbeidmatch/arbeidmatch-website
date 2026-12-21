@@ -2,6 +2,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BASE_JOB_LOCATION, fetchPublicJob, fetchPublicJobs, ownJobLocation, ownLocationCounts } from "@/lib/jobs-fetch";
 
+describe("job board availability", () => {
+  it("does not treat a missing list as a successful empty response", async () => {
+    const net = vi.fn<(url: string, options: RequestInit) => Promise<Response>>().mockResolvedValue(Response.json({}));
+    vi.stubGlobal("fetch", net);
+    try {
+      expect((await fetchPublicJobs()).ok).toBe(false);
+      expect(net.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("ownJobLocation", () => {
   it("reads the office as the base location, Trondheim", () => {
     // His rule, 13 September 2026: Trondheim is the base location for jobs.

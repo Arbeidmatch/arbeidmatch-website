@@ -45,5 +45,5 @@ export async function GET(request: NextRequest) {
     staff: market.staff,
     ats: atsBaseUrl(),
   };
-  return NextResponse.json(body, { headers: { "Cache-Control": preview ? "private, no-store" : market.jobs.length ? PUBLIC_CACHE : "no-store" } });
+  return NextResponse.json(body, { headers: { "Cache-Control": preview ? "private, no-store" : !board.firmUnavailable && market.jobs.length ? PUBLIC_CACHE : "no-store" } });
 }

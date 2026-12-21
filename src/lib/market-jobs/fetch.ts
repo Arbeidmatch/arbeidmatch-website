@@ -52,14 +52,26 @@ export async function fetchMarketJobs(token: string | null, keepSeconds?: number
       });
       if (!res.ok) {
         why = `status ${res.status}`;
+        // A second immediate read cannot fix a refusal or a rate limit.
+        if (res.status < 500 || res.headers.has("retry-after")) break;
         continue;
       }
       const body = (await res.json()) as { data?: Partial<MarketJobsList> };
       if (!Array.isArray(body.data?.jobs)) {
         why = "no list in the answer";
-        continue;
+        break;
       }
-      const jobs = body.data.jobs.filter((j) => j && j.kind === "market" && typeof j.id === "string");
+      const { jobs, staff, privateTest } = body.data;
+      if (!token && (staff || privateTest || jobs.some((j) => j?.privateTest))) {
+        why = "preview received for a public request";
+        break;
+      }
+      // Dropping bad rows silently would allow a partial response to replace the full board.
+      if (jobs.some((j) => !j || j.kind !== "market" || typeof j.id !== "string" || !j.id || j.state !== "open")
+        || new Set(jobs.map((j) => j.id)).size !== jobs.length) {
+        why = "invalid or duplicate market job";
+        break;
+      }
       return { jobs, privateTest: body.data.privateTest === true, staff: body.data.staff === true, ok: true };
     } catch (e) {
       why = e instanceof Error ? e.name : "unreachable";
@@ -84,6 +96,7 @@ export const fetchMarketJob = cache(async (id: string, token: string | null): Pr
     if (!res.ok) return null;
     const body = (await res.json()) as { data?: MarketSiteDetail; staff?: boolean };
     if (!body.data || body.data.kind !== "market" || body.data.id !== id) return null;
+    if (!token && (body.staff || body.data.privateTest)) return null;
     return { job: body.data, staff: body.staff === true };
   } catch {
     return null;

@@ -30,5 +30,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "board_unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
   const jobs = glimtFeedJobs(board.jobs.map(glimtJobOf), market.jobs, board.glimt.trades ?? []);
-  return NextResponse.json({ jobs }, { headers: { "Cache-Control": preview ? "private, no-store" : market.jobs.length ? PUBLIC_CACHE : "no-store" } });
+  return NextResponse.json({ jobs }, { headers: { "Cache-Control": preview ? "private, no-store" : !board.firmUnavailable && market.ok && market.jobs.length ? PUBLIC_CACHE : "no-store" } });
 }

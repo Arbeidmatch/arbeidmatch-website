@@ -104,8 +104,8 @@ const ddmmyyyy = (iso: string) => {
 async function readAll(): Promise<FirmAdvert[]> {
   const admin = getSupabaseAdminClient();
   if (!admin) return [];
-  const { data, error } = await admin.schema("jobbos").rpc("board_firm_adverts");
-  if (error || !data) return [];
+  const { data, error } = await admin.schema("jobbos").rpc("board_firm_adverts").abortSignal(AbortSignal.timeout(5_000));
+  if (error || !Array.isArray(data)) throw new Error("firm advert read failed");
   const rows = (data as Row[]).filter((r) => r.slug && r.content && r.content.format === "firm-advert-v2");
   return rows.map((r) => ({
     id: r.id,
@@ -119,15 +119,9 @@ async function readAll(): Promise<FirmAdvert[]> {
   }));
 }
 
-/** Every live firm advert, newest first; empty when the database cannot be read. */
+/** Throw on a failed read so a transient failure never replaces a good cached list. */
 export const fetchFirmAdverts = unstable_cache(
-  async () => {
-    try {
-      return await readAll();
-    } catch {
-      return [];
-    }
-  },
+  readAll,
   ["jobbos-firm-adverts"],
   { revalidate: FIRM_ADVERT_SECONDS, tags: [BOARD_TAG] },
 );

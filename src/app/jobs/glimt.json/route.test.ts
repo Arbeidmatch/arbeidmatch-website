@@ -15,6 +15,13 @@ import { GET } from "./route";
 const req = (path: string) => new NextRequest(`https://www.arbeidmatch.no${path}`);
 
 describe("ORDER 1067: /jobs/glimt.json", () => {
+  it("does not cache a partial feed during a firm advert outage", async () => {
+    board.mockResolvedValue({ jobs: [], ok: true, firmUnavailable: true, glimt: { trades: [] } });
+    const res = await GET(req("/jobs/glimt.json"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
   beforeEach(() => {
     board.mockReset();
     market.mockReset();
