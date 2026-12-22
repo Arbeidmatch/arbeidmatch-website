@@ -51,6 +51,8 @@ const MESSAGES: Array<[RegExp, string, number]> = [
 const FORM_ONLY = new Set(["logo", "photo", "terms", "privacy", "lawful", "pk", "days", "visible", "visDate", "placeQ", "indQ", "cty", "indAuto", "fbWhy"]);
 const PRIVATE = new Set(["contact", "phone", "email", "invWay", "invMail", "invRef", "orgSel"]);
 
+const APPLY_WAYS = new Set(["Ekstern lenke", "E-post", "Telefon", "SMS"]);
+
 export async function POST(request: NextRequest) {
   const rate = getRateLimitResult(request, "annonse-send", 20, 30 * 60 * 1000);
   if (rate.limited) {
@@ -136,10 +138,18 @@ export async function POST(request: NextRequest) {
     if (!DAYS.has(days) || !Number.isFinite(seen)) return noStoreJson({ ok: false, error: "invalid" }, { status: 400 });
     const visible = body.visible === "Dato" && /^\d{4}-\d{2}-\d{2}$/.test(String(body.visDate ?? "")) ? String(body.visDate) : null;
     const apply = Array.isArray(content.apply) ? (content.apply as unknown[]).map(String) : [];
+    if (!apply.length || apply.some((w) => !APPLY_WAYS.has(w))) return noStoreJson({ ok: false, error: "invalid" }, { status: 400 });
     // The owner's package rules (22.12.2026): a link to the firm's own form comes with
-    // Synlig and Maks, screening questions with Maks. The form says so before this.
+    // Synlig and Maks, screening questions with Maks. The form says so before this; what
+    // is kept in the advert (and shown on its public page) follows the same rule.
     if (pk === "basis" && apply.includes("Ekstern lenke")) return noStoreJson({ ok: false, error: "link_needs_synlig" }, { status: 400 });
     if (pk !== "maks" && content.pre === "Ja") return noStoreJson({ ok: false, error: "questions_need_maks" }, { status: 400 });
+    answers.apply = apply;
+    if (!apply.includes("Ekstern lenke")) delete answers.applyLink;
+    if (pk !== "maks") {
+      delete answers.pre;
+      delete answers.qs;
+    }
     const r = await db.rpc("submit_firm_advert", {
       p_account: account,
       p_public_id: number,

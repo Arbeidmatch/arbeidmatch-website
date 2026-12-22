@@ -84,6 +84,11 @@ describe("the package rules of 22.12.2026", () => {
     expect(await r.json()).toEqual({ ok: false, error: "link_needs_synlig" });
   });
 
+  it("refuses an advert without a known way to apply", async () => {
+    expect(await (await send("synlig", {})).json()).toEqual({ ok: false, error: "invalid" });
+    expect(await (await send("synlig", { apply: ["Brevdue"] })).json()).toEqual({ ok: false, error: "invalid" });
+  });
+
   it("keeps screening questions for Maks", async () => {
     const r = await send("synlig", { apply: ["E-post"], applyMail: "jobb@example.invalid", pre: "Ja" });
     expect(r.status).toBe(400);
