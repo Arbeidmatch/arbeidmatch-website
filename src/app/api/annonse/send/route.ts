@@ -8,6 +8,7 @@ import { firmAdvertOfficeLetter } from "@/lib/emails/letters";
 import { notifyError } from "@/lib/errorNotifier";
 import { logApiError } from "@/lib/secureLogger";
 import { getSupabaseAdminClient } from "@/lib/supabaseAdmin";
+import { isPrivateEmail } from "@/lib/annonse/privateEmail";
 
 export const dynamic = "force-dynamic";
 
@@ -149,6 +150,10 @@ export async function POST(request: NextRequest) {
     if (pk !== "maks") {
       delete answers.pre;
       delete answers.qs;
+    }
+    // Applications go to the firm's own address, never a private one.
+    if (apply.includes("E-post") && isPrivateEmail(String(content.applyMail ?? ""))) {
+      return noStoreJson({ ok: false, error: "private_email" }, { status: 400 });
     }
     const r = await db.rpc("submit_firm_advert", {
       p_account: account,

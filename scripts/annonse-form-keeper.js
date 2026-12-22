@@ -172,6 +172,7 @@
     country: "Foreløpig kan bare norske firmaer registreres.",
     mail: "Vi kunne ikke sende koden. Prøv igjen.",
     invalid: "Sjekk feltene og prøv igjen.",
+    private_email: "Bruk firmaets egen e-post, ikke en privat adresse som Gmail eller Outlook.",
     signed_out: "Logg inn på nytt for å sende annonsen.",
     already_sent: "Annonsen er allerede sendt.",
     recruit_pending: "Forespørselen er lagret. Vi kunne ikke bekrefte at rekrutteringsteamet har mottatt den. Trykk på send igjen.",

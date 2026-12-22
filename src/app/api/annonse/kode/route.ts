@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 
 import { cleanEmail, codeHash, jobbos } from "@/lib/annonse/firmAccount";
+import { isPrivateEmail } from "@/lib/annonse/privateEmail";
 import { getRateLimitResult, noStoreJson } from "@/lib/apiSecurity";
 import { createSmtpTransporter } from "@/lib/createSmtpTransporter";
 import { unsubscribeUrlFor } from "@/lib/emailSubscription";
@@ -29,6 +30,8 @@ export async function POST(request: NextRequest) {
   const email = cleanEmail(body.email);
   const purpose = body.purpose === "register" ? "register" : body.purpose === "login" ? "login" : null;
   if (!email || !purpose) return noStoreJson({ ok: false, error: "invalid" }, { status: 400 });
+  // A firm signs in with its own domain, never a private address.
+  if (isPrivateEmail(email)) return noStoreJson({ ok: false, error: "private_email" }, { status: 400 });
 
   const db = jobbos();
   const code = generateOtpCode();

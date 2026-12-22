@@ -13,6 +13,7 @@ import {
   setSessionCookie,
   type FirmView,
 } from "@/lib/annonse/firmAccount";
+import { isPrivateEmail } from "@/lib/annonse/privateEmail";
 import { getRateLimitResult, noStoreJson } from "@/lib/apiSecurity";
 import { logApiError } from "@/lib/secureLogger";
 
@@ -49,6 +50,8 @@ export async function POST(request: NextRequest) {
   if (!email || !code || !contact || !PHONE.test(phone) || !invWay || (invWay === "email" && !invMail)) {
     return noStoreJson({ ok: false, error: "invalid" }, { status: 400 });
   }
+  // The account and the invoice address are the firm's own, never private ones.
+  if (isPrivateEmail(email) || isPrivateEmail(invMail)) return noStoreJson({ ok: false, error: "private_email" }, { status: 400 });
   // Only the Norwegian register can be searched today.
   if (country !== "no") return noStoreJson({ ok: false, error: "country" }, { status: 400 });
 
