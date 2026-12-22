@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 
-import { jobbos, sessionAccount } from "@/lib/annonse/firmAccount";
+import { cleanEmail, jobbos, sessionAccount } from "@/lib/annonse/firmAccount";
 import { fileRecruitRequestInRecos } from "@/lib/annonse/recruitToRecos";
 import { getRateLimitResult, noStoreJson } from "@/lib/apiSecurity";
 import { createSmtpTransporter } from "@/lib/createSmtpTransporter";
@@ -152,9 +152,13 @@ export async function POST(request: NextRequest) {
       delete answers.qs;
     }
     // Applications go to the firm's own address, never a private one.
-    if (apply.includes("E-post") && isPrivateEmail(String(content.applyMail ?? ""))) {
-      return noStoreJson({ ok: false, error: "private_email" }, { status: 400 });
-    }
+    // One plain address, checked and stored as parsed.
+    const applyMail = apply.includes("E-post") ? cleanEmail(content.applyMail) : null;
+    if (apply.includes("E-post")) {
+      if (!applyMail) return noStoreJson({ ok: false, error: "invalid" }, { status: 400 });
+      if (isPrivateEmail(applyMail)) return noStoreJson({ ok: false, error: "private_email" }, { status: 400 });
+      answers.applyMail = applyMail;
+    } else delete answers.applyMail;
     const r = await db.rpc("submit_firm_advert", {
       p_account: account,
       p_public_id: number,
@@ -165,7 +169,7 @@ export async function POST(request: NextRequest) {
       p_visible_from: visible,
       p_seen_price_nok: seen,
       p_apply_url: apply.includes("Ekstern lenke") ? String(content.applyLink ?? "").trim() || null : null,
-      p_apply_email: apply.includes("E-post") ? String(content.applyMail ?? "").trim() || null : null,
+      p_apply_email: applyMail,
     });
     if (r.error) return refusal("annonse-send/advert", r.error);
     firmId = String((r.data as { firm_id: string }).firm_id);

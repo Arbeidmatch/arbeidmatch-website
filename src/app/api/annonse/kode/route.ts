@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     });
     await transporter.sendMail({
       from: '"ArbeidMatch" <no-reply@arbeidmatch.no>',
-      to: email,
+      to: { name: "", address: email },
       subject: letter.subject,
       html: letter.html,
     });

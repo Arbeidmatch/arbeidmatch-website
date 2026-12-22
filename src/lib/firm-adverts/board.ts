@@ -197,7 +197,7 @@ export function applyWays(c: FirmAdvertContent): ApplyWay[] {
   const mail = clean(c.applyMail);
   const tel = clean(c.applyTel).replace(/[^\d+]/g, "");
   if (ways.includes("Ekstern lenke") && /^https?:\/\/\S+$/i.test(link)) out.push({ kind: "link", href: link, label: "Søk" });
-  if (ways.includes("E-post") && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(mail)) {
+  if (ways.includes("E-post") && /^[a-z0-9._+'-]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(mail)) {
     out.push({ kind: "mail", href: `mailto:${mail}?subject=${encodeURIComponent(`Søknad: ${clean(c.title)} (${clean(c.number)})`)}`, label: "E-post" });
   }
   if (ways.includes("Telefon") && tel.length >= 8) out.push({ kind: "tel", href: `tel:${tel}`, label: "Ring" });

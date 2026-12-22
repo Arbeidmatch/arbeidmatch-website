@@ -17,7 +17,8 @@ export const FIRM_COOKIE = "am_firm";
 const SESSION_DAYS = 30;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SECRET = /^[0-9a-f]{64}$/;
-const MAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+// One plain address: no list separators, quotes or query characters, a domain of plain labels.
+const MAIL = /^[a-z0-9._+'-]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i;
 
 export function jobbos() {
   const db = getSupabaseAdminClient();
