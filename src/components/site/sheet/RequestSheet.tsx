@@ -62,7 +62,7 @@ import { num, workingDays } from "@/lib/numbers";
 const STORE = "am-request-sheet-v1";
 
 /** The trades in the order the sheet lists them: health care last (the owner, 14 November 2026). */
-export const SHEET_TRADES = [...TRADES.filter((t) => t.key !== "helse"), ...TRADES.filter((t) => t.key === "helse")];
+export const SHEET_TRADES = TRADES;
 
 /** The pop-up's answers: the quick request's, each role's number, and the person's name (ORDER 296). */
 type Answers = RaskAnswers & { roleCounts: Record<string, number>; fullName: string };

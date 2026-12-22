@@ -28,7 +28,7 @@ const INDUSTRIES: Array<{ name: string; trades: string; href: string }> = [
   { name: "Industri og produksjon", trades: "Sveiser, operatør, mekaniker", href: "/bemanning-industri" },
   { name: "Logistikk og transport", trades: "Sjåfør, lager, truck", href: "/bemanning-logistikk" },
   { name: "Renhold og drift", trades: "Renholder, vaktmester", href: "/bemanning-renhold" },
-  { name: "Horeca og helse", trades: "Kokk, servitør, helsefagarbeider", href: "/bemanning-horeca" },
+  { name: "Hotell og restaurant", trades: "Kokk, servitør, kjøkkenhjelp", href: "/bemanning-horeca" },
 ];
 
 const focus = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy";

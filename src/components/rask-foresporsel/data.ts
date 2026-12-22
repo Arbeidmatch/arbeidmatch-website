@@ -15,7 +15,6 @@ export const TRADES: ReadonlyArray<{ key: TradeKey; label: string; category: str
   { key: "elektro", label: "Elektro og teknikk", category: "Electrical" },
   { key: "industri", label: "Industri", category: "Industry and Production" },
   { key: "logistikk", label: "Logistikk", category: "Logistics" },
-  { key: "helse", label: "Helse", category: "Healthcare" },
   { key: "horeca", label: "Horeca", category: "HoReCa" },
   { key: "renhold", label: "Renhold", category: "Cleaning" },
   { key: "annet", label: "Annet", category: "Other" },

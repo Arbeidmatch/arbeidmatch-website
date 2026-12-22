@@ -37,8 +37,8 @@ describe("the request sheet's company row (ORDER 295, stage 2)", () => {
 describe("the request sheet's roles and order", () => {
   const base = { ...EMPTY_ANSWERS, answerMode: "rolle" as const, roleCounts: {} as Record<string, number>, fullName: "" };
 
-  it("lists health care last", () => {
-    expect(SHEET_TRADES.at(-1)?.key).toBe("helse");
+  it("offers no health care: we neither staff nor recruit in it", () => {
+    expect(SHEET_TRADES.map((t) => t.key)).not.toContain("helse");
     expect(SHEET_TRADES.map((t) => t.key)).toContain("annet");
   });
 

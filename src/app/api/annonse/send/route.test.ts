@@ -71,3 +71,22 @@ describe("recruitment through the advert form", () => {
     expect(mocks.mail).not.toHaveBeenCalled();
   });
 });
+
+describe("the package rules of 22.12.2026", () => {
+  const send = (pk: string, content: Record<string, unknown>) => POST(new NextRequest("https://example.invalid/api/annonse/send", {
+    method: "POST",
+    body: JSON.stringify({ number: "AM-123456", pk, content: { title: "Tomrer", ...content }, consent: true, days: 30, seenPrice: 5100 }),
+  }));
+
+  it("keeps the link to the firm's own form for Synlig and Maks", async () => {
+    const r = await send("basis", { apply: ["Ekstern lenke"], applyLink: "https://example.invalid/jobb" });
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({ ok: false, error: "link_needs_synlig" });
+  });
+
+  it("keeps screening questions for Maks", async () => {
+    const r = await send("synlig", { apply: ["E-post"], applyMail: "jobb@example.invalid", pre: "Ja" });
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({ ok: false, error: "questions_need_maks" });
+  });
+});

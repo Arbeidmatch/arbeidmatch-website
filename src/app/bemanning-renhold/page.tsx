@@ -48,7 +48,6 @@ export default function BemanningRenholdPage() {
       }}
       seeAlso={[
         { href: "/bemanning-horeca", label: "HoReCa" },
-        { href: "/bemanning-helse", label: "Helse & omsorg" },
         { href: "/for-employers", label: "For arbeidsgivere" },
       ]}
       primary="Få tilbud"

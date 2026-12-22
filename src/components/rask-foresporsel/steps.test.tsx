@@ -65,9 +65,10 @@ describe("step 1, Hvordan vil dere ha svar?", () => {
 });
 
 describe("step 2, Hvilket fagområde?", () => {
-  it("shows the eight trades", () => {
+  it("shows the seven trades, without health care", () => {
     const t = text(renderToStaticMarkup(<TradeStep {...props()} />));
-    for (const w of ["Bygg og anlegg", "Elektro og teknikk", "Industri", "Logistikk", "Helse", "Horeca", "Renhold", "Annet"]) expect(t).toContain(w);
+    for (const w of ["Bygg og anlegg", "Elektro og teknikk", "Industri", "Logistikk", "Horeca", "Renhold", "Annet"]) expect(t).toContain(w);
+    expect(t).not.toContain("Helse");
     expect(primaryButton(renderToStaticMarkup(<TradeStep {...props()} />), "Neste")).toContain('aria-disabled="true"');
   });
 });

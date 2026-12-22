@@ -199,21 +199,21 @@ const TIERS = {
   4: { basis: { 15: 3400, 30: 5550, 60: 8850, 90: 11100 }, synlig: { 15: 4700, 30: 7700, 60: 12250, 90: 15400 }, maks: { 15: 6600, 30: 10900, 60: 17400, 90: 21800 } },
 };
 // The Bransjer and their tiers of 22 December 2026 (jobbos 028): by how hard the
-// trade is to fill. Bil og verksted (mechanics) is new; Helse og omsorg is not offered.
+// trade is to fill. Bil og verksted (mechanics) is new. Helse og omsorg stays for firms
+// that advertise themselves; we do not staff or recruit in it (his words, 22.12.2026).
 const DEPT_TIER = {
-  "Bil og verksted": 4, "Bygg og anlegg": 3, "Elektro": 4, "Hotell, restaurant og service": 1, "Håndverk": 3,
+  "Bil og verksted": 4, "Bygg og anlegg": 3, "Elektro": 4, "Helse og omsorg": 4, "Hotell, restaurant og service": 1, "Håndverk": 3,
   "Industri og produksjon": 2, "Landbruk, skog og fiske": 1, "Metall og mekanisk": 3, "Renhold og avfall": 1, "Transport og logistikk": 2,
 };
 patch("bransje names",
   '"Helse og omsorg":{"se":"V\u00e5rd och omsorg","dk":"Sundhed og omsorg","en":"Health and care"}',
-  '"Bil og verksted":{"se":"Fordon och verkstad","dk":"Bil og v\u00e6rksted","en":"Automotive and workshop"}');
+  '"Bil og verksted":{"se":"Fordon och verkstad","dk":"Bil og v\u00e6rksted","en":"Automotive and workshop"},"Helse og omsorg":{"se":"V\u00e5rd och omsorg","dk":"Sundhed og omsorg","en":"Health and care"}');
 patch("bransje list",
   '"Bygg og anlegg","Elektro","Helse og omsorg",',
-  '"Bil og verksted","Bygg og anlegg","Elektro",');
+  '"Bil og verksted","Bygg og anlegg","Elektro","Helse og omsorg",');
 patch("bransje of mechanics",
   "if(u.startsWith('933'))return 'Transport og logistikk';const g=",
   "if(u.startsWith('933'))return 'Transport og logistikk';if(u.startsWith('723'))return 'Bil og verksted';const g=");
-patch("no health bransje", '"53":"Helse og omsorg",', '');
 patch("tier prices",
   "const price=(k,d)=>k===\"rek\"?t(\"Pris etter avtale\"):(d?kr(PR[k][d]):t(\"fra\")+\" \"+kr(PR[k][15]));",
   `let PRT=${JSON.stringify(TIERS)};const DT=${JSON.stringify(DEPT_TIER)};const TIER=()=>DT[curDep()]||2;const PRX=()=>PRT[TIER()]||PRT[2];window.__setPrices=(p,d)=>{if(p&&p[1])PRT=p;if(d)Object.assign(DT,d);draw()};` +
@@ -291,6 +291,31 @@ const KEEPER = readFileSync(join(ROOT, "scripts", "annonse-form-keeper.js"), "ut
 patch("fill it in yourself, in every language", '${t("Fyll ut selv")}', '${({se:"Fyll i själv",dk:"Udfyld selv",en:"Fill it in myself"})[L]||t("Fyll ut selv")}');
 patch("upload logo, in every language", '${logoBox()}Last opp logo<input', '${logoBox()}${t("Last opp logo")}<input');
 patch("upload photo, in every language", '${photoBox()}Last opp bilde til annonsen<input', '${photoBox()}${t("Last opp bilde til annonsen")}<input');
+// The owner's package rules of 22 December 2026: Synlig is "Anbefalt" (no data says
+// it is the most chosen), a link to the firm's own application form comes with Synlig
+// and Maks, screening questions come with Maks. The send route refuses the rest.
+patch("recommended, not most chosen: words",
+  '"Mest valgt":{"se":"Mest vald","dk":"Mest valgt","en":"Most chosen"}',
+  '"Anbefalt":{"se":"Rekommenderas","dk":"Anbefalet","en":"Recommended"},' +
+  '"Lenke: med Synlig eller Maks":{"se":"L\u00e4nk: med Synlig eller Maks","dk":"Link: med Synlig eller Maks","en":"Link: with Visible or Max"},' +
+  '"Med pakken Maks.":{"se":"Med paketet Maks.","dk":"Med pakken Maks.","en":"With the Max package."},' +
+  '"Lenke til eget s\u00f8knadsskjema f\u00f8lger med Synlig og Maks. Forh\u00e5ndssp\u00f8rsm\u00e5l f\u00f8lger med Maks.":{"se":"L\u00e4nk till eget ans\u00f6kningsformul\u00e4r ing\u00e5r i Synlig och Maks. F\u00f6rhandsfr\u00e5gor ing\u00e5r i Maks.","dk":"Link til eget ans\u00f8gningsskema f\u00f8lger med Synlig og Maks. Forh\u00e5ndssp\u00f8rgsm\u00e5l f\u00f8lger med Maks.","en":"A link to your own application form comes with Visible and Max. Screening questions come with Max."},' +
+  '"Lenke krever Synlig eller Maks":{"se":"L\u00e4nk kr\u00e4ver Synlig eller Maks","dk":"Link kr\u00e6ver Synlig eller Maks","en":"A link needs Visible or Max"},' +
+  '"Sp\u00f8rsm\u00e5l krever Maks":{"se":"Fr\u00e5gor kr\u00e4ver Maks","dk":"Sp\u00f8rgsm\u00e5l kr\u00e6ver Maks","en":"Questions need Max"}');
+patch("recommended, not most chosen", '<u>${t("Mest valgt")}</u>', '<u>${t("Anbefalt")}</u>');
+patch("link comes with Synlig and Maks: apply step",
+  "${chips('apply',['Ekstern lenke','E-post','Telefon','SMS'],1)}",
+  "${chips('apply',['Ekstern lenke','E-post','Telefon','SMS'],1)}<p class=\"hint\">${t(\"Lenke: med Synlig eller Maks\")}</p>");
+patch("questions come with Maks: question step",
+  '${chips("pre",["Ja","Nei"])}',
+  '${chips("pre",["Ja","Nei"])}<p class="hint">${t("Med pakken Maks.")}</p>');
+patch("package rules under the packages",
+  '${S.pk==="rek"?"":`<label>${t("Hvor lenge?")}</label>',
+  '${S.pk==="rek"?"":`<p class="hint">${t("Lenke til eget s\u00f8knadsskjema f\u00f8lger med Synlig og Maks. Forh\u00e5ndssp\u00f8rsm\u00e5l f\u00f8lger med Maks.")}</p><label>${t("Hvor lenge?")}</label>');
+patch("package rules checked",
+  "if(i===19){need(!S.pk,'Pakke','');need(S.pk!=='rek'&&!S.days,'Hvor lenge?','')}",
+  "if(i===19){need(!S.pk,'Pakke','');need(S.pk!=='rek'&&!S.days,'Hvor lenge?','');need(S.pk==='basis'&&(S.apply||[]).includes('Ekstern lenke'),'Lenke krever Synlig eller Maks','');need(S.pk&&S.pk!=='rek'&&S.pk!=='maks'&&S.pre==='Ja','Sp\u00f8rsm\u00e5l krever Maks','')}");
+
 patch("keeper", "</body>", `<script>\n${KEEPER}</script>\n</body>`);
 
 writeFileSync(OUT, html);

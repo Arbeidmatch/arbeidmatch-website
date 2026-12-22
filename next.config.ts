@@ -35,6 +35,8 @@ const nextConfig: NextConfig = {
     return [
       // ORDER 1126 (his words, 17 December 2026): the pay check lives at /info-salary; every old /pay address goes there for good, query kept.
       { source: "/pay", destination: "/info-salary", permanent: true },
+      // No staffing or recruitment in health and care (his words, 22.12.2026); firms may still advertise.
+      { source: "/bemanning-helse", destination: "/for-employers", permanent: true },
       { source: "/pay/:trade", destination: "/info-salary/:trade", permanent: true },
       // The old advert form gave way to the form of 18 December 2026 (his order, 19 December 2026);
       // the request wizard's prefill (?title=&city=&name=&email=&phone=) travels with it.

@@ -136,6 +136,10 @@ export async function POST(request: NextRequest) {
     if (!DAYS.has(days) || !Number.isFinite(seen)) return noStoreJson({ ok: false, error: "invalid" }, { status: 400 });
     const visible = body.visible === "Dato" && /^\d{4}-\d{2}-\d{2}$/.test(String(body.visDate ?? "")) ? String(body.visDate) : null;
     const apply = Array.isArray(content.apply) ? (content.apply as unknown[]).map(String) : [];
+    // The owner's package rules (22.12.2026): a link to the firm's own form comes with
+    // Synlig and Maks, screening questions with Maks. The form says so before this.
+    if (pk === "basis" && apply.includes("Ekstern lenke")) return noStoreJson({ ok: false, error: "link_needs_synlig" }, { status: 400 });
+    if (pk !== "maks" && content.pre === "Ja") return noStoreJson({ ok: false, error: "questions_need_maks" }, { status: 400 });
     const r = await db.rpc("submit_firm_advert", {
       p_account: account,
       p_public_id: number,
