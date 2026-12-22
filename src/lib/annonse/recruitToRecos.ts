@@ -9,6 +9,7 @@ import { tellAtsAboutRequest } from "@/lib/ats-request-notify";
 
 /** The form's Bransje, in the words RecOS already files requests under. */
 const CATEGORY: Record<string, string> = {
+  "Bil og verksted": "Automotive",
   "Bygg og anlegg": "Construction",
   Elektro: "Electrical",
   "Helse og omsorg": "Healthcare",

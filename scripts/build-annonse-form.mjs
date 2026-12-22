@@ -193,15 +193,27 @@ patchBetween("the draft, not invented answers", "if(q('[data-aiseen]')){const k=
 // first paint; the keeper replaces it with the live rows, and the server prices the
 // order again from the database when it is sent.
 const TIERS = {
-  1: { basis: { 15: 3200, 30: 5200, 60: 8300, 90: 10400 }, synlig: { 15: 4400, 30: 7200, 60: 11500, 90: 14400 }, maks: { 15: 6200, 30: 10200, 60: 16300, 90: 20400 } },
-  2: { basis: { 15: 3350, 30: 5450, 60: 8700, 90: 10900 }, synlig: { 15: 4600, 30: 7550, 60: 12050, 90: 15100 }, maks: { 15: 6500, 30: 10700, 60: 17100, 90: 21400 } },
-  3: { basis: { 15: 4200, 30: 6800, 60: 10850, 90: 13600 }, synlig: { 15: 5750, 30: 9400, 60: 15050, 90: 18850 }, maks: { 15: 8100, 30: 13350, 60: 21300, 90: 26700 } },
-  4: { basis: { 15: 4550, 30: 7400, 60: 11800, 90: 14800 }, synlig: { 15: 6250, 30: 10250, 60: 16350, 90: 20500 }, maks: { 15: 8800, 30: 14500, 60: 23200, 90: 29050 } },
+  1: { basis: { 15: 2400, 30: 3900, 60: 6250, 90: 7800 }, synlig: { 15: 3300, 30: 5400, 60: 8650, 90: 10800 }, maks: { 15: 4650, 30: 7650, 60: 12250, 90: 15300 } },
+  2: { basis: { 15: 2500, 30: 4100, 60: 6550, 90: 8200 }, synlig: { 15: 3450, 30: 5650, 60: 9050, 90: 11350 }, maks: { 15: 4900, 30: 8050, 60: 12850, 90: 16050 } },
+  3: { basis: { 15: 3150, 30: 5100, 60: 8150, 90: 10200 }, synlig: { 15: 4300, 30: 7050, 60: 11300, 90: 14150 }, maks: { 15: 6100, 30: 10000, 60: 16000, 90: 20000 } },
+  4: { basis: { 15: 3400, 30: 5550, 60: 8850, 90: 11100 }, synlig: { 15: 4700, 30: 7700, 60: 12250, 90: 15400 }, maks: { 15: 6600, 30: 10900, 60: 17400, 90: 21800 } },
 };
+// The Bransjer and their tiers of 22 December 2026 (jobbos 028): by how hard the
+// trade is to fill. Bil og verksted (mechanics) is new; Helse og omsorg is not offered.
 const DEPT_TIER = {
-  "Bygg og anlegg": 2, "Elektro": 4, "Helse og omsorg": 4, "Hotell, restaurant og service": 1, "Håndverk": 2,
-  "Industri og produksjon": 1, "Landbruk, skog og fiske": 2, "Metall og mekanisk": 3, "Renhold og avfall": 1, "Transport og logistikk": 1,
+  "Bil og verksted": 4, "Bygg og anlegg": 3, "Elektro": 4, "Hotell, restaurant og service": 1, "Håndverk": 3,
+  "Industri og produksjon": 2, "Landbruk, skog og fiske": 1, "Metall og mekanisk": 3, "Renhold og avfall": 1, "Transport og logistikk": 2,
 };
+patch("bransje names",
+  '"Helse og omsorg":{"se":"V\u00e5rd och omsorg","dk":"Sundhed og omsorg","en":"Health and care"}',
+  '"Bil og verksted":{"se":"Fordon och verkstad","dk":"Bil og v\u00e6rksted","en":"Automotive and workshop"}');
+patch("bransje list",
+  '"Bygg og anlegg","Elektro","Helse og omsorg",',
+  '"Bil og verksted","Bygg og anlegg","Elektro",');
+patch("bransje of mechanics",
+  "if(u.startsWith('933'))return 'Transport og logistikk';const g=",
+  "if(u.startsWith('933'))return 'Transport og logistikk';if(u.startsWith('723'))return 'Bil og verksted';const g=");
+patch("no health bransje", '"53":"Helse og omsorg",', '');
 patch("tier prices",
   "const price=(k,d)=>k===\"rek\"?t(\"Pris etter avtale\"):(d?kr(PR[k][d]):t(\"fra\")+\" \"+kr(PR[k][15]));",
   `let PRT=${JSON.stringify(TIERS)};const DT=${JSON.stringify(DEPT_TIER)};const TIER=()=>DT[curDep()]||2;const PRX=()=>PRT[TIER()]||PRT[2];window.__setPrices=(p,d)=>{if(p&&p[1])PRT=p;if(d)Object.assign(DT,d);draw()};` +

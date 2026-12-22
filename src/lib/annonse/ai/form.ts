@@ -76,8 +76,9 @@ export function bransjeOf(code: string | undefined): string | null {
   if (code === "8342" || code.startsWith("931")) return "Bygg og anlegg";
   if (code.startsWith("932")) return "Industri og produksjon";
   if (code.startsWith("933")) return "Transport og logistikk";
+  if (code.startsWith("723")) return "Bil og verksted";
   const g: Record<string, string> = {
-    "51": "Hotell, restaurant og service", "94": "Hotell, restaurant og service", "53": "Helse og omsorg",
+    "51": "Hotell, restaurant og service", "94": "Hotell, restaurant og service",
     "61": "Landbruk, skog og fiske", "62": "Landbruk, skog og fiske", "92": "Landbruk, skog og fiske",
     "71": "Bygg og anlegg", "72": "Metall og mekanisk", "73": "Håndverk", "75": "Håndverk", "74": "Elektro",
     "81": "Industri og produksjon", "82": "Industri og produksjon", "83": "Transport og logistikk",
