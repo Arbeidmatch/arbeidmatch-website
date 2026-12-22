@@ -51,7 +51,8 @@ fromContent(c) for loading. Nothing on the server changes.
 2. Lists: occupations (find by title, all codes), places with postcodes and several
    places, Stillingsprosent, the date fields.
 3. Keeper: S kept in the browser and as a server draft (/api/annonse/utkast), advert
-   number, ?kopi= and the request-wizard query, toContent/fromContent with unit tests.
+   number, ?kopi= and the request-wizard query. Done already: toContent/fromContent
+   (scripts/annonse-form-v4-map.mjs, inlined as window.__amMap; src/lib/annonse/ai/v4Map.test.ts).
 4. Firm: sign-in and registration with the 6-digit code (/api/annonse/kode, logg-inn,
    registrer), register search, passkey offer, signed-in state from /api/annonse/meg.
 5. Package and send: live prices (/api/annonse/priser), bundles left, question editor

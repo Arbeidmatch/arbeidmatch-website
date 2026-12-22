@@ -86,6 +86,12 @@ patch(
   "",
 );
 
+// The live form's content keys, for drafts and sending (scripts/annonse-form-v4-map.mjs).
+{
+  const map = readFileSync(join(ROOT, "scripts", "annonse-form-v4-map.mjs"), "utf8").replace(/\r\n/g, "\n").replace(/^export /gm, "");
+  patch("content map", "</head>", `<script>\n{\n${map}\nwindow.__amMap = { toContent, fromContent };\n}\n</script>\n</head>`);
+}
+
 for (const [from, to] of [
   ["url(img/tiler-live.webp)", "url(/annonse-form/ny/img/tiler-live.webp)"],
   ["url(img/plumbing-foreman.jpg)", "url(/annonse-form/ny/img/plumbing-foreman.jpg)"],
