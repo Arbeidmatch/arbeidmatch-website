@@ -84,13 +84,26 @@ function literalAfter(name) {
 
 // The page itself.
 patch("language", '<html lang="ro">', '<html lang="nb">');
-// The brief tells the assistant to use the ArbeidMatch connection only (22 December
-// 2026): an assistant with other connections went looking in them. The line is
-// translated by scripts/annonse-form-ai.js, which sends the same text.
-patch("brief: questions only with Maks", "${t(\"Foreslå 3 til 5 korte ja/nei-spørsmål ut fra kravene, så bare de som kvalifiserer, ser kontaktinformasjonen.\")}", "${t(\"Ja/nei-spørsmål som siler søkerne, finnes bare i pakken Maks. Spør meg om vi vil ha dem. Bare hvis jeg sier ja, foreslå 3 til 5 korte spørsmål ut fra kravene.\")}");
-patch("brief: ArbeidMatch connection only",
-  'Hjelp meg å skrive en stillingsannonse på ArbeidMatch som får de beste fagfolkene til å søke.")}</b></p><ol>',
-  'Hjelp meg å skrive en stillingsannonse på ArbeidMatch som får de beste fagfolkene til å søke.")}</b></p><p>${t("Bruk bare ArbeidMatch-tilkoblingen (https://www.arbeidmatch.no/mcp) til dette: firmaprofilen, de tidligere annonsene, reglene og utkastet ligger der. Ikke søk i andre tilkoblinger, databaser eller filer, og ikke bruk nettleseren. Utkastet lagres med ArbeidMatch-tilkoblingen og åpnes av seg selv i skjemaet. Er ArbeidMatch ikke koblet til, si det til meg og stopp.")}</p><ol>');
+// The brief (ORDER 1275): one text, scripts/annonse-form-brief.js, shown in the sheet and
+// sent to the assistant, in the page's language; the assistant reaches nothing but this
+// firm's draft, so the sheet lists only what the connection does now.
+{
+  const from = 'const prompt=`<p><b>${t("Hjelp meg å skrive en stillingsannonse på ArbeidMatch som får de beste fagfolkene til å søke.")}</b></p><ol>';
+  const at = html.indexOf(from);
+  const end = html.indexOf("</ol>`;", at);
+  if (at < 0 || end < 0 || html.indexOf(from, at + 1) >= 0) throw new Error('patch "brief: one text": not found exactly once');
+  html = html.slice(0, at) + 'const prompt=(window.__aiBriefHtml?window.__aiBriefHtml():"");' + html.slice(end + 7);
+}
+patch("connection does six things: no firm facts, no register",
+  '["▣","Det vi allerede vet om dere","Firmaprofilen og tidligere annonser, så dere slipper å skrive det på nytt."],["⌕","Firmaet fra registeret","Navn, organisasjonsnummer og adresse fra det offentlige firmaregisteret."],', "");
+patch("connection does six things: count", "Åtte ting, forklart kort", "Seks ting, forklart kort", 2);
+patch("connection does six things: count translated", '{"se":"Åtta saker, kort förklarade","dk":"Otte ting, kort forklaret","en":"Eight things, briefly explained"}',
+  '{"se":"Sex saker, kort förklarade","dk":"Seks ting, kort forklaret","en":"Six things, briefly explained"}');
+patch("consent: the assistant writes this firm's draft, nothing else",
+  '<ul class="aiok"><li>${t("Lage og endre utkast til annonser")}</li><li>${t("Se visninger og klikk for egne annonser")}</li><li>${t("Bruke annonser fra pakken dere har kjøpt, når dere bekrefter i Min side")}</li></ul>',
+  '<ul class="aiok"><li>${t("Skrive et utkast til annonse for dette firmaet, ikke noe annet")}</li></ul>');
+patch("paste the assistant's draft into the sheet", '<p class="aifree2">${t("Gratis: assistenten er deres egen.")}</p>',
+  '<p class="aifree2">${t("Gratis: assistenten er deres egen.")}</p>${window.__aiPasteHtml?window.__aiPasteHtml():""}');
 patch("title", "<title>JobbOS în stil Glimt</title>",
   '<title>Ny stillingsannonse | ArbeidMatch</title>\n<meta name="robots" content="noindex,nofollow">\n<meta name="theme-color" content="#0D1B2A">\n<base target="_top">');
 html = html.replace(/<meta name="claude:search"[^>]*>\r?\n/, "");
@@ -229,7 +242,7 @@ patch("tier prices",
 // The page's state, for the keeper below.
 patch("state handle",
   "window.__t={set:o=>{Object.assign(S,o);draw()},go:n=>{i=n;draw()},get:()=>S};",
-  "window.__t={set:o=>{Object.assign(S,o);draw()},go:n=>{i=n;draw()},get:()=>S,step:()=>i,country:()=>C,setCountry:v=>{if(['no','se','dk'].includes(v)){C=v;draw()}}," +
+  "window.__t={set:o=>{Object.assign(S,o);draw()},go:n=>{i=n;draw()},get:()=>S,step:()=>i,country:()=>C,lang:()=>L,roles:()=>ROLE,placeList:()=>PL,setCountry:v=>{if(['no','se','dk'].includes(v)){C=v;draw()}}," +
   "logged:()=>LOGGED,miss:()=>MISS(i).length,firms:()=>FIRMS,orgRefresh:()=>{const r=document.getElementById('orgres');if(r)r.innerHTML=orgRes()}," +
   "lsent:()=>{LST=1;draw();setTimeout(()=>{const c=document.getElementById('lcode');if(c)c.focus()},60)}," +
   "verOpen:()=>{VERO=true;VST=0;draw();setTimeout(()=>{const c=document.getElementById('vcode');if(c)c.focus()},60)}," +
@@ -284,7 +297,7 @@ panelCut("no statistics or sources", "\n  ${boostOn}", "<p class=\"dsec\">${t('A
 panelCut("no boosts", "<p class=\"dsec\">${t('Mer synlighet')}</p>", "<p class=\"dsec\">${t('Annonsepakker')}</p>");
 panelPatch("connected assistants from the server",
   "${AIS.map(k=>`<div class=\"air\"><b>${AIN[k]}</b><span>${t('Tilkoblet')} 18.12.2026 · ${t('Lage utkast og se tall')}</span><button class=\"back\" data-aioff=\"${k}\">${t('Koble fra')}</button></div>`).join('')}",
-  "${(window.__AIG||[]).map(g=>`<div class=\"air\"><b>${AIN[g.kind]||esc(g.name)}</b><span>${t('Tilkoblet')} ${g.date} · ${t('Lage utkast og se tall')}</span><button class=\"back\" data-aioff=\"${g.id}\">${t('Koble fra')}</button></div>`).join('')}");
+  "${(window.__AIG||[]).map(g=>`<div class=\"air\"><b>${AIN[g.kind]||esc(g.name)}</b><span>${t('Tilkoblet')} ${g.date} · ${t('Skrive utkast')}</span><button class=\"back\" data-aioff=\"${g.id}\">${t('Koble fra')}</button></div>`).join('')}");
 // A bundle is bought for a Bransje (the owner's decision, 22 December 2026): its
 // prices are that Bransje's tier, chosen above the two bundles (window.__PBR, set
 // by the keeper). Without offers from the server, the firm's tier as before.
@@ -308,13 +321,16 @@ panelPatch("bundle Bransje in the confirmation", "<p class=\"q\">${t('Kjøpe')} 
   "<p class=\"q\">${t('Kjøpe')} ${BUNDO} ${t('annonser')}?</p>${window.__PBR?`<p style=\"margin:0 0 8px\">${t('Bransje')}: ${esc(t(window.__PBR))}</p>`:''}");
 panelPatch("bundle valid until", "${t('gyldig til')} 18.12.2027", "${t('gyldig til')} ${BUNDU}");
 panelCut("no past adverts or invoices yet", "<p class=\"dsec\">${t('Tidligere annonser')}</p>", "\n  </div>${BUNDO?");
-const PANEL_KEEPER = readFileSync(join(ROOT, "scripts", "annonse-panel-keeper.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-panel-ai.js"), "utf8");
+// The draft parser (ORDER 1275) runs in the browser only, as window.__draftParse.
+const DRAFT_PARSER = `window.__draftParse=(()=>{\n${readFileSync(join(ROOT, "scripts", "annonse-form-draft.mjs"), "utf8").replace(/^export /gm, "")}\nreturn { parseDraftBlock, decodeDraftHash };\n})();`;
+const BRIEF = readFileSync(join(ROOT, "scripts", "annonse-form-brief.js"), "utf8");
+const PANEL_KEEPER = BRIEF + "\n" + readFileSync(join(ROOT, "scripts", "annonse-panel-keeper.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-panel-ai.js"), "utf8");
 panelPatch("panel keeper", "</body>", `<script>\n${PANEL_KEEPER}</script>\n</body>`);
 mkdirSync(dirname(PANEL_OUT), { recursive: true });
 writeFileSync(PANEL_OUT, panel);
 console.log(`wrote ${PANEL_OUT} (${(panel.length / 1024).toFixed(0)} KiB)`);
 
-const KEEPER = readFileSync(join(ROOT, "scripts", "annonse-form-keeper.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-form-ai.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-form-polish.js"), "utf8");
+const KEEPER = readFileSync(join(ROOT, "scripts", "annonse-form-keeper.js"), "utf8") + "\n" + BRIEF + "\n" + DRAFT_PARSER + "\n" + readFileSync(join(ROOT, "scripts", "annonse-form-ai.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-form-polish.js"), "utf8");
 patch("fill it in yourself, in every language", '${t("Fyll ut selv")}', '${({se:"Fyll i själv",dk:"Udfyld selv",en:"Fill it in myself"})[L]||t("Fyll ut selv")}');
 patch("upload logo, in every language", '${logoBox()}Last opp logo<input', '${logoBox()}${t("Last opp logo")}<input');
 patch("upload photo, in every language", '${photoBox()}Last opp bilde til annonsen<input', '${photoBox()}${t("Last opp bilde til annonsen")}<input');
@@ -325,23 +341,33 @@ patch("recommended, not most chosen: words",
   '"Mest valgt":{"se":"Mest vald","dk":"Mest valgt","en":"Most chosen"}',
   '"Anbefalt":{"se":"Rekommenderas","dk":"Anbefalet","en":"Recommended"},' +
   '"Lenke: med Synlig eller Maks":{"se":"L\u00e4nk: med Synlig eller Maks","dk":"Link: med Synlig eller Maks","en":"Link: with Visible or Max"},' +
-  '"Med pakken Maks.":{"se":"Med paketet Maks.","dk":"Med pakken Maks.","en":"With the Max package."},' +
-  '"Lenke til eget s\u00f8knadsskjema f\u00f8lger med Synlig og Maks. Forh\u00e5ndssp\u00f8rsm\u00e5l f\u00f8lger med Maks.":{"se":"L\u00e4nk till eget ans\u00f6kningsformul\u00e4r ing\u00e5r i Synlig och Maks. F\u00f6rhandsfr\u00e5gor ing\u00e5r i Maks.","dk":"Link til eget ans\u00f8gningsskema f\u00f8lger med Synlig og Maks. Forh\u00e5ndssp\u00f8rgsm\u00e5l f\u00f8lger med Maks.","en":"A link to your own application form comes with Visible and Max. Screening questions come with Max."},' +
+  '"Basis: inntil 3 sp\u00f8rsm\u00e5l. Synlig: inntil 6. Maks: inntil 10.":{"se":"Bas: upp till 3 fr\u00e5gor. Synlig: upp till 6. Max: upp till 10.","dk":"Basis: op til 3 sp\u00f8rgsm\u00e5l. Synlig: op til 6. Maks: op til 10.","en":"Basic: up to 3 questions. Visible: up to 6. Max: up to 10."},' +
+  '"Inntil 3 ja/nei-sp\u00f8rsm\u00e5l":{"se":"Upp till 3 ja/nej-fr\u00e5gor","dk":"Op til 3 ja/nej-sp\u00f8rgsm\u00e5l","en":"Up to 3 yes/no questions"},' +
+  '"Inntil 6 ja/nei-sp\u00f8rsm\u00e5l":{"se":"Upp till 6 ja/nej-fr\u00e5gor","dk":"Op til 6 ja/nej-sp\u00f8rgsm\u00e5l","en":"Up to 6 yes/no questions"},' +
+  '"Inntil 10 ja/nei-sp\u00f8rsm\u00e5l":{"se":"Upp till 10 ja/nej-fr\u00e5gor","dk":"Op til 10 ja/nej-sp\u00f8rgsm\u00e5l","en":"Up to 10 yes/no questions"},' +
+  '"Lenke til eget s\u00f8knadsskjema f\u00f8lger med Synlig og Maks. Ja/nei-sp\u00f8rsm\u00e5l: Basis inntil 3, Synlig inntil 6, Maks inntil 10.":{"se":"L\u00e4nk till eget ans\u00f6kningsformul\u00e4r ing\u00e5r i Synlig och Max. Ja/nej-fr\u00e5gor: Bas upp till 3, Synlig upp till 6, Max upp till 10.","dk":"Link til eget ans\u00f8gningsskema f\u00f8lger med Synlig og Maks. Ja/nej-sp\u00f8rgsm\u00e5l: Basis op til 3, Synlig op til 6, Maks op til 10.","en":"A link to your own application form comes with Visible and Max. Yes/no questions: Basic up to 3, Visible up to 6, Max up to 10."},' +
   '"Lenke krever Synlig eller Maks":{"se":"L\u00e4nk kr\u00e4ver Synlig eller Maks","dk":"Link kr\u00e6ver Synlig eller Maks","en":"A link needs Visible or Max"},' +
-  '"Sp\u00f8rsm\u00e5l krever Maks":{"se":"Fr\u00e5gor kr\u00e4ver Maks","dk":"Sp\u00f8rgsm\u00e5l kr\u00e6ver Maks","en":"Questions need Max"}');
+  '"For mange sp\u00f8rsm\u00e5l for pakken":{"se":"F\u00f6r m\u00e5nga fr\u00e5gor f\u00f6r paketet","dk":"For mange sp\u00f8rgsm\u00e5l til pakken","en":"Too many questions for the package"}');
 patch("recommended, not most chosen", '<u>${t("Mest valgt")}</u>', '<u>${t("Anbefalt")}</u>');
 patch("link comes with Synlig and Maks: apply step",
   "${chips('apply',['Ekstern lenke','E-post','Telefon','SMS'],1)}",
   "${chips('apply',['Ekstern lenke','E-post','Telefon','SMS'],1)}<p class=\"hint\">${t(\"Lenke: med Synlig eller Maks\")}</p>");
-patch("questions come with Maks: question step",
+// Yes/no questions per package (his words, 22.12.2026: "la basic sa poata pune 3 intrebari,
+// de da si nu, la synlig sa puna 6 si la maks 10"; ORDER 1275).
+patch("questions per package: question step",
   '${chips("pre",["Ja","Nei"])}',
-  '${chips("pre",["Ja","Nei"])}<p class="hint">${t("Med pakken Maks.")}</p>');
+  '${chips("pre",["Ja","Nei"])}<p class="hint">${t("Basis: inntil 3 sp\u00f8rsm\u00e5l. Synlig: inntil 6. Maks: inntil 10.")}</p>');
+patch("questions per package: package lines",
+  '"Dere ser resultatene i Min side"],synlig:["Alt i Basis",',
+  '"Dere ser resultatene i Min side","Inntil 3 ja/nei-sp\u00f8rsm\u00e5l"],synlig:["Alt i Basis",');
+patch("questions per package: package lines synlig", '"Flere ser annonsen i den viktigste uken"]', '"Flere ser annonsen i den viktigste uken","Inntil 6 ja/nei-sp\u00f8rsm\u00e5l"]');
+patch("questions per package: package lines maks", '"Vi varsler kandidater som passer til jobben"]', '"Vi varsler kandidater som passer til jobben","Inntil 10 ja/nei-sp\u00f8rsm\u00e5l"]');
 patch("package rules under the packages",
   '${S.pk==="rek"?"":`<label>${t("Hvor lenge?")}</label>',
-  '${S.pk==="rek"?"":`<p class="hint">${t("Lenke til eget s\u00f8knadsskjema f\u00f8lger med Synlig og Maks. Forh\u00e5ndssp\u00f8rsm\u00e5l f\u00f8lger med Maks.")}</p><label>${t("Hvor lenge?")}</label>');
+  '${S.pk==="rek"?"":`<p class="hint">${t("Lenke til eget s\u00f8knadsskjema f\u00f8lger med Synlig og Maks. Ja/nei-sp\u00f8rsm\u00e5l: Basis inntil 3, Synlig inntil 6, Maks inntil 10.")}</p><label>${t("Hvor lenge?")}</label>');
 patch("package rules checked",
   "if(i===19){need(!S.pk,'Pakke','');need(S.pk!=='rek'&&!S.days,'Hvor lenge?','')}",
-  "if(i===19){need(!S.pk,'Pakke','');need(S.pk!=='rek'&&!S.days,'Hvor lenge?','');need(S.pk==='basis'&&(S.apply||[]).includes('Ekstern lenke'),'Lenke krever Synlig eller Maks','');need(S.pk&&S.pk!=='rek'&&S.pk!=='maks'&&S.pre==='Ja','Sp\u00f8rsm\u00e5l krever Maks','')}");
+  "if(i===19){need(!S.pk,'Pakke','');need(S.pk!=='rek'&&!S.days,'Hvor lenge?','');need(S.pk==='basis'&&(S.apply||[]).includes('Ekstern lenke'),'Lenke krever Synlig eller Maks','');need(S.pk&&S.pk!=='rek'&&S.pre==='Ja'&&(S.qs||[]).length>({basis:3,synlig:6,maks:10}[S.pk]||10),'For mange sp\u00f8rsm\u00e5l for pakken','')}");
 
 patch("keeper", "</body>", `<script>\n${KEEPER}</script>\n</body>`);
 

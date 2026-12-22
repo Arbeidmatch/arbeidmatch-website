@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { POST } from "./route";
 
 const mocks = vi.hoisted(() => ({
-  file: vi.fn(), mail: vi.fn(), incident: vi.fn(), test: false,
+  file: vi.fn(), mail: vi.fn(), incident: vi.fn(), rpc: vi.fn(), test: false,
 }));
 vi.mock("@/lib/annonse/recruitToRecos", () => ({ fileRecruitRequestInRecos: mocks.file }));
 vi.mock("@/lib/apiSecurity", () => ({
@@ -17,6 +17,7 @@ vi.mock("@/lib/createSmtpTransporter", () => ({ createSmtpTransporter: () => ({ 
 vi.mock("@/lib/emails/letters", () => ({ firmAdvertOfficeLetter: () => ({ subject: "TEST", html: "TEST" }) }));
 vi.mock("@/lib/annonse/firmAccount", () => ({
   sessionAccount: async () => "member",
+  cleanEmail: (v: unknown) => (typeof v === "string" && v.includes("@") ? v : null),
   jobbos: () => ({
     from(table: string) {
       const rows: Record<string, unknown> = {
@@ -32,7 +33,7 @@ vi.mock("@/lib/annonse/firmAccount", () => ({
         maybeSingle: async () => ({ data: rows[table], error: null }),
       };
     },
-    rpc: async () => ({
+    rpc: async (...args: unknown[]) => (mocks.rpc(...args), {
       data: { id: "request", firm_id: "firm", account_id: "member", department: "Elektro", content: { title: "Original" } },
     }),
   }),
@@ -89,9 +90,17 @@ describe("the package rules of 22.12.2026", () => {
     expect(await (await send("synlig", { apply: ["Brevdue"] })).json()).toEqual({ ok: false, error: "invalid" });
   });
 
-  it("keeps screening questions for Maks", async () => {
-    const r = await send("synlig", { apply: ["E-post"], applyMail: "jobb@example.invalid", pre: "Ja" });
-    expect(r.status).toBe(400);
-    expect(await r.json()).toEqual({ ok: false, error: "questions_need_maks" });
+  // ORDER 1275: yes/no questions with every package, Basis 3, Synlig 6, Maks 10.
+  const qs = (n: number) => Array.from({ length: n }, (_, i) => ({ k: `own:Spørsmål ${i + 1}?`, must: false }));
+  it.each([["basis", 3], ["synlig", 6], ["maks", 10]] as const)("takes %s with %i questions and refuses one more", async (pk, n) => {
+    const base = { apply: ["E-post"], applyMail: "jobb@example.invalid", pre: "Ja" };
+    const over = await send(pk, { ...base, qs: qs(n + 1) });
+    expect(over.status).toBe(400);
+    expect(await over.json()).toEqual({ ok: false, error: "too_many_questions", limit: n });
+    const ok = await send(pk, { ...base, qs: qs(n) });
+    expect(ok.status).toBe(200);
+    expect(mocks.rpc).toHaveBeenLastCalledWith("submit_firm_advert", expect.objectContaining({
+      p_package: pk, p_content: expect.objectContaining({ pre: "Ja", qs: qs(n) }),
+    }));
   });
 });

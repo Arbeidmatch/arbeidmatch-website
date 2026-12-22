@@ -9,43 +9,9 @@
   const K = window.__keep;
   if (!T || !A || !K) return;
 
-  // The brief goes in the language the firm chose on the page, and tells the
-  // assistant to use the ArbeidMatch connection only: an assistant with other
-  // connections (a database, a drive) must not go looking there.
-  const ONLY = "Bruk bare ArbeidMatch-tilkoblingen (https://www.arbeidmatch.no/mcp) til dette: firmaprofilen, de tidligere annonsene, reglene og utkastet ligger der. Ikke søk i andre tilkoblinger, databaser eller filer, og ikke bruk nettleseren. Utkastet lagres med ArbeidMatch-tilkoblingen og åpnes av seg selv i skjemaet. Er ArbeidMatch ikke koblet til, si det til meg og stopp.";
-  try {
-    if (T.addTr) {
-      T.addTr({ [ONLY]: {
-        no: ONLY,
-        se: "Använd bara ArbeidMatch-kopplingen (https://www.arbeidmatch.no/mcp) till detta: företagsprofilen, de tidigare annonserna, reglerna och utkastet finns där. Sök inte i andra kopplingar, databaser eller filer, och använd inte webbläsaren. Utkastet sparas med ArbeidMatch-kopplingen och öppnas av sig självt i formuläret. Är ArbeidMatch inte kopplat, säg det till mig och stanna.",
-        dk: "Brug kun ArbeidMatch-forbindelsen (https://www.arbeidmatch.no/mcp) til dette: firmaprofilen, de tidligere annoncer, reglerne og udkastet ligger der. Søg ikke i andre forbindelser, databaser eller filer, og brug ikke browseren. Udkastet gemmes med ArbeidMatch-forbindelsen og åbner af sig selv i skemaet. Er ArbeidMatch ikke forbundet, så sig det til mig og stop.",
-        en: "Use only the ArbeidMatch connection (https://www.arbeidmatch.no/mcp) for this: the company profile, earlier adverts, the rules and the draft are there. Do not search other connections, databases or files, and do not use the browser. The draft is saved through the ArbeidMatch connection and opens by itself in the form. If ArbeidMatch is not connected, tell me and stop.",
-      } });
-    }
-  } catch {}
-  try {
-    if (T.addTr) T.addTr({["Ja/nei-spørsmål som siler søkerne, finnes bare i pakken Maks. Spør meg om vi vil ha dem. Bare hvis jeg sier ja, foreslå 3 til 5 korte spørsmål ut fra kravene."] : {"no": "Ja/nei-spørsmål som siler søkerne, finnes bare i pakken Maks. Spør meg om vi vil ha dem. Bare hvis jeg sier ja, foreslå 3 til 5 korte spørsmål ut fra kravene.", "se": "Ja/nej-frågor som sållar de sökande finns bara i paketet Maks. Fråga mig om vi vill ha dem. Bara om jag säger ja, föreslå 3 till 5 korta frågor utifrån kraven.", "dk": "Ja/nej-spørgsmål, der sorterer ansøgerne, findes kun i pakken Maks. Spørg mig, om vi vil have dem. Kun hvis jeg siger ja, så foreslå 3 til 5 korte spørgsmål ud fra kravene.", "en": "Yes/no questions that screen applicants are only in the Maks package. Ask me whether we want them. Only if I say yes, suggest 3 to 5 short questions based on the requirements."}});
-  } catch {}
-  const LINES = [
-    "Hent firmaprofilen vår, de tidligere annonsene våre og reglene for landet jobben er i. Mangler profilen, finn firmaet i det offentlige registeret.",
-    "Intervju meg som en erfaren rekrutterer, ett spørsmål om gangen: hva gjør personen en vanlig dag, på hvilket prosjekt, med hvilke maskiner, verktøy og materialer, og i hvilket team?",
-    "Skill mellom krav og fordel. Spør etter de nøyaktige navnene på fagbrev, sertifikater og førerkort, for eksempel sveisesertifikat etter EN ISO 9606, og hvor mange års erfaring som trengs.",
-    "Få fram det fagfolk vil vite først, med tall: lønn i kroner, overtidstillegg, arbeidstid og rotasjon, bolig, reise, varighet og oppstart.",
-    "Beskriv arbeidsdagen slik den er, også det krevende, for eksempel utendørs arbeid om vinteren. Da søker de som passer.",
-    "Lag en overskrift med yrke, sted og det som gjør jobben attraktiv. Bruk konkrete ord i stedet for tomme fraser som «dynamisk miljø».",
-    "Ja/nei-spørsmål som siler søkerne, finnes bare i pakken Maks. Spør meg om vi vil ha dem. Bare hvis jeg sier ja, foreslå 3 til 5 korte spørsmål ut fra kravene.",
-    "Skriv på norsk, og på engelsk hvis vi tar imot søkere på engelsk. Velg yrket fra listen, finn stedet, sjekk teksten mot reglene og fyll ut hvert felt i skjemaet.",
-    "Vis meg utkastet, og lagre det hos ArbeidMatch først når jeg sier ja.",
-  ];
-  const tr = (x) => {
-    try {
-      return T.tr ? T.tr(x) : x;
-    } catch {
-      return x;
-    }
-  };
-  const brief = () =>
-    [tr("Hjelp meg å skrive en stillingsannonse på ArbeidMatch som får de beste fagfolkene til å søke."), tr(ONLY), ...LINES.map((x, n) => `${n + 1}. ${tr(x)}`)].join("\n");
+  // The brief (scripts/annonse-form-brief.js, ORDER 1275) goes in the language the
+  // page shows and asks the country first unless the firm chose it in the form.
+  const brief = () => (window.__aiBrief ? window.__aiBrief() : "");
   const SITE = { claude: "https://claude.ai/new?q=", chatgpt: "https://chatgpt.com/?q=", copilot: "https://copilot.microsoft.com/?q=" };
 
   let poll = 0;
@@ -176,6 +142,68 @@
       })
       .catch(() => {});
   }
+  // Without the connection: the assistant's link (#utkast=<block>) or the block pasted
+  // into the sheet ("Lim inn utkastet") fills the form here, in the browser. The text
+  // never goes to our server before the firm sends the advert (ORDER 1275).
+  const P = window.__draftParse;
+  const fold = (x) => String(x || "").toLocaleLowerCase("nb").normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+  const look = {
+    occupation(q) {
+      const f = fold(q);
+      const ROLE = T.roles ? T.roles() : null;
+      if (f.length < 2 || !ROLE) return "";
+      let best = null;
+      for (const r of ROLE) {
+        const n = fold(r[1]);
+        const rank = n === f ? 0 : n.startsWith(f) ? 1 : n.includes(f) ? 2 : 9;
+        if (rank < 9 && (!best || rank < best[0] || (rank === best[0] && r[1].length < best[1][1].length))) best = [rank, r];
+      }
+      return best ? String(best[1][0]) : "";
+    },
+    place(q) {
+      const f = fold(q);
+      const PL = T.placeList ? T.placeList() : null;
+      if (!f || !PL) return "";
+      const rows = PL.map((x) => (Array.isArray(x) ? x : String(x).split("|")));
+      const hit = rows.find((r) => fold(r[0]) === f) || rows.find((r) => fold(r[1]) === f);
+      return hit ? hit[0] : "";
+    },
+  };
+  const fillFrom = (text) => {
+    if (!P || !T.aiShow) return false;
+    const { country, answers } = P.parseDraftBlock(text, look);
+    if (!Object.keys(answers).length) return false;
+    if (answers.places && answers.places.length) answers.city = answers.places[0];
+    if (answers.qs && answers.qs.length && !answers.pre) answers.pre = "Ja";
+    if (country && T.setCountry) {
+      T.setCountry(country);
+      answers.cty = true;
+    }
+    T.aiShow(answers);
+    return true;
+  };
+  try {
+    const h = top.location.hash || "";
+    if (/(^#|&)utkast=/.test(h)) {
+      const text = P ? P.decodeDraftHash(h) : "";
+      top.history.replaceState(null, "", top.location.pathname + top.location.search);
+      if (text) setTimeout(() => fillFrom(text), 300);
+    }
+  } catch {}
+  window.addEventListener(
+    "click",
+    (e) => {
+      const el = e.target instanceof Element ? e.target.closest("[data-aipaste]") : null;
+      if (!el) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const box = document.getElementById("aiPaste");
+      const text = box ? box.value : "";
+      if (!fillFrom(text) && K.fail) K.fail("aiPaste", "draft_empty");
+    },
+    true,
+  );
+
   const start = async () => {
     if (nr && /^AM-\d{6}$/.test(nr)) {
       if (await loadDraft(nr)) {

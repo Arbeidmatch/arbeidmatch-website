@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { getRateLimitResult } from "@/lib/apiSecurity";
 import { aiJson, preflight } from "@/lib/annonse/ai/http";
 import { bearer, siteOrigin, touchGrant } from "@/lib/annonse/ai/oauth";
-import { TOOLS } from "@/lib/annonse/ai/tools";
+import { REMOVED_TOOLS, TOOLS } from "@/lib/annonse/ai/tools";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +13,9 @@ const MAX_BODY = 256 * 1024;
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
 
 const INSTRUCTIONS =
-  "ArbeidMatch: write a job advert for the connected firm. Read get_rules for the country and get_form_questions first, get_firm for what is known, " +
-  "interview the person one question at a time, use find_occupation and find_place, run check_advert, show the draft, and call save_draft only after they say yes. " +
-  "save_draft never publishes: the firm opens the link and sends the advert itself.";
+  "ArbeidMatch: write a draft job advert for the connected firm, nothing else. Ask which country the job is in, read get_rules for it and get_form_questions, " +
+  "interview the person one question at a time with ready answers to choose from, use find_occupation and find_place, run check_advert, show the draft, and call save_draft only after they say yes. " +
+  "save_draft never publishes, sends or spends: the draft appears in the firm's open form and the firm sends it itself.";
 
 /**
  * arbeidmatch.no/mcp: the firm's own assistant writes a draft advert here
@@ -63,8 +63,11 @@ export async function POST(request: NextRequest) {
       case "tools/list":
         return ok({ tools: TOOLS.map(({ run: _run, ...t }) => t) });
       case "tools/call": {
-        const tool = TOOLS.find((t) => t.name === m.params?.name);
-        if (!tool) return fail(-32602, `Unknown tool: ${String(m.params?.name ?? "")}`);
+        const name = String(m.params?.name ?? "");
+        // The assistant may write this firm's draft and nothing else (ORDER 1275).
+        if (REMOVED_TOOLS.includes(name)) return fail(-32602, `Not allowed: ${name}. This connection only writes a draft advert for the firm.`);
+        const tool = TOOLS.find((t) => t.name === name);
+        if (!tool) return fail(-32602, `Unknown tool: ${name}`);
         const args = m.params?.arguments && typeof m.params.arguments === "object" ? (m.params.arguments as Record<string, unknown>) : {};
         try {
           const result = await tool.run(args, caller, origin);

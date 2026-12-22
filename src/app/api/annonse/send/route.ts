@@ -18,6 +18,8 @@ const BUCKET = "jobbos-advert-media";
 const PICTURE_MAX = 2 * 1024 * 1024;
 const PACKAGES = new Set(["basis", "synlig", "maks", "rek"]);
 const DAYS = new Set([15, 30, 60, 90]);
+/** Yes/no questions each package carries (his words, 22.12.2026: "la basic sa poata pune 3 intrebari, de da si nu, la synlig sa puna 6 si la maks 10"). */
+const QUESTION_LIMIT: Record<string, number> = { basis: 3, synlig: 6, maks: 10, rek: 10 };
 
 /** A picture from the form, as JPEG, PNG or WebP by its own first bytes. */
 function picture(raw: unknown): { bytes: Buffer; type: string; ext: string } | null {
@@ -141,16 +143,15 @@ export async function POST(request: NextRequest) {
     const apply = Array.isArray(content.apply) ? (content.apply as unknown[]).map(String) : [];
     if (!apply.length || apply.some((w) => !APPLY_WAYS.has(w))) return noStoreJson({ ok: false, error: "invalid" }, { status: 400 });
     // The owner's package rules (22.12.2026): a link to the firm's own form comes with
-    // Synlig and Maks, screening questions with Maks. The form says so before this; what
-    // is kept in the advert (and shown on its public page) follows the same rule.
+    // Synlig and Maks; yes/no screening questions come with every package, Basis up to 3,
+    // Synlig up to 6, Maks up to 10 (ORDER 1275). The form says so before this; what is
+    // kept in the advert (and shown on its public page) follows the same rule.
     if (pk === "basis" && apply.includes("Ekstern lenke")) return noStoreJson({ ok: false, error: "link_needs_synlig" }, { status: 400 });
-    if (pk !== "maks" && content.pre === "Ja") return noStoreJson({ ok: false, error: "questions_need_maks" }, { status: 400 });
+    const questions = content.pre === "Ja" && Array.isArray(answers.qs) ? (answers.qs as unknown[]).length : 0;
+    if (questions > QUESTION_LIMIT[pk]) return noStoreJson({ ok: false, error: "too_many_questions", limit: QUESTION_LIMIT[pk] }, { status: 400 });
     answers.apply = apply;
     if (!apply.includes("Ekstern lenke")) delete answers.applyLink;
-    if (pk !== "maks") {
-      delete answers.pre;
-      delete answers.qs;
-    }
+    if (content.pre !== "Ja") delete answers.qs;
     // Applications go to the firm's own address, never a private one.
     // One plain address, checked and stored as parsed.
     const applyMail = apply.includes("E-post") ? cleanEmail(content.applyMail) : null;

@@ -186,6 +186,9 @@
     unknown_key: "Fingeravtrykket er ikke koblet til en konto her. Logg inn med koden.",
     refused: "Det gikk ikke. Prøv igjen, eller logg inn med koden.",
     expired: "Det tok for lang tid. Prøv igjen.",
+    link_needs_synlig: "Lenke krever Synlig eller Maks.",
+    draft_empty: "Vi fant ingen svar i teksten. Lim inn hele blokken fra === ARBEIDMATCH === til === SLUTT ===.",
+    too_many_questions: "For mange spørsmål for pakken. Basis: inntil 3 spørsmål. Synlig: inntil 6. Maks: inntil 10.",
   };
   const fail = (after, key) => {
     const anchor = [].concat(after).map((id) => (id instanceof Element ? id : document.getElementById(id) || document.querySelector(id))).find(Boolean);
