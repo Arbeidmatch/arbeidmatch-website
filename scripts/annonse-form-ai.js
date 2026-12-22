@@ -12,14 +12,14 @@
   // The brief goes in the language the firm chose on the page, and tells the
   // assistant to use the ArbeidMatch connection only: an assistant with other
   // connections (a database, a drive) must not go looking there.
-  const ONLY = "Bruk bare ArbeidMatch-tilkoblingen (https://www.arbeidmatch.no/mcp) til dette: firmaprofilen, de tidligere annonsene, reglene og utkastet ligger der. Ikke søk i andre tilkoblinger, databaser eller filer. Er ArbeidMatch ikke koblet til, si det til meg og stopp.";
+  const ONLY = "Bruk bare ArbeidMatch-tilkoblingen (https://www.arbeidmatch.no/mcp) til dette: firmaprofilen, de tidligere annonsene, reglene og utkastet ligger der. Ikke søk i andre tilkoblinger, databaser eller filer, og ikke bruk nettleseren. Utkastet lagres med ArbeidMatch-tilkoblingen og åpnes av seg selv i skjemaet. Er ArbeidMatch ikke koblet til, si det til meg og stopp.";
   try {
     if (T.addTr) {
       T.addTr({ [ONLY]: {
         no: ONLY,
-        se: "Använd bara ArbeidMatch-kopplingen (https://www.arbeidmatch.no/mcp) till detta: företagsprofilen, de tidigare annonserna, reglerna och utkastet finns där. Sök inte i andra kopplingar, databaser eller filer. Är ArbeidMatch inte kopplat, säg det till mig och stanna.",
-        dk: "Brug kun ArbeidMatch-forbindelsen (https://www.arbeidmatch.no/mcp) til dette: firmaprofilen, de tidligere annoncer, reglerne og udkastet ligger der. Søg ikke i andre forbindelser, databaser eller filer. Er ArbeidMatch ikke forbundet, så sig det til mig og stop.",
-        en: "Use only the ArbeidMatch connection (https://www.arbeidmatch.no/mcp) for this: the company profile, earlier adverts, the rules and the draft are there. Do not search other connections, databases or files. If ArbeidMatch is not connected, tell me and stop.",
+        se: "Använd bara ArbeidMatch-kopplingen (https://www.arbeidmatch.no/mcp) till detta: företagsprofilen, de tidigare annonserna, reglerna och utkastet finns där. Sök inte i andra kopplingar, databaser eller filer, och använd inte webbläsaren. Utkastet sparas med ArbeidMatch-kopplingen och öppnas av sig självt i formuläret. Är ArbeidMatch inte kopplat, säg det till mig och stanna.",
+        dk: "Brug kun ArbeidMatch-forbindelsen (https://www.arbeidmatch.no/mcp) til dette: firmaprofilen, de tidligere annoncer, reglerne og udkastet ligger der. Søg ikke i andre forbindelser, databaser eller filer, og brug ikke browseren. Udkastet gemmes med ArbeidMatch-forbindelsen og åbner af sig selv i skemaet. Er ArbeidMatch ikke forbundet, så sig det til mig og stop.",
+        en: "Use only the ArbeidMatch connection (https://www.arbeidmatch.no/mcp) for this: the company profile, earlier adverts, the rules and the draft are there. Do not search other connections, databases or files, and do not use the browser. The draft is saved through the ArbeidMatch connection and opens by itself in the form. If ArbeidMatch is not connected, tell me and stop.",
       } });
     }
   } catch {}

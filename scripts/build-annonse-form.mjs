@@ -90,7 +90,7 @@ patch("language", '<html lang="ro">', '<html lang="nb">');
 patch("brief: questions only with Maks", "${t(\"Foreslå 3 til 5 korte ja/nei-spørsmål ut fra kravene, så bare de som kvalifiserer, ser kontaktinformasjonen.\")}", "${t(\"Ja/nei-spørsmål som siler søkerne, finnes bare i pakken Maks. Spør meg om vi vil ha dem. Bare hvis jeg sier ja, foreslå 3 til 5 korte spørsmål ut fra kravene.\")}");
 patch("brief: ArbeidMatch connection only",
   'Hjelp meg å skrive en stillingsannonse på ArbeidMatch som får de beste fagfolkene til å søke.")}</b></p><ol>',
-  'Hjelp meg å skrive en stillingsannonse på ArbeidMatch som får de beste fagfolkene til å søke.")}</b></p><p>${t("Bruk bare ArbeidMatch-tilkoblingen (https://www.arbeidmatch.no/mcp) til dette: firmaprofilen, de tidligere annonsene, reglene og utkastet ligger der. Ikke søk i andre tilkoblinger, databaser eller filer. Er ArbeidMatch ikke koblet til, si det til meg og stopp.")}</p><ol>');
+  'Hjelp meg å skrive en stillingsannonse på ArbeidMatch som får de beste fagfolkene til å søke.")}</b></p><p>${t("Bruk bare ArbeidMatch-tilkoblingen (https://www.arbeidmatch.no/mcp) til dette: firmaprofilen, de tidligere annonsene, reglene og utkastet ligger der. Ikke søk i andre tilkoblinger, databaser eller filer, og ikke bruk nettleseren. Utkastet lagres med ArbeidMatch-tilkoblingen og åpnes av seg selv i skjemaet. Er ArbeidMatch ikke koblet til, si det til meg og stopp.")}</p><ol>');
 patch("title", "<title>JobbOS în stil Glimt</title>",
   '<title>Ny stillingsannonse | ArbeidMatch</title>\n<meta name="robots" content="noindex,nofollow">\n<meta name="theme-color" content="#0D1B2A">\n<base target="_top">');
 html = html.replace(/<meta name="claude:search"[^>]*>\r?\n/, "");
