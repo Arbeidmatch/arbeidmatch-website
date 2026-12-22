@@ -159,6 +159,8 @@ export const GLIMT_CSS = `
 @keyframes glIn{0%{opacity:0;transform:translate(-50%,-47%)}100%{opacity:1;transform:translate(-50%,-50%)}}
 .glimt .gl-feed::-webkit-scrollbar{display:none}
 .glimt .gl-slide{position:relative;height:100%;flex:none;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+.glimt .gl-slide{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.glimt .gl-slide :is(input,textarea,[contenteditable]){-webkit-user-select:text;user-select:text}
 .glimt .gl-unset{all:unset;cursor:pointer;box-sizing:border-box}
 .glimt .gl-chip{position:relative}
 .glimt .gl-chip::after{content:"";position:absolute;left:-2px;right:-2px;top:-6px;bottom:-6px}
