@@ -1,7 +1,8 @@
 // Added to the firm's panel (arbeidmatch.no/annonse/min-side) by
 // scripts/build-annonse-form.mjs. Fills the approved panel with the signed-in
-// firm's own adverts and advert bundles (prices at the firm's tier), and buys
-// a bundle on "Ja, kjøp". Signed out, the page goes to the advert form.
+// firm's own adverts and advert bundles, and buys a bundle on "Ja, kjøp" for
+// the Bransje the firm chose (its prices are that Bransje's tier). Signed out,
+// the page goes to the advert form.
 (() => {
   const T = window.__t;
   const B = window.__b;
@@ -130,6 +131,12 @@
         if (!r || !r.ok) return;
         ads = Array.isArray(r.adverts) ? r.adverts : [];
         window.__PB = r.bundles || null;
+        // The Bransje the bundle is bought for: the one chosen before, else the server's default.
+        const offers = (r.bundles && Array.isArray(r.bundles.offers) && r.bundles.offers) || [];
+        if (!offers.some((o) => o.bransje === window.__PBR)) {
+          const d = offers.find((o) => o.isDefault) || offers[0];
+          window.__PBR = d ? d.bransje : "";
+        }
         T.set(r.firm || {});
         B.set(r.bundles ? r.bundles.left : 0, r.bundles ? date(r.bundles.validUntil) : "");
       })
@@ -139,9 +146,24 @@
     price_changed: "Prisen er endret. Se den nye prisen og prøv igjen.",
     not_admin: "Bare en administrator i firmaet kan kjøpe pakker.",
     firm_blocked: "Firmaet kan ikke bestille nå. Skriv til post@arbeidmatch.no.",
+    invalid: "Velg en bransje og prøv igjen.",
     limit: "For mange forsøk. Prøv igjen om litt.",
   };
   let busy = false;
+  // Choosing the Bransje redraws the two bundles at its prices.
+  window.addEventListener(
+    "click",
+    (e) => {
+      const chip = e.target.closest("[data-pbr]");
+      if (!chip) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (busy) return;
+      window.__PBR = chip.dataset.pbr;
+      T.set({});
+    },
+    true,
+  );
   window.addEventListener(
     "click",
     (e) => {
@@ -153,6 +175,7 @@
       const size = B.open();
       const pb = window.__PB;
       if (!size || !pb) return;
+      const offer = (pb.offers || []).find((o) => o.bransje === window.__PBR);
       busy = true;
       ok.disabled = true;
       const hint = ok.closest(".confsheet") && ok.closest(".confsheet").querySelector(".hint");
@@ -160,7 +183,11 @@
         method: "POST",
         credentials: "same-origin",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ size, seenPrice: size === 5 ? pb.price5 : pb.price10 }),
+        body: JSON.stringify({
+          size,
+          seenPrice: offer ? (size === 5 ? offer.price5 : offer.price10) : size === 5 ? pb.price5 : pb.price10,
+          bransje: offer ? offer.bransje : "",
+        }),
       })
         .then((r) => {
           if (r.status === 401) {

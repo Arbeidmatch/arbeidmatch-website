@@ -978,6 +978,8 @@ export function firmBundleOfficeLetter(args: {
   firm: string;
   orgNumber: string;
   size: number;
+  /** The Bransje the bundle was bought for; its tier sets the price. */
+  bransje?: string;
   subtotal: number;
   total: number;
   validUntil: string;
@@ -994,6 +996,7 @@ export function firmBundleOfficeLetter(args: {
           { label: "Firma", value: args.firm },
           { label: "Org.nr.", value: args.orgNumber },
           { label: "Pakke", value: `${args.size} annonser, Synlig 30 dager` },
+          ...(args.bransje ? [{ label: "Bransje", value: args.bransje }] : []),
           { label: "Eks. mva", value: kr(args.subtotal) },
           { label: "Med mva", value: kr(args.total) },
           { label: "Gyldig til", value: until },

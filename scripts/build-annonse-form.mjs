@@ -84,6 +84,13 @@ function literalAfter(name) {
 
 // The page itself.
 patch("language", '<html lang="ro">', '<html lang="nb">');
+// The brief tells the assistant to use the ArbeidMatch connection only (22 December
+// 2026): an assistant with other connections went looking in them. The line is
+// translated by scripts/annonse-form-ai.js, which sends the same text.
+patch("brief: questions only with Maks", "${t(\"Foreslå 3 til 5 korte ja/nei-spørsmål ut fra kravene, så bare de som kvalifiserer, ser kontaktinformasjonen.\")}", "${t(\"Ja/nei-spørsmål som siler søkerne, finnes bare i pakken Maks. Spør meg om vi vil ha dem. Bare hvis jeg sier ja, foreslå 3 til 5 korte spørsmål ut fra kravene.\")}");
+patch("brief: ArbeidMatch connection only",
+  'Hjelp meg å skrive en stillingsannonse på ArbeidMatch som får de beste fagfolkene til å søke.")}</b></p><ol>',
+  'Hjelp meg å skrive en stillingsannonse på ArbeidMatch som får de beste fagfolkene til å søke.")}</b></p><p>${t("Bruk bare ArbeidMatch-tilkoblingen (https://www.arbeidmatch.no/mcp) til dette: firmaprofilen, de tidligere annonsene, reglene og utkastet ligger der. Ikke søk i andre tilkoblinger, databaser eller filer. Er ArbeidMatch ikke koblet til, si det til meg og stopp.")}</p><ol>');
 patch("title", "<title>JobbOS în stil Glimt</title>",
   '<title>Ny stillingsannonse | ArbeidMatch</title>\n<meta name="robots" content="noindex,nofollow">\n<meta name="theme-color" content="#0D1B2A">\n<base target="_top">');
 html = html.replace(/<meta name="claude:search"[^>]*>\r?\n/, "");
@@ -227,6 +234,7 @@ patch("state handle",
   "lsent:()=>{LST=1;draw();setTimeout(()=>{const c=document.getElementById('lcode');if(c)c.focus()},60)}," +
   "verOpen:()=>{VERO=true;VST=0;draw();setTimeout(()=>{const c=document.getElementById('vcode');if(c)c.focus()},60)}," +
   "login:(o,n)=>{Object.assign(S,o);LOGGED=true;VER=true;LOGO=false;VERO=false;prev=false;PVMID=false;tab=1;i=Number.isInteger(n)?n:19;draw()}," +
+  "tr:x=>t(x),addTr:o=>{for(const [k,v] of Object.entries(o))TR[k]=Object.assign({},TR[k]||{},v)}," +
   "dept:()=>curDep()||null,priceNow:()=>S.pk&&S.pk!=='rek'&&S.days?PRX()[S.pk][S.days]:null,fb:()=>FB," +
   "sent:()=>{SENTAT=new Date();CONFO=false;i=steps.length-1;draw()}," +
   "pkOffer:()=>{LOGO=false;VERO=true;VST=1;prev=false;tab=1;i=16;draw()},pkClose:()=>{PKEY=true;VERO=false;i=19;draw()}," +
@@ -277,8 +285,27 @@ panelCut("no boosts", "<p class=\"dsec\">${t('Mer synlighet')}</p>", "<p class=\
 panelPatch("connected assistants from the server",
   "${AIS.map(k=>`<div class=\"air\"><b>${AIN[k]}</b><span>${t('Tilkoblet')} 18.12.2026 · ${t('Lage utkast og se tall')}</span><button class=\"back\" data-aioff=\"${k}\">${t('Koble fra')}</button></div>`).join('')}",
   "${(window.__AIG||[]).map(g=>`<div class=\"air\"><b>${AIN[g.kind]||esc(g.name)}</b><span>${t('Tilkoblet')} ${g.date} · ${t('Lage utkast og se tall')}</span><button class=\"back\" data-aioff=\"${g.id}\">${t('Koble fra')}</button></div>`).join('')}");
-panelPatch("bundle prices at the firm's tier", "const full=4400*n,pr=Math.round(full*(100-p)/100);",
-  "const PB=window.__PB||null;const full=(PB?PB.synlig30:PRX().synlig[30])*n,pr=PB?(n===5?PB.price5:PB.price10):Math.round(full*(100-p)/100);");
+// A bundle is bought for a Bransje (the owner's decision, 22 December 2026): its
+// prices are that Bransje's tier, chosen above the two bundles (window.__PBR, set
+// by the keeper). Without offers from the server, the firm's tier as before.
+panelPatch("bundle prices at the chosen Bransje's tier", "const full=4400*n,pr=Math.round(full*(100-p)/100);",
+  "const PB=window.__PB||null;const OF=PB&&(PB.offers||[]).find(o=>o.bransje===window.__PBR)||null;" +
+  "const pr=OF?(n===5?OF.price5:OF.price10):PB?(n===5?PB.price5:PB.price10):Math.round(PRX().synlig[30]*n*(100-p)/100);" +
+  "const full=OF?(OF.tier===PB.tier?PB.synlig30*n:Math.round(pr*100/(100-p))):(PB?PB.synlig30:PRX().synlig[30])*n;");
+panelPatch("bundle Bransje words", "let BUND=0,BUNDO=null,BUNDU='';",
+  "let BUND=0,BUNDO=null,BUNDU='';for(const [k,v] of Object.entries({" +
+  '"Pakken gjelder alle stillinger i denne bransjen og i bransjer som koster det samme eller mindre.":{' +
+  '"se":"Paketet g\u00e4ller alla tj\u00e4nster i denna bransch och i branscher som kostar lika mycket eller mindre.",' +
+  '"dk":"Pakken g\u00e6lder alle stillinger i denne branche og i brancher, der koster det samme eller mindre.",' +
+  '"en":"The bundle covers every position in this trade and in trades that cost the same or less."}' +
+  "}))TR[k]=Object.assign({},TR[k]||{},v);");
+panelPatch("bundle Bransje choice", "<p class=\"dsec\">${t('Annonsepakker')}</p>",
+  "<p class=\"dsec\">${t('Annonsepakker')}</p>${((window.__PB&&window.__PB.offers)||[]).length?`<div style=\"grid-column:1/-1\">" +
+  "<p class=\"dsec\" style=\"margin:0 0 6px\">${t('Bransje')}</p>" +
+  "<div class=\"chips\" role=\"group\" aria-label=\"${t('Bransje')}\">${window.__PB.offers.map(o=>`<button type=\"button\" class=\"chip\" data-pbr=\"${esc(o.bransje)}\" aria-pressed=\"${o.bransje===window.__PBR}\">${esc(t(o.bransje))}</button>`).join('')}</div>" +
+  "<p style=\"margin:0 0 10px;color:#b8c6d6;font-size:14px\">${t('Pakken gjelder alle stillinger i denne bransjen og i bransjer som koster det samme eller mindre.')}</p></div>`:''}");
+panelPatch("bundle Bransje in the confirmation", "<p class=\"q\">${t('Kjøpe')} ${BUNDO} ${t('annonser')}?</p>",
+  "<p class=\"q\">${t('Kjøpe')} ${BUNDO} ${t('annonser')}?</p>${window.__PBR?`<p style=\"margin:0 0 8px\">${t('Bransje')}: ${esc(t(window.__PBR))}</p>`:''}");
 panelPatch("bundle valid until", "${t('gyldig til')} 18.12.2027", "${t('gyldig til')} ${BUNDU}");
 panelCut("no past adverts or invoices yet", "<p class=\"dsec\">${t('Tidligere annonser')}</p>", "\n  </div>${BUNDO?");
 const PANEL_KEEPER = readFileSync(join(ROOT, "scripts", "annonse-panel-keeper.js"), "utf8") + "\n" + readFileSync(join(ROOT, "scripts", "annonse-panel-ai.js"), "utf8");
