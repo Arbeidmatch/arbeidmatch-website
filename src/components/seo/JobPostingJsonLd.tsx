@@ -85,10 +85,12 @@ export function hiringOrganizationOf(job: PublicJob): Record<string, unknown> {
   const label = (job.employer_label ?? "").trim();
   const kind = job.employer_kind ?? null;
   const us = { "@type": "Organization", name: "ArbeidMatch Norge AS", sameAs: SITE };
+  // The advert page's row carries engagement_model only (checked live 23.12.2026); the board's carries engagement.
+  const model = job.engagement ?? (job as { engagement_model?: string | null }).engagement_model ?? null;
   // The same order as glimtEmployerLine (src/lib/job-contract.ts): staffing first, then a named client.
-  if (job.engagement === "staffing" || kind === "us") return us;
+  if (model === "staffing" || kind === "us") return us;
   if (kind === "client_named" && label) return { "@type": "Organization", name: label };
-  if (job.engagement === "recruitment" || kind === "client_unnamed" || kind === "client_named") return { "@type": "Organization", name: CONFIDENTIAL };
+  if (model === "recruitment" || kind === "client_unnamed" || kind === "client_named") return { "@type": "Organization", name: CONFIDENTIAL };
   return us;
 }
 

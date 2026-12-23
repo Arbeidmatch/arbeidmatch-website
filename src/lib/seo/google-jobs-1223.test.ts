@@ -67,6 +67,9 @@ describe("our own jobs", () => {
     expect(hiringOrganizationOf(own({ engagement: "staffing", employer_kind: "us" })).name).toBe("ArbeidMatch Norge AS");
     expect(hiringOrganizationOf(own({ engagement: "recruitment", employer_kind: "client_unnamed", employer_label: "Network partner" }))).toEqual({ "@type": "Organization", name: "confidential" });
     expect(hiringOrganizationOf(own({ engagement: "recruitment" })).name).toBe("confidential");
+    // The advert page's row: engagement_model only, no engagement or employer_kind (live, 23.12.2026).
+    expect(hiringOrganizationOf(own({ engagement_model: "recruitment" })).name).toBe("confidential");
+    expect(hiringOrganizationOf(own({ engagement_model: "staffing" })).name).toBe("ArbeidMatch Norge AS");
     expect(hiringOrganizationOf(own({ engagement: "recruitment", employer_kind: "client_named", employer_label: "Client AS" })).name).toBe("Client AS");
     // Codex review: staffing wins over an unnamed client; a named client with no label stays confidential.
     expect(hiringOrganizationOf(own({ engagement: "staffing", employer_kind: "client_unnamed" })).name).toBe("ArbeidMatch Norge AS");
