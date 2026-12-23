@@ -64,7 +64,7 @@ aside h2{font-size:15px;font-family:"Source Sans 3";letter-spacing:0;font-weight
 aside section{padding:20px 0;border-top:1px solid var(--line)}
 aside section:first-child{border-top:1px solid var(--ink);padding-top:16px}
 .ck{display:flex;align-items:center;gap:12px;min-height:36px;font-size:16px;cursor:pointer}
-.ck input{width:18px;height:18px;accent-color:var(--navy);margin:0}
+.ck input{flex:none;width:18px;height:18px;accent-color:var(--navy);margin:0}
 .ck span{margin-right:auto}
 .ck em{font-style:normal;color:var(--mut);font-variant-numeric:tabular-nums;font-size:15px}
 .more{font-size:15px;color:var(--goldt);font-weight:600;text-underline-offset:4px;display:inline-block;margin-top:4px}
@@ -209,10 +209,12 @@ footer .logo{color:#fff;margin-bottom:16px}
     <section><h2>Trade</h2><div id="fTrade"></div><a class="more" href="#">Show all trades</a></section>
     <section id="sCounty"><h2 id="cH">County</h2><div id="fCounty"></div><a class="more" id="cMore" href="#">Show all counties</a></section>
     <section><h2>Distance from the city</h2><label class="sort" style="color:var(--ink)"><select aria-label="Distance from the city" style="width:100%"><option>Only the city</option><option>Within 10 km</option><option>Within 25 km</option><option>Within 50 km</option><option>Within 100 km</option></select></label></section>
+    <section><h2>Salary per hour (NOK)</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="sort" style="color:var(--ink)"><select aria-label="Salary from" style="width:100%"><option>From</option><option>250</option><option>300</option><option>350</option></select></label><label class="sort" style="color:var(--ink)"><select aria-label="Salary to" style="width:100%"><option>To</option><option>300</option><option>350</option><option>400</option></select></label></div><div id="fPayAgreed"></div></section>
     <section><h2>Employer</h2><div id="fEmp"></div></section>
     <section><h2>Employment</h2><div id="fType"></div></section>
     <section><h2>Full or part time</h2><div id="fHours"></div></section>
     <section><h2>Language</h2><div id="fLang"></div></section>
+    <section><h2>Housing and positions</h2><div id="fHouse"></div></section>
     <section><h2>Experience</h2><div id="fExp"></div></section>
     <section><h2>Qualification</h2><div id="fQual"></div></section>
     <section><h2>Application deadline</h2><div id="fDue"></div></section>
@@ -314,7 +316,9 @@ ck('fEmp',[["Employed by ArbeidMatch",''],["Network partner",''],["Local employe
 ck('fType',[["Permanent",''],["Temporary",''],["Project",''],["Seasonal",''],["Apprentice",'']]);
 ck('fHours',[["Full time",''],["Part time",'']]);
 ck('fExp',[["No experience needed",''],["Some experience",''],["Experienced",''],["Foreman or team lead",'']]);
-ck('fDue',[["Closes within 3 days",''],["Closes within a week",'']]);
+ck('fDue',[["Closes within 3 days",''],["Closes within a week",''],["Apply as soon as possible",'']]);
+ck('fPayAgreed',[["Also show jobs where pay is agreed with the employer",'',1]]);
+ck('fHouse',[["Housing offered",''],["More than one position",'']]);
 const cBox=document.getElementById('fCountry');
 cBox.innerHTML=['All','Norway','Denmark','Sweden'].map(c=>`<label class="ck"><input type="radio" name="ctryR" value="${c}"${c==='All'?' checked':''}><span>${c==='All'?'All countries':c}</span></label>`).join('');
 cBox.addEventListener('change',e=>{document.getElementById('country').value=e.target.value;setCountry(e.target.value)});
