@@ -1103,7 +1103,7 @@ html:has(.ams.mjpage),body:has(.ams.mjpage),html:has(.ams.jobpage),body:has(.ams
 /* /annonse/skriv and /annonse/min-side: the approved page in a frame under the site header */
 .ams.am-frame{background:#0D1B2A}
 .ams .am-frame-f{display:block;width:100%;height:calc(100vh - 68px);height:calc(100dvh - 68px);border:0;background:#0D1B2A}
-@media (max-width:900px){.ams .am-frame-f{height:calc(100vh - 60px);height:calc(100dvh - 60px)}}
+@media (max-width:900px){.ams .am-frame-f{height:calc(100vh - 60px);height:calc(100svh - 60px)}}
 
 /* His word, 19 December 2026: a Back that stays in reach anywhere on a job page, bottom left on a phone. */
 .ams .job-fab{display:none}
