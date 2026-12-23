@@ -60,6 +60,14 @@ const INDEXER_DISALLOW = [...PRIVATE_PATHS];
 const AI_CRAWLERS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "PerplexityBot", "Google-Extended", "Applebot-Extended", "CCBot"];
 
 /**
+ * ORDER 1285, his words of 23 December 2026: "Sa nu se poată scana de către scraper I și ai". The job
+ * pages stay open to search engines and to the link preview crawlers; the assistants' crawlers keep the
+ * rest of the site but not the adverts. The advert's second part is not in the first HTML either (View
+ * more loads it), so a crawler that ignores robots.txt still reads only the opening.
+ */
+const AI_JOB_DISALLOW = ["/stilling/", "/jobs/m/"];
+
+/**
  * The user agents that draw a card rather than index a page. Kept in step with
  * `isLinkPreviewCrawler` in src/lib/linkPreview.ts, which decides what the /j/
  * route serves them.
@@ -95,7 +103,7 @@ export default function robots(): MetadataRoute.Robots {
       ...AI_CRAWLERS.map((userAgent) => ({
         userAgent,
         allow: "/",
-        disallow: PRIVATE_PATHS,
+        disallow: [...PRIVATE_PATHS, ...AI_JOB_DISALLOW],
       })),
     ],
     sitemap: "https://www.arbeidmatch.no/sitemap.xml",

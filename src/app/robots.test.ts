@@ -34,6 +34,20 @@ describe("robots.txt", () => {
     }
   });
 
+  it("keeps the assistants' crawlers off the job pages, never the search engines (ORDER 1285)", () => {
+    const disallowOf = (agent: string) => {
+      const rule = rules().find((r) => r.userAgent === agent);
+      return Array.isArray(rule?.disallow) ? rule.disallow : rule?.disallow ? [rule.disallow] : [];
+    };
+    for (const bot of ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "CCBot"]) {
+      expect(disallowOf(bot)).toEqual(expect.arrayContaining(["/stilling/", "/jobs/m/", "/api/"]));
+    }
+    for (const engine of ["*", "Googlebot", "Bingbot", "facebookexternalhit"]) {
+      expect(disallowOf(engine)).not.toContain("/stilling/");
+      expect(disallowOf(engine)).not.toContain("/jobs/m/");
+    }
+  });
+
   it("still points at the sitemap", () => {
     expect(robots().sitemap).toBe("https://www.arbeidmatch.no/sitemap.xml");
   });
