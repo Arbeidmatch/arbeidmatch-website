@@ -56,8 +56,10 @@ fromContent(c) for loading. Nothing on the server changes.
    draft (/api/annonse/utkast) with the advert number, ?kopi=, the request-wizard query,
    the live form's browser answers taken over once, "Utkast lagret" with the real time. Done already: toContent/fromContent
    (scripts/annonse-form-v4-map.mjs, inlined as window.__amMap; src/lib/annonse/ai/v4Map.test.ts).
-4. Firm: sign-in and registration with the 6-digit code (/api/annonse/kode, logg-inn,
-   registrer), register search, passkey offer, signed-in state from /api/annonse/meg.
+4. Done: firm. Sign-in and registration with the 6-digit code (/api/annonse/kode, logg-inn,
+   registrer; an address without a firm goes to registration after its code), register
+   search, invoice reference, passkey login and offer, the signed-in firm from
+   /api/annonse/meg shown on "Firmaet deres"; sending needs a signed-in firm.
 5. Package and send: live prices (/api/annonse/priser), bundles left, question editor
    with 3/6/10, uploads, Synlig fra, send (/api/annonse/send), the Sendt screen with the
    real number and time.

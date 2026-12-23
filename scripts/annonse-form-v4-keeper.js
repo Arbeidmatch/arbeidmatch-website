@@ -32,7 +32,7 @@ window.__v4keeper = () => {
   };
 
   // What the page keeps for itself and never stores: the open sheets and passing flags.
-  const PASSING = new Set(["ai", "aiStep", "off", "pkOpen", "pkStage", "pkSel", "plist", "x8", "xm", "xp", "copied", "aiBad", "aiPaste", "aiCode", "nf", "code", "rate", "logged", "acc", "free", "aiBack", "aiDone", "conn"]);
+  const PASSING = new Set(["ai", "aiStep", "off", "pkOpen", "pkStage", "pkSel", "plist", "x8", "xm", "xp", "copied", "aiBad", "aiPaste", "aiCode", "nf", "code", "rate", "logged", "acc", "free", "aiBack", "aiDone", "conn", "orgHits", "ferr", "regOk"]);
   const answers = () => {
     const out = {};
     for (const [k, v] of Object.entries(S)) if (!PASSING.has(k)) out[k] = v;
@@ -167,17 +167,254 @@ window.__v4keeper = () => {
     });
   };
 
-  // For sign-in, sending and the assistant (the next increments).
+  // ---- Sign-in and registration (increment 4) ----
+  // The firm as the server knows it fills the firm's fields; the page counts it as signed in.
+  const firmIn = (f) => {
+    S.logged = 1;
+    S.acc = "login";
+    S.nf = 0;
+    if (!f) return;
+    if (Array.isArray(f.orgSel) && f.orgSel[0]) S.orgSel = f.orgSel;
+    if (f.contact) S.cname = f.contact;
+    if (f.phone) S.cphone = f.phone;
+    if (f.email) S.cmail = f.email;
+    if (f.invWay === "EHF" || f.invWay === "E-post") S.inv = f.invWay;
+    if (f.invRef) S.invRef = f.invRef;
+  };
+  const signedIn = (r) => {
+    claimed = true;
+    if (r && r.number) number = r.number;
+    firmIn(r && r.firm);
+    keepLocal();
+  };
+  let busy = false;
+  const hold = async (work) => {
+    if (busy) return;
+    busy = true;
+    try {
+      await work();
+    } finally {
+      busy = false;
+    }
+  };
+  const after = (title) => V.go(Math.min(V.n() - 1, V.gi(title) + 1));
+  const failWith = (key) => {
+    S.ferr = key || "x";
+    V.set({});
+  };
+  const purpose = () => (S.acc === "new" ? "register" : "login");
+  // "Neste" on "Firmaet deres": our server sends the code to the address.
+  const firmNext = () =>
+    hold(async () => {
+      S.ferr = "";
+      if (S.acc === "new" && S.cty && S.cty !== "Norge") return failWith("country");
+      const r = await post("/api/annonse/kode", { email: String(S.cmail || "").trim(), purpose: purpose() });
+      if (!r.ok) return failWith(r.error);
+      S.code = "";
+      S.regOk = 0;
+      V.go(V.gi("Bekreft e-posten"));
+    });
+  // The 6 digits: signs the firm in, or creates the account and the firm.
+  const code = () =>
+    hold(async () => {
+      const c = String(S.code || "").replace(/\D/g, "");
+      if (c.length !== 6) return;
+      S.ferr = "";
+      const email = String(S.cmail || "").trim();
+      if (S.acc === "new") {
+        const r = await post("/api/annonse/registrer", {
+          email,
+          code: c,
+          org: Array.isArray(S.orgSel) ? S.orgSel[1] : "",
+          contact: S.cname,
+          phone: S.cphone,
+          invWay: S.inv,
+          invMail: S.inv === "E-post" ? email : "",
+          invRef: S.invRef || "",
+          country: map.toContent(S).country || "no",
+          draft: draft(),
+        });
+        S.code = "";
+        if (!(r.ok && r.firm)) return failWith(r.error);
+        signedIn(r);
+        S.regOk = 1;
+        if (S.aiBack && !S.ai) {
+          S.aiBack = 0;
+          S.ai = 1;
+          S.aiStep = 1;
+        }
+        V.set({});
+        return;
+      }
+      const r = await post("/api/annonse/logg-inn", { email, code: c, draft: draft() });
+      S.code = "";
+      if (r.ok && r.firm) {
+        signedIn(r);
+        if (S.aiBack && !S.ai) {
+          S.aiBack = 0;
+          S.ai = 1;
+          S.aiStep = 1;
+        }
+        return after("Bekreft e-posten");
+      }
+      if (r.error === "no_firm") {
+        // The address has no firm yet: the firm registers (the mockup's "Vi fant ingen konto").
+        S.acc = "new";
+        S.nf = 1;
+        return V.go(V.gi("Firmaet deres"));
+      }
+      failWith(r.error);
+    });
+
+  // Passkeys ("Logg inn med fingeravtrykk"), checked by our server (src/lib/annonse/webauthn.ts).
+  const pkOk = typeof window.PublicKeyCredential === "function" && !!navigator.credentials;
+  const unb = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+  const enb = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const pkOptions = async (p) => {
+    try {
+      const res = await fetch(`/api/annonse/passkey?for=${p}`, { cache: "no-store" });
+      return await res.json();
+    } catch {
+      return { ok: false };
+    }
+  };
+  const pkLogin = async () => {
+    const o = await pkOptions("login");
+    if (!o.ok) return o;
+    let cred;
+    try {
+      cred = await navigator.credentials.get({ publicKey: { ...o.options, challenge: unb(o.options.challenge) } });
+    } catch {
+      return { ok: false, error: "cancelled" };
+    }
+    if (!cred) return { ok: false, error: "cancelled" };
+    return post("/api/annonse/passkey", {
+      for: "login",
+      id: cred.id,
+      clientDataJSON: enb(cred.response.clientDataJSON),
+      authenticatorData: enb(cred.response.authenticatorData),
+      signature: enb(cred.response.signature),
+      draft: draft(),
+    });
+  };
+  const pkRegister = async () => {
+    const o = await pkOptions("register");
+    if (!o.ok) return o;
+    let cred;
+    try {
+      cred = await navigator.credentials.create({
+        publicKey: { ...o.options, challenge: unb(o.options.challenge), user: { ...o.options.user, id: unb(o.options.user.id) } },
+      });
+    } catch {
+      return { ok: false, error: "cancelled" };
+    }
+    if (!cred) return { ok: false, error: "cancelled" };
+    return post("/api/annonse/passkey", {
+      for: "register",
+      clientDataJSON: enb(cred.response.clientDataJSON),
+      attestationObject: enb(cred.response.attestationObject),
+    });
+  };
+
+  // The register search of "Firmaet deres": hits from the Norwegian register.
+  let searchTimer = 0;
+  let lastQ = "";
+  document.addEventListener(
+    "input",
+    (e) => {
+      if (!(e.target instanceof HTMLInputElement) || e.target.id !== "i-org") return;
+      S.orgSel = null;
+      const q = e.target.value.trim();
+      clearTimeout(searchTimer);
+      if (q.length < 2 || (S.cty && S.cty !== "Norge")) {
+        S.orgHits = [];
+        return;
+      }
+      const digits = q.replace(/\D/g, "");
+      // A number is looked up when it is whole; until then nothing is said.
+      if (/^[\d\s-]+$/.test(q) && digits.length < 9) {
+        S.orgHits = [];
+        return;
+      }
+      searchTimer = setTimeout(async () => {
+        if (q === lastQ) return;
+        lastQ = q;
+        try {
+          const res = await fetch(`/api/annonse/firma-sok?q=${encodeURIComponent(q)}`);
+          const r = await res.json();
+          if (!r || !Array.isArray(r.hits)) return;
+          S.orgHits = r.hits;
+          if (String(S.org || "").trim() === q) V.live();
+        } catch {}
+      }, 300);
+    },
+    true,
+  );
+
+  window.addEventListener(
+    "click",
+    (e) => {
+      const el = e.target instanceof Element ? e.target.closest("button,a") : null;
+      if (!el) return;
+      const stop = () => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      };
+      if (el.dataset.orgp !== undefined) {
+        stop();
+        const h = (S.orgHits || [])[+el.dataset.orgp];
+        if (h) {
+          S.orgSel = h;
+          S.org = h[0];
+          S.orgHits = [];
+          V.set({});
+        }
+        return;
+      }
+      if (el.dataset.resend) {
+        stop();
+        hold(async () => {
+          const r = await post("/api/annonse/kode", { email: String(S.cmail || "").trim(), purpose: purpose() });
+          failWith(r.ok ? "resent" : r.error);
+        });
+        return;
+      }
+      if (el.dataset.pklogin) {
+        stop();
+        if (!pkOk) return;
+        hold(async () => {
+          S.ferr = "";
+          const r = await pkLogin();
+          if (r.ok && r.firm) {
+            signedIn(r);
+            after("Bekreft e-posten");
+          } else if (r.error !== "cancelled") failWith(r.error);
+        });
+        return;
+      }
+      if (el.dataset.pkon || el.dataset.pkno) {
+        stop();
+        const next = () => after("Bekreft e-posten");
+        if (el.dataset.pkno || !pkOk) return next();
+        hold(async () => {
+          const r = await pkRegister();
+          if (r.ok || r.error === "cancelled") next();
+          else failWith(r.error);
+        });
+      }
+    },
+    true,
+  );
+
+  // For sending and the assistant (the next increments).
   window.__v4keep = {
     post,
     draft,
+    firmNext,
+    code,
     number: () => number,
     isSession: () => session || claimed,
-    signedIn: (r) => {
-      claimed = true;
-      if (r && r.number) number = r.number;
-      keepLocal();
-    },
+    signedIn,
     adopt: (nr) => {
       number = nr;
       claimed = true;
@@ -214,6 +451,8 @@ window.__v4keeper = () => {
       }
       if (r && r.signedIn) {
         session = true;
+        firmIn(r.firm);
+        V.set({});
         window.dispatchEvent(new Event("am-signed-in"));
         if (!claimed) claimForSession();
       } else if (claimed) {

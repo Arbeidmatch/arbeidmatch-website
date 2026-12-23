@@ -171,6 +171,69 @@ patch(
 patch("hooks for the keeper", "window.__v4={pak:", "window.__v4={step:()=>i,at:n=>{i=n},pak:");
 patch("no invented save time", '<span class="sv">Utkast lagret 12:41</span>', '<span class="sv"></span>');
 
+// Increment 4: the firm signs in or registers with the 6-digit code (the keeper talks to
+// /api/annonse/kode, logg-inn, registrer, firma-sok and passkey). The mockup's invented
+// firm (Eksempel Bygg AS, an e-mail with "eksempel" counts as an account) is gone: the
+// register hits, the signed-in firm and the server's answers take its place.
+patch(
+  "firm from the register",
+  "const reg=()=>(S.org.length>2?`<div class=\"regbox\"><b>Eksempel Bygg AS</b><span>Org.nr 999 999 999 · Ålesund · fra Enhetsregisteret</span></div>`:'');",
+  "const orgNr=n=>String(n||'').replace(/(\\d{3})(?=\\d)/g,'$1 ');const orgName=()=>S.orgSel?S.orgSel[0]:'';" +
+    "const reg=()=>S.orgSel?`<div class=\"regbox\"><b>${esc(S.orgSel[0])}</b><span>Org.nr ${esc(orgNr(S.orgSel[1]))}${S.orgSel[2]?' · '+esc(S.orgSel[2]):''} · fra Enhetsregisteret</span></div>`:(S.orgHits&&S.orgHits.length&&S.org.trim().length>1?`<div class=\"sugg\">${S.orgHits.map((h,n)=>`<button data-orgp=\"${n}\"><b>${esc(h[0])}</b><span>Org.nr ${esc(orgNr(h[1]))}</span></button>`).join('')}</div>`:'');" +
+    "const FERR={wrong_code:'Koden er feil eller utløpt.',cooldown:'Vent et minutt før du ber om en ny kode.',limit:'For mange forsøk. Prøv igjen senere.',not_open:'Registreringen for arbeidsgivere åpner snart.',taken:'Firmaet er allerede registrert. Logg inn med e-posten som eier kontoen.',closed:'Firmaet er slettet eller under avvikling i registeret.',missing:'Vi fant ikke firmaet i registeret.',register_down:'Registeret svarer ikke akkurat nå. Prøv igjen om litt.',country:'Foreløpig kan bare norske firmaer registreres.',mail:'Vi kunne ikke sende koden. Prøv igjen.',invalid:'Sjekk feltene og prøv igjen.',private_email:'Bruk firmaets egen e-post, ikke en privat adresse som Gmail eller Outlook.',unknown_key:'Fingeravtrykket er ikke koblet til en konto her. Logg inn med koden.',refused:'Det gikk ikke. Prøv igjen, eller logg inn med koden.',expired:'Det tok for lang tid. Prøv igjen.',resent:'Vi har sendt en ny kode.'};" +
+    "const ferr=()=>S.ferr?`<p class=\"nf\" role=\"alert\">${esc(FERR[S.ferr]||'Noe gikk galt. Prøv igjen.')}</p>`:'';",
+);
+patch("signed in is the firm", "const firmOk=()=>S.acc==='login'||(S.org&&S.cname&&S.cphone&&S.cmail);", "const firmOk=()=>!!S.logged;");
+patch(
+  "the signed-in firm",
+  "h:()=>`<h2>${S.acc==='new'?'Registrer firmaet':'Logg inn'}</h2>",
+  "h:()=>S.logged?`<h2>Firmaet</h2><div class=\"regbox\" style=\"margin-bottom:16px\"><b>${esc(orgName())}</b><span>${S.orgSel&&S.orgSel[1]?'Org.nr '+esc(orgNr(S.orgSel[1])):''}${S.orgSel&&S.orgSel[2]?' · '+esc(S.orgSel[2]):''}</span></div><dl class=\"sum\">${[['Kontaktperson',S.cname],['Telefon',S.cphone],['E-post',S.cmail]].map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:`<h2>${S.acc==='new'?'Registrer firmaet':'Logg inn'}</h2>",
+);
+patch(
+  "sign-in errors and fingerprint",
+  "<p class=\"hint\">Ingen passord.</p>",
+  "${ferr()}<p class=\"hint\">Ingen passord.</p>${window.PublicKeyCredential?'<p class=\"hint\"><a href=\"#\" data-pklogin=\"1\">Logg inn med fingeravtrykk</a></p>':''}",
+);
+patch(
+  "invoice to the firm from the register",
+  "${S.org?'Eksempel Bygg AS, adressen hentes fra registeret':'Adressen hentes fra registeret'}",
+  "${S.orgSel?esc(S.orgSel[0]+(S.orgSel[2]?', '+S.orgSel[2]:'')):'Adressen hentes fra registeret'}",
+);
+patch(
+  "invoice reference and registration errors",
+  "Fakturaen sendes til e-posten over.'}</p></div>`}`,",
+  "Fakturaen sendes til e-posten over.'}</p></div>${inp('invRef','For eksempel prosjektnummer','Referanse på fakturaen',2)}${ferr()}`}`,",
+);
+patch(
+  "firm step needs",
+  "need:()=>isPriv(S.cmail)?'Firmaets egen e-post':S.free?false:S.acc!=='new'?(!S.cmail&&'E-post'):(!S.org?'Firma i registeret'",
+  "need:()=>S.logged?false:isPriv(S.cmail)?'Firmaets egen e-post':S.free&&!S.cmail&&S.acc!=='new'?false:S.acc!=='new'?(!S.cmail&&'E-post'):(!S.orgSel?'Firma i registeret'",
+);
+patch("account created only by the server", "h:()=>S.code.length===6?", "h:()=>S.regOk?");
+patch("passkey offer", "<button class=\"b\">Ikke nå</button><button class=\"b nv\">Slå på</button>", "<button class=\"b\" data-pkno=\"1\">Ikke nå</button><button class=\"b nv\" data-pkon=\"1\">Slå på</button>");
+patch("code errors", "placeholder=\"000000\" class=\"code\"></div>", "placeholder=\"000000\" class=\"code\" autocomplete=\"one-time-code\"></div>${ferr()}");
+patch("send the code again", "<a href=\"#\">Send på nytt</a>", "<a href=\"#\" data-resend=\"1\">Send på nytt</a>");
+patch("code needed", "need:()=>!S.free&&S.code.length<6&&'Koden'", "need:()=>!S.logged&&'Koden'");
+patch("card: firm", "${S.org?'<span>Eksempel Bygg AS</span>':''}", "${S.orgSel?'<span>'+esc(S.orgSel[0])+'</span>':''}");
+patch("summary: firm", "['Firma',S.org?'Eksempel Bygg AS':'']", "['Firma',orgName()]");
+patch("summary: invoice", "['Fakturamottaker',S.org?'Eksempel Bygg AS, '+S.inv:'']", "['Fakturamottaker',S.orgSel?orgName()+', '+S.inv:'']");
+patch(
+  "a signed-in firm skips the code",
+  "if(GR[i]&&GR[i].t==='Firmaet deres'&&S.free&&!S.cmail){",
+  "if(GR[i]&&GR[i].t==='Firmaet deres'&&(S.logged||S.free&&!S.cmail&&S.acc!=='new')){",
+);
+patch(
+  "the code is sent by our server",
+  "if(GR[i]&&GR[i].t==='Firmaet deres'&&S.acc!=='new'&&!/eksempel/i.test(S.cmail)){S.acc='new';S.nf=1;draw();$('frame').scrollTop=0;return}",
+  "if(GR[i]&&GR[i].t==='Firmaet deres'&&window.__v4keep){window.__v4keep.firmNext();return}",
+);
+patch(
+  "the code is checked by our server",
+  "if(k==='code'&&S.code.length===6){if(S.aiBack&&!S.ai){S.aiBack=0;S.logged=1;S.ai=1;S.aiStep=1}draw()}",
+  "if(k==='code'&&S.code.replace(/\\D/g,'').length===6&&window.__v4keep)window.__v4keep.code();",
+);
+patch("hooks for sign-in", "window.__v4={step:()=>i,", "window.__v4={live:()=>live(),gi:t=>GR.findIndex(g=>g.t===t),step:()=>i,");
+
 // The live form's content keys, for drafts and sending (scripts/annonse-form-v4-map.mjs).
 {
   const map = readFileSync(join(ROOT, "scripts", "annonse-form-v4-map.mjs"), "utf8").replace(/\r\n/g, "\n").replace(/^export /gm, "");
