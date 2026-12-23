@@ -229,6 +229,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
   const opening = marketOpening(job, lang);
   const kicker = [tradeLine, t.localEmployer.charAt(0).toUpperCase() + t.localEmployer.slice(1)].filter(Boolean).join(" · ");
   const contactPreset = `about=A job I saw;job=${job.id}`;
+  const placeText = [...new Set([job.place, job.county, "Norway"].filter(Boolean))].join(", ");
 
   return (
     <main className="ams jd mjpage" data-kind="market" lang={tag}>
@@ -250,7 +251,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
               {v.advertTitle ? <p className="jd-no">{v.advertTitle}</p> : null}
               <p className="jd-place">
                 <NorwayFlag />
-                <span>{[...new Set([job.place, job.county, "Norway"].filter(Boolean))].join(", ")}</span>
+                <span>{placeText}</span>
               </p>
               <p className="jd-sal">{pay}</p>
               <div className="jd-salq">
@@ -289,7 +290,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
                 <div style={{ display: "contents" }}>
                   <dt>{jt.whereTitle}</dt>
                   <dd>
-                    {v.placeLine}
+                    {placeText}
                     {job.map ? (
                       <small>
                         <JdSeeOnMap lang={lang} />

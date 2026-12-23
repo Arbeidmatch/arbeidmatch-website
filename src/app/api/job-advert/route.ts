@@ -6,7 +6,7 @@ import { ADVERT_RATE, marketAdvertPayload, ownAdvertPayload } from "@/lib/job-de
 import { fetchPublicJob } from "@/lib/jobs-fetch";
 import { fetchMarketJob, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
 import { parseMarketLang } from "@/lib/market-jobs/i18n";
-import { isMarketId, marketCardView } from "@/lib/market-jobs/pure";
+import { isMarketId } from "@/lib/market-jobs/pure";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,8 +49,9 @@ export async function GET(request: NextRequest) {
   if (!found || found.job.state === "closed") return noStoreJson({ error: "not_found" }, { status: 404 });
   const lang = parseMarketLang(params.get("lang") ?? "en");
   if (params.get("count") === "1") void countViewMore(request, "market", found.job.id);
-  const view = marketCardView(found.job, false, lang);
-  return noStoreJson(marketAdvertPayload(found.job, lang, view.placeLine));
+  // The place and its county, as the page's hero prints it (the card's place line also names the employer).
+  const place = [...new Set([found.job.place, found.job.county, "Norway"].filter(Boolean))].join(", ");
+  return noStoreJson(marketAdvertPayload(found.job, lang, place));
 }
 
 /** The anonymous View more total per job (DO 4): kind and job only, never an address, a cookie or a visitor id. */
