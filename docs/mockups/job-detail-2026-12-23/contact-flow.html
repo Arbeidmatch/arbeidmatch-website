@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact us: from the site to RecOS</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#F4F5F7;--card:#FFFFFF;--fg:#0D1B2A;--muted:#566578;--line:#DCE1E8;
+ --a-bg:#0B1622;--a-card:#111F2E;--a-card2:#16283A;--a-line:#22364B;--a-fg:#E8EDF3;--a-muted:#93A3B6;--a-gold:#C9A84C;--a-gold-ink:#0D1B2A;--a-ok:#5FBF8F;--a-warn:#E0A84A;--a-bad:#E07A6A;
+ --s-paper:#f6f3ec;--s-ink:#14202c;--s-mut:#4f5b66;--s-line:#ddd6c6;--s-navy:#0d1b2a;--s-gold:#c9a84c;
+ --c-bg:#f4f6f9;--c-card:#fff;--c-ink:#0f2336;--c-mut:#5b6b7b;--c-acc:#2563eb;--c-line:#e3e8ee;
+ --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0A131D;--card:#101C29;--fg:#E9EEF4;--muted:#9AA9BA;--line:#22344A;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.6;padding:28px 16px 56px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:36px}
+h1{font-size:26px;line-height:1.2;margin:0 0 8px}
+h2{font-size:19px;margin:0 0 4px}
+p.lead,p.sub{margin:0;color:var(--muted);max-width:76ch}
+p.sub{margin-bottom:14px}
+.cap{margin:10px 0 0;font-size:14px;color:var(--muted);max-width:84ch}
+.cap b{color:var(--fg)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,390px));gap:24px;align-items:start}
+/* site popup */
+.site{background:var(--s-paper);color:var(--s-ink);border:1px solid var(--line);border-radius:16px;padding:26px 22px;font-family:"Source Sans 3",sans-serif;font-size:17px;line-height:1.5;position:relative}
+.site h3{font:700 24px Archivo,sans-serif;margin:0 0 6px;color:var(--s-navy)}
+.site .ok{width:44px;height:44px;border-radius:50%;background:var(--s-navy);display:grid;place-items:center;margin-bottom:12px}
+.site p{margin:0 0 12px}
+.site .mut{color:var(--s-mut);font-size:15px}
+.site .x{position:absolute;top:14px;right:14px;width:40px;height:40px;display:grid;place-items:center;color:var(--s-navy)}
+.sbtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:10px;font-weight:700;text-decoration:none;border:1.5px solid var(--s-navy);color:var(--s-navy);background:#fff}
+.sbtn.gold{background:var(--s-gold);border-color:var(--s-gold);color:var(--s-navy)}
+.sfoot{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+/* candidate app */
+.phone{border:1px solid var(--line);border-radius:28px;overflow:hidden;background:var(--c-bg);color:var(--c-ink);font-size:15px;line-height:1.45;height:760px;display:flex;flex-direction:column;position:relative}
+.cbar{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#fff;border-bottom:1px solid var(--c-line);font-weight:700}
+.cmark{width:26px;height:26px;border-radius:7px;background:#C9A84C;color:#0D1B2A;display:grid;place-items:center;font-weight:800;font-size:14px}
+.cbody{padding:14px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden;flex:1}
+.ccard{background:var(--c-card);border:1px solid var(--c-line);border-radius:14px}
+.nrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--c-line)}
+.nrow:first-child{border-top:0}
+.nrow svg{flex:none;color:var(--c-acc)}
+.nrow b{display:block}
+.nrow span.t{color:var(--c-mut);font-size:13px}
+.new{margin-left:auto;font-size:12px;font-weight:700;color:var(--c-acc);border:1px solid color-mix(in srgb,var(--c-acc) 45%,transparent);border-radius:999px;padding:3px 10px}
+.ch{margin:0;font-size:20px}
+.cm{color:var(--c-mut);font-size:13px}
+.quote{background:#f1f4f8;border-radius:10px;padding:10px 12px;font-size:14px}
+.miss{padding:4px 14px 6px}
+.miss h4{margin:10px 0 4px;font-size:15px}
+.mi{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--c-line)}
+.mi:first-of-type{border-top:0}
+.cbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:10px;font-weight:700;font-size:14px;background:var(--c-acc);color:#fff;white-space:nowrap}
+.cbtn.ghost{background:#fff;color:var(--c-acc);border:1.5px solid var(--c-acc)}
+.step{display:flex;gap:10px;align-items:center;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c-line);flex:none}
+.dot.on{background:var(--c-acc)}
+/* recos */
+.frame{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--a-bg);color:var(--a-fg);font-size:13px;line-height:1.45;position:relative;min-height:600px}
+.shell{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--a-line);flex-wrap:wrap}
+.shell .search{flex:1 1 180px;min-width:0;height:32px;border:1px solid var(--a-line);border-radius:8px;display:flex;align-items:center;padding:0 10px;color:var(--a-muted)}
+.mark{width:24px;height:24px;border-radius:6px;background:var(--a-gold);color:var(--a-gold-ink);display:grid;place-items:center;font-weight:800;font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:8px;font-weight:600;font-size:13px;white-space:nowrap;border:1px solid var(--a-line);color:var(--a-fg);background:transparent}
+.btn.gold{background:var(--a-gold);color:var(--a-gold-ink);border-color:var(--a-gold);font-weight:700}
+.main{padding:16px 20px;display:flex;flex-direction:column;gap:12px;max-width:calc(100% - 430px)}
+.secs{display:flex;gap:6px;flex-wrap:wrap}
+.sec{padding:6px 10px;border-radius:8px;color:var(--a-muted)}.sec.on{background:var(--a-card2);color:var(--a-fg);font-weight:600}
+.sec i{font-style:normal;margin-left:4px;font-size:11px}
+.panel{background:var(--a-card);border:1px solid var(--a-line);border-radius:12px;overflow:hidden}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:12px;color:var(--a-muted);font-weight:500;padding:9px 10px}
+td{padding:10px;border-top:1px solid var(--a-line);vertical-align:top}
+tr.sel td{background:var(--a-card2)}
+.tag{font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap;border:1px solid var(--a-line);color:var(--a-muted);margin-right:4px}
+.tag.gold{color:var(--a-gold);border-color:color-mix(in srgb,var(--a-gold) 50%,transparent)}
+.tag.warn{color:var(--a-warn);border-color:color-mix(in srgb,var(--a-warn) 45%,transparent)}
+.tag.ok{color:var(--a-ok);border-color:color-mix(in srgb,var(--a-ok) 45%,transparent)}
+.ph{color:var(--a-muted)}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:420px;background:var(--a-card);border-left:1px solid var(--a-line);display:flex;flex-direction:column}
+.dh{padding:16px 18px;border-bottom:1px solid var(--a-line)}
+.dh h4{margin:0;font-size:15px}
+.dh p{margin:3px 0 0;color:var(--a-muted);font-size:12px}
+.db{padding:8px 18px;flex:1;overflow:auto}
+.db h5{margin:14px 0 6px;font-size:12px;color:var(--a-muted);font-weight:600}
+.msg{background:var(--a-card2);border:1px solid var(--a-line);border-radius:10px;padding:10px 12px}
+.chk{list-style:none;margin:0;padding:0}
+.chk li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--a-line)}
+.chk li:first-child{border-top:0}
+.reply{border:1px solid var(--a-line);border-radius:10px;padding:10px 12px;color:var(--a-muted);min-height:84px;background:var(--a-bg)}
+.df{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--a-line)}
+.line{font-size:12px;color:var(--a-muted);margin:6px 0 0}
+.rphone{border:1px solid var(--line);border-radius:28px;overflow:hidden;background:var(--a-bg);color:var(--a-fg);font-size:13px;height:760px;display:flex;flex-direction:column}
+.pbar{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--a-line);font-weight:700}
+.pb{padding:12px 14px;display:flex;flex-direction:column;gap:10px;flex:1;overflow:hidden}
+.pf{padding:10px 14px 14px;border-top:1px solid var(--a-line);display:flex;justify-content:flex-end;gap:8px}
+.pf .btn{height:44px}
+.qt{border-left:3px solid var(--a-line);padding:6px 0 6px 12px;color:var(--a-muted);margin-top:10px}
+.qt .qh{font-size:12px;margin-bottom:4px}
+.mail{max-width:620px;background:#fff;color:#0d1b2a;border:1px solid #e3ded3;border-radius:12px;overflow:hidden;font-size:14px;line-height:1.55}
+.mail .mh{background:#0d1b2a;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:10px;font-weight:700}
+.mail .mh .mark{background:#c9a84c;color:#0d1b2a}
+.mail .meta{padding:12px 20px;border-bottom:1px solid #eee8dc;font-size:12px;color:#5b6573}
+.mail .mb{padding:18px 20px}
+.mail .mb .qt{border-left-color:#d8d3c8;color:#5b6573}
+.mail .mb .cta{display:inline-block;margin-top:14px;background:#c9a84c;color:#0d1b2a;font-weight:700;padding:10px 18px;border-radius:8px}
+.mail .mf{padding:12px 20px;border-top:1px solid #eee8dc;font-size:12px;color:#5b6573}
+.steps4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:1000px){.steps4{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1000px){.row2{grid-template-columns:minmax(0,390px)}.main{max-width:none}.drawer{position:static;width:auto;border-left:0;border-top:1px solid var(--a-line)}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>„Contact us”: de pe site până la răspunsul din RecOS</h1>
+  <p class="lead">Trei locuri: ce vede omul pe site după ce trimite, ce primește în profil și ce vedeți voi în RecOS. Hotărâte de dumneavoastră: mesajele generale merg la căsuța de suport, iar mesajele celor fără profil se șterg la 90 de zile după ultimul nostru răspuns. Nimic de aici nu conține date reale despre oameni; tot ce e între paranteze drepte e exemplu.</p>
+</header>
+
+<section>
+  <h2>1. Pe site, după „Send”</h2>
+  <p class="sub">Fereastra de contact se transformă în confirmare. Pe ecran nu spunem niciodată dacă adresa are profil sau aplicație.</p>
+  <div class="row2">
+    <div>
+      <div class="site">
+        <span class="x" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
+        <div class="ok"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c9a84c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h3>We got your message</h3>
+        <p>About: <b>Tiler, Trondheim</b></p>
+        <p class="mut">If you have a profile with this e-mail, you find our answer there. If not, we answer by e-mail.</p>
+        <p class="mut">With a profile you can apply and see where your application stands.</p>
+        <div class="sfoot"><a class="sbtn" href="#">Close</a><a class="sbtn gold" href="#">Create your profile</a></div>
+      </div>
+      <p class="cap"><b>Confirmarea:</b> „Am primit mesajul tău”, cu jobul despre care a scris. Același text pentru toți, ca nimeni să nu poată afla dacă o adresă străină are profil. Butonul <b>Create your profile</b> (fă-ți profil) apare doar pentru cine nu e logat; cine e logat vede în locul lui <b>Open my profile</b>. Niciun mail de confirmare nu pleacă acum.</p>
+    </div>
+    <div>
+      <div class="site">
+        <span class="x" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
+        <h3>Contact us</h3>
+        <p class="mut">Pick what fits best. We answer by e-mail.</p>
+        <p style="margin:6px 0 10px;padding:10px 12px;border:1px solid #e0a84a;border-radius:10px;background:#fff8ec">You sent us 3 messages in the last hour. Wait a little before you write again.</p>
+        <div class="sfoot"><a class="sbtn" href="#">Close</a></div>
+      </div>
+      <p class="cap"><b>Protecția la spam:</b> după câteva mesaje într-o oră de pe aceeași adresă, formularul cere o pauză. Fără captcha de la alte firme; un câmp ascuns, invizibil pentru oameni, oprește roboții.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>2. În profilul candidatului (telefon)</h2>
+  <p class="sub">Pentru cine are profil cu aceeași adresă. Notificarea folosește ecranul „Notices” care există deja.</p>
+  <div class="row2">
+    <div>
+      <div class="phone">
+        <div class="cbar"><span class="cmark">A</span>Notices</div>
+        <div class="cbody">
+          <div class="ccard">
+            <div class="nrow"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span><b>We got your message about Tiler, Trondheim</b><span class="t">Today, 11:04</span></span><span class="new">New</span></div>
+            <div class="nrow"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span><b>[Earlier notice]</b><span class="t">[dd.mm.yyyy]</span></span></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap"><b>Lista de notificări:</b> mesajul lui apare sus, marcat <b>New</b> (nou). Asta e toată confirmarea: niciun mail. Mailul pleacă doar dacă nu deschide notificarea în 3 zile, după regula dumneavoastră.</p>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="cbar"><span class="cmark">A</span>Your message</div>
+        <div class="cbody">
+          <div><p class="ch">Tiler, Trondheim</p><span class="cm">You wrote today, 11:04 · I applied and have not heard back</span></div>
+          <div class="ccard" style="padding:12px 14px">
+            <div class="step"><span class="dot on"></span>Application received [dd.mm.yyyy]</div>
+            <div class="step" style="margin-top:6px"><span class="dot on"></span>Waiting for your profile</div>
+            <div class="step" style="margin-top:6px"><span class="dot"></span>We read it</div>
+          </div>
+          <div class="ccard miss">
+            <h4>Your application waits for 2 things</h4>
+            <div class="mi"><span>A trade certificate as a tiler</span><span class="cbtn">Add</span></div>
+            <div class="mi"><span>One reference from an employer</span><span class="cbtn">Add</span></div>
+          </div>
+          <div class="ccard" style="padding:12px 14px">
+            <b style="font-size:14px">Our answer</b>
+            <p class="cm" style="margin:4px 0 0">[Answer from the recruiter appears here]</p>
+            <div class="quote" style="margin-top:10px;font-size:13px"><span style="display:block;font-size:12px;color:#5b6573;margin-bottom:2px">You wrote on [dd.mm.yyyy] at 11:04:</span>“[What they wrote]”</div>
+          </div>
+        </div>
+      </div>
+      <p class="cap"><b>Notificarea deschisă:</b> unde e aplicația (primită, așteaptă profilul, citită), apoi <b>ce îi lipsește</b>, fiecare cu butonul <b>Add</b> (adaugă) care îl duce direct la locul de completat. Lista se ia din condițiile de aplicare ale acelui job și se actualizează pe loc când completează. Dedesubt apare răspunsul nostru când îl scriem, apoi ce a scris el. Dacă profilul e complet, partea „ce lipsește” nu apare.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>3. În RecOS: Inbox, secțiunea Candidates (calculator)</h2>
+  <p class="sub">Nicio pagină nouă: mesajele intră în Inbox, la Candidates, cu eticheta „Contact form”. Cele despre un job ajung la cine are jobul; cele generale, la căsuța de suport.</p>
+  <div class="frame">
+    <div class="shell"><span class="mark">A</span><b>RecOS</b><span class="search">Search or run a command</span><span class="btn">Ask the assistant</span></div>
+    <div class="main">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Inbox</b><span class="ph">[n] unread</span></div>
+      <div class="secs"><span class="sec">Needs you</span><span class="sec">Money</span><span class="sec">CV</span><span class="sec on">Candidates <i>[n]</i></span><span class="sec">Alerts</span><span class="sec">Everything</span></div>
+      <div class="panel"><table>
+        <thead><tr><th>From</th><th>Subject and tags</th><th class="hide-sm">When</th></tr></thead>
+        <tbody>
+          <tr class="sel"><td>Candidate [id]</td><td>I applied and have not heard back<br><span class="tag gold">Contact form</span><span class="tag">Tiler, Trondheim</span><span class="tag warn">2 missing</span></td><td class="hide-sm ph">11:04</td></tr>
+          <tr><td>[e-mail]</td><td>A general question<br><span class="tag gold">Contact form</span><span class="tag">No profile</span><span class="tag">Support</span></td><td class="hide-sm ph">10:12</td></tr>
+          <tr><td>Candidate [id]</td><td>Help with my profile or sign-in<br><span class="tag gold">Contact form</span><span class="tag ok">Answered</span></td><td class="hide-sm ph">[dd.mm.yyyy]</td></tr>
+        </tbody></table></div>
+    </div>
+    <aside class="drawer">
+      <div class="dh"><h4>I applied and have not heard back</h4><p>Candidate [id] · Tiler, Trondheim · today 11:04</p></div>
+      <div class="db">
+        <h5>Message</h5>
+        <div class="msg">[What they wrote]</div>
+        <h5>Profile for this job</h5>
+        <ul class="chk">
+          <li>Application<span>Received [dd.mm.yyyy]</span></li>
+          <li>Trade certificate<span class="tag warn">Missing</span></li>
+          <li>Reference<span class="tag warn">Missing</span></li>
+          <li>Language level<span class="tag ok">Done</span></li>
+        </ul>
+        <p class="line">The candidate already sees these two missing items in their profile.</p>
+        <h5>Answer</h5>
+        <div class="reply">Write your answer</div>
+        <p class="line">Goes out as a reply to their message, after Mirel or Ionut approves it.</p>
+      </div>
+      <div class="df"><span class="btn">Open profile</span><span class="btn gold">Send for approval</span></div>
+    </aside>
+  </div>
+  <p class="cap"><b>Ce vedeți:</b> Inbox-ul de azi, secțiunea <b>Candidates</b>. Fiecare mesaj din formular are eticheta aurie <b>Contact form</b>, plus jobul, <b>No profile</b> (fără profil) sau <b>Support</b> (căsuța de suport) și câte lucruri lipsesc din profil. Apăsând rândul se deschide în dreapta: mesajul, profilul verificat deja față de job (ce e gata, ce lipsește), apoi căsuța de răspuns cu <b>Send</b> (trimite). Sub ea scrie unde ajunge răspunsul: în profil, iar pe mail doar dacă nu-l citește în 3 zile. La cei fără profil scrie în loc: „Sent by e-mail. This message is deleted 90 days after your last answer.” Omul e arătat după id, nu după nume.</p>
+</section>
+
+<section>
+  <h2>3b. Același lucru pe telefon (RecOS)</h2>
+  <div class="row2">
+    <div>
+      <div class="rphone">
+        <div class="pbar"><span class="mark">A</span>Inbox · Candidates</div>
+        <div class="pb">
+          <b style="font-size:15px">I applied and have not heard back</b>
+          <span class="ph">Candidate [id] · Tiler, Trondheim · 11:04</span>
+          <div class="msg">[What they wrote]</div>
+          <ul class="chk"><li>Trade certificate<span class="tag warn">Missing</span></li><li>Reference<span class="tag warn">Missing</span></li><li>Language level<span class="tag ok">Done</span></li></ul>
+          <div class="reply">Write your answer</div>
+          <p class="line">Goes out as a reply to their message, after Mirel or Ionut approves it.</p>
+        </div>
+        <div class="pf"><span class="btn">Open profile</span><span class="btn gold">Send for approval</span></div>
+      </div>
+      <p class="cap"><b>Pe telefon:</b> mesajul se deschide pe tot ecranul, cu aceleași părți una sub alta. <b>Send for approval</b> stă jos în dreapta, la îndemâna degetului.</p>
+    </div>
+  </div>
+</section>
+<section>
+  <h2>4. Aprobarea și răspunsul trimis</h2>
+  <p class="sub">Nimic nu pleacă fără aprobare. Răspunsul pleacă ca răspuns la mesajul lor, cu mesajul lor citat dedesubt.</p>
+  <div class="steps4">
+    <div>
+      <div class="frame" style="min-height:0">
+        <div class="shell"><span class="mark">A</span><b>RecOS</b><span class="search">Search or run a command</span></div>
+        <div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:15px">Re: I applied and have not heard back</b><span class="tag warn">Waiting for approval</span></div>
+          <span class="ph">To candidate [id] · Tiler, Trondheim · written by [staff member]</span>
+          <h5 style="margin:6px 0 0;font-size:12px;color:var(--a-muted)">Answer</h5>
+          <div class="msg">[The answer written by our colleague]</div>
+          <div class="qt"><div class="qh">On [dd.mm.yyyy] at 11:04 they wrote:</div>[What they wrote]</div>
+          <p class="line">Approve: Mirel or Ionut. Goes to their profile and, if unread after 3 days, by e-mail.</p>
+        </div>
+        <div class="df"><span class="btn">Send back</span><span class="btn">Edit</span><span class="btn gold">Approve and send</span></div>
+      </div>
+      <p class="cap"><b>Aprobarea:</b> răspunsul scris de un coleg apare la dumneavoastră și la Ionut în <b>Needs you</b>, cu eticheta <b>Waiting for approval</b>. Vedeți răspunsul și, dedesubt, mesajul lor original. <b>Approve and send</b> îl trimite, <b>Edit</b> îl corectați înainte, <b>Send back</b> îl întoarceți colegului cu o notă. Ajunge aprobarea unuia dintre voi doi. Când răspundeți chiar dumneavoastră sau Ionut, butonul e direct <b>Send</b>, fără al doilea pas.</p>
+    </div>
+    <div>
+      <div class="mail">
+        <div class="mh"><span class="mark">A</span>ArbeidMatch</div>
+        <div class="meta">Subject: Re: I applied and have not heard back<br>From: ArbeidMatch support · To: [their e-mail]</div>
+        <div class="mb">
+          <div>Hi,</div>
+          <div style="margin-top:8px">[Our approved answer]</div>
+          <span class="cta">Open my profile</span>
+          <div class="qt"><div class="qh">On [dd.mm.yyyy] at 11:04 you wrote:</div><b>Subject:</b> I applied and have not heard back<br><b>About:</b> Tiler, Trondheim<br>[What they wrote]</div>
+        </div>
+        <div class="mf">ArbeidMatch Norge AS · arbeidmatch.no · You get this because you wrote to us.</div>
+      </div>
+      <p class="cap"><b>Mailul primit de candidat:</b> subiectul începe cu „Re:”, deci în căsuța candidatului apare în aceeași conversație cu mesajul trimis. Sus e răspunsul nostru aprobat, dedesubt mesajul citat: data, subiectul ales, jobul și ce a scris. Fără profil, primește doar acest mail. Cu profil, același text, cu mesajul citat, apare întâi în profil, la Notices, iar mailul pleacă doar dacă nu l-a citit în 3 zile.</p>
+    </div>
+  </div>
+</section>
+</div>
+</body>
+</html>
