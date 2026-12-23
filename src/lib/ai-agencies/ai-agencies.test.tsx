@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -8,17 +5,24 @@ import { describe, expect, it } from "vitest";
 import AgencySourcePage, { agencySourceMetadata } from "@/components/ai-agencies/AgencySourcePage";
 
 import { derived, FACTS as F } from "./facts";
-import { ASSISTANTS, LAUNCH, launchUrl } from "./launch";
+import { findOccupation, findPlace } from "@/lib/annonse/ai/form";
+import { TOOL_NAMES } from "@/lib/annonse/ai/tools";
+
+// A plain browser script, inlined into the form by scripts/build-annonse-form.mjs.
+import { parseDraftBlock } from "../../../scripts/annonse-form-draft.mjs";
+
+import { ASSISTANTS, BLOCK_LABELS, DRAFT_LINK, LAUNCH, launchUrl, MCP_URL } from "./launch";
 
 /**
  * ORDER 1310: the checks of the frozen mockup's ai/build.mjs, kept as a test.
  * No number the fact list does not hold, no "per person / per ansatt / per
  * hode", no "sourcing", no confirmation-period days, every launch URL under
- * 2000 characters; and the launch messages are the frozen ones, byte for byte.
+ * 2000 characters. Since 24.12.2026 the launch message gives the agency's
+ * assistant exact steps to place its client order in our advert form: our MCP
+ * connection first, the #utkast= link as fallback, nothing invented, no e-mails.
  */
 
 const D = derived();
-const MOCKUP = join(process.cwd(), "docs/mockups/front-page-2026-12-23/ai");
 
 function pageText(lang: "no" | "en"): string {
   return renderToStaticMarkup(<AgencySourcePage lang={lang} />)
@@ -69,15 +73,42 @@ describe("the AI source pages and launch messages (ORDER 1310)", () => {
     for (const lang of ["no", "en"] as const) for (const a of ASSISTANTS) expect(launchUrl(a.base, lang).length, `${lang} ${a.name}`).toBeLessThan(2000);
   });
 
-  it("sends the frozen launch messages, unchanged", () => {
-    const frozen = JSON.parse(readFileSync(join(MOCKUP, "launch.json"), "utf8")) as { launch: { en: string; no: string } };
-    expect(LAUNCH.en).toBe(frozen.launch.en);
-    expect(LAUNCH.no).toBe(frozen.launch.no);
+  it("gives exact steps to place the client order on our site, MCP first, and never asks for e-mails", () => {
+    for (const lang of ["no", "en"] as const) {
+      const m = LAUNCH[lang];
+      expect(m, lang).toContain(MCP_URL);
+      for (const tool of ["get_form_questions", "find_occupation", "find_place", "check_advert", "save_draft"]) {
+        expect(m, `${lang} ${tool}`).toContain(tool);
+        expect(TOOL_NAMES, tool).toContain(tool);
+      }
+      expect(m, lang).toContain(DRAFT_LINK);
+      expect(m.indexOf(MCP_URL), lang).toBeLessThan(m.indexOf(DRAFT_LINK));
+      for (const n of ["1.", "2.", "3.", "4.", "5.", "6.", "7."]) expect(m, `${lang} ${n}`).toMatch(new RegExp(`^${n.replace(".", "\\.")} `, "m"));
+    }
+    expect(LAUNCH.en).toMatch(/Never invent/);
+    expect(LAUNCH.en).toMatch(/Do not write e-mails, letters or messages to anyone/);
+    expect(LAUNCH.no).toMatch(/Aldri dikt opp/);
+    expect(LAUNCH.no).toMatch(/Ikke skriv e-post, brev eller meldinger til noen/);
   });
 
-  it("points the Norwegian message at /ai/agencies and the English one at /ai/agencies/en", () => {
-    expect(LAUNCH.no).toContain("https://www.arbeidmatch.no/ai/agencies ");
-    expect(LAUNCH.en).toContain("https://www.arbeidmatch.no/ai/agencies/en ");
+  it("uses only block labels the advert form reads, and the form fills in from the block", () => {
+    const look = {
+      occupation: (q: string) => findOccupation(q)[0]?.code ?? "",
+      place: (q: string) => findPlace(q).find((p) => p.place.toLowerCase() === q.toLowerCase())?.place ?? "",
+    };
+    const filled: Record<"no" | "en", string[]> = {
+      no: ["Norge", "Tømrer", "Tømrer", "Trondheim", "Fast", "Heltid", "3", "Snarest", "250 til 270 kr per time", "Reisverk og tak", "Fagbrev", "Fast arbeid", "Engelsk", "B", "Fallsikring"],
+      en: ["Norway", "Carpenter", "Tømrer", "Trondheim", "Permanent", "Full time", "3", "As soon as possible", "250 to 270 kr per hour", "Framing and roofing", "Trade certificate", "Permanent work", "English", "B", "Fall protection"],
+    };
+    for (const lang of ["no", "en"] as const) {
+      expect(BLOCK_LABELS[lang].length, lang).toBe(filled[lang].length);
+      const block = ["=== ARBEIDMATCH ===", ...BLOCK_LABELS[lang].map((l, i) => `${l}: ${filled[lang][i]}`), "=== SLUTT ==="].join("\n");
+      const { answers, country } = parseDraftBlock(block, look) as unknown as { answers: Record<string, unknown>; country: string };
+      expect(country, lang).toBe("no");
+      expect(answers, lang).toMatchObject({ count: 3, start: "Snarest", extent: "Heltid", payKind: "Fra-til", pay1: "250", pay2: "270", per: "time", places: ["Trondheim"], industry: [look.occupation("Tømrer")] });
+      expect(String(answers.tasks), lang).toBe(filled[lang][9]);
+      expect(String(answers.offer), lang).toBe(filled[lang][11]);
+    }
   });
 
   it("opens the five assistants in the owner's order, each with its own address", () => {
