@@ -63,6 +63,14 @@ body{margin:0;background:var(--bg)}
 .stage{padding:0!important}
 .stage .frame{max-width:none!important;border:0!important;border-radius:0!important}
 .stage.phone .frame{height:100vh;height:100dvh}
+.rail button[aria-disabled=true]{color:var(--t3);cursor:not-allowed}
+.stage:not(.phone) .grid{align-items:stretch}
+.stage:not(.phone) .grid>.rail,.stage:not(.phone) .grid>.pv{height:auto;min-height:600px}
+.stage:not(.phone) .grid>.q{height:auto;min-height:600px;max-height:max(600px,calc(100dvh - 148px))}
+.stage:not(.phone) .grid.pkwide{padding-bottom:12px}
+.stage:not(.phone) .grid.pkwide>.q{max-height:none}
+@media(max-height:860px){.stage:not(.phone) .grid.pkwide .qb{padding-top:16px;padding-bottom:12px}}
+.stage:not(.phone) .grid.pkwide .qb{overflow:visible;padding-bottom:clamp(12px,calc(100dvh - 840px),24px)}
 </style>
 </head>`,
 );
@@ -335,6 +343,43 @@ patch(
 );
 patch("add-connector addresses", "const conHow=()=>{", "const ADDURL={Claude:'https://claude.ai/customize/connectors',ChatGPT:'https://chatgpt.com/plugins'};const conHow=()=>{");
 patch("hooks for the assistant", "window.__v4={prices:", "window.__v4={depOf:c=>depOf(c),fromLink:()=>fromLink(),toPakke:()=>{i=GR.findIndex(g=>g.t==='Pakke');S.pkOpen=1;S.pkStage=1;draw();$('frame').scrollTop=0},prices:");
+
+patch("check all practical groups", "let i=0,tried=0;", `// Workplace and salary share the last practical screen.
+const practicalEnd=GR.findIndex(g=>g.t==='Om jobben');
+function practicalLimit(){
+ for(let n=0;n<practicalEnd;n++)if(NEED(n))return n;
+ return GR.length-1;
+}
+function syncRail(limit=practicalLimit()){
+ for(const b of $('rail').querySelectorAll('[data-to]'))b.setAttribute('aria-disabled',String(Number(b.dataset.to)>limit));
+}
+let i=0,tried=0;`);
+patch("check restored and imported adverts", "function draw(){const g=GR[i];", `function draw(){
+ // Account linking can start before an advert. Check imported and restored drafts too.
+ const limit=practicalLimit();
+ const account=S.aiBack&&['Firmaet deres','Bekreft e-posten'].includes(GR[i].t);
+ if(i>limit&&i<GR.length-1&&!account){
+   i=limit;tried=1;S.pkOpen=0;
+ }
+ const g=GR[i];`);
+patch("show unlocked steps", "const done=S.aiDone?", "syncRail(limit);const done=S.aiDone&&limit>=practicalEnd?");
+patch("check sidebar navigation", "if(t.dataset.to){tried=0;i=Number(t.dataset.to);draw();return}", `if(t.dataset.to){
+  const target=Number(t.dataset.to),limit=practicalLimit();
+  tried=target>limit?1:0;
+  i=Math.min(target,limit);
+  draw();
+  $('frame').scrollTop=0;
+  if(tried)jumpMissing();
+  return
+ }`);
+patch("refresh steps as the user types", "const live=()=>{const m=NEED(i);", "const live=()=>{syncRail();const m=NEED(i);");
+patch("recheck required answers on next", "if(t.id==='next'){if(t.getAttribute('aria-disabled')==='true')", "if(t.id==='next'){if(NEED(i)||t.getAttribute('aria-disabled')==='true')");
+patch("ignore blank salary", "!S.p0?'Lønn':(S.pay==='Lønnsspenn'&&!S.p1)", "!String(S.p0||'').trim()?'Lønn':(S.pay==='Lønnsspenn'&&!String(S.p1||'').trim())");
+patch("focus the required practical field", "let target=null,box=null;const marks=", `const missing=window.__v4.missing();
+ const field={'Land':'[data-k="cty"]','Stillingstittel':'#i-title','Yrke':'[data-occ]','Velg type':'[data-k="type"]','Heltid eller deltid?':'[data-k="ext"]','Dager':'[data-k="days"]','Tid på døgnet':'[data-k="tod"]','Oppstart':'[data-k="start"]','Dato for oppstart':'#i-startDate','Arbeidssted':'#i-place','Lønn':'#i-p0','Lønn til':'#i-p1'}[missing];
+ let target=field?qb.querySelector(field):null,box=target&&(target.closest('.chips')||target);const marks=`);
+patch("keep exact focus", "for(const mk of marks){", "for(const mk of marks){if(target)break;");
+patch("expose practical field", "step:()=>i,at:n=>", "step:()=>i,missing:()=>i<practicalEnd?NEED(i):'',at:n=>");
 
 // Increment 7: the strings the patches above added, in SE/DK/EN, through the mockup's own
 // dictionary (scripts/annonse-form-v4-tr.json: exact text, or a part of a longer text).
