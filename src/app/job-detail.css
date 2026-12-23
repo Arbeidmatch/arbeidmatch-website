@@ -312,3 +312,34 @@ body:has(.ams.jd){padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .ams .jd-rail :is(.mj-rn,.mj-rw,.jp-round>small,.jd-rb>b){font:700 12px/16px var(--font-source,var(--font-sans)),system-ui,sans-serif!important;color:#fff!important;background:rgba(13,27,42,.82)!important;border-radius:999px!important;padding:1px 7px!important}
 .ams .jd-rail .mj-rw-n{display:none!important}
 .ams .jd-rail .jd-ask>b{background:#c9a84c!important;color:#0d1b2a!important;padding:2px 9px!important}
+
+/* ORDER 1286: the Contact us popup, its confirmation and its pause, as in the approved mockup (index.html, contact-flow.html) */
+.jd-mcard.jd-ct{max-width:480px;background:#f6f3ec;padding:32px;border-radius:12px}
+.jd-ct h2{font:700 26px var(--font-archivo,var(--font-sans)),system-ui,sans-serif;color:#0d1b2a;margin:0 0 2px}
+.jd-ct .jd-msub{margin:0 0 22px}
+.jd-cf{display:block;margin:0 0 20px}
+.jd-cf>span:first-child{display:block;font:600 15px var(--font-source,var(--font-sans)),system-ui,sans-serif;margin-bottom:6px;color:#0d1b2a}
+.jd-cf input,.jd-cf textarea,.jd-cf select{box-sizing:border-box;width:100%;background:#fff;border:1px solid #d8d3c8;border-radius:6px;font:400 16px var(--font-source,var(--font-sans)),system-ui,sans-serif;color:#14202c}
+.jd-cf input,.jd-cf select{height:48px;padding:0 14px}
+.jd-cf textarea{min-height:112px;padding:12px 14px;resize:vertical;display:block}
+.jd-cf input:focus,.jd-cf textarea:focus,.jd-cf select:focus{outline:2px solid #0d1b2a;outline-offset:1px;border-color:#0d1b2a}
+.jd-selw{position:relative;display:block}
+.jd-selw select{appearance:none;-webkit-appearance:none;padding-right:42px;cursor:pointer}
+.jd-selw select:invalid{color:#7b8590}
+.jd-selw::after{content:"";position:absolute;right:17px;top:50%;width:8px;height:8px;border-right:1.6px solid #0d1b2a;border-bottom:1.6px solid #0d1b2a;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.jd-ct .jd-ctx{margin:-12px 0 18px;color:#4f5b66;font-size:15px}
+.jd-ct .jd-mnote{margin:-6px 0 0;color:#4f5b66;font-size:14px}
+.jd-ct .jd-mnote a{color:#0d1b2a}
+.jd-cfoot{display:flex;justify-content:flex-end;align-items:center;gap:18px;margin-top:22px;flex-wrap:wrap}
+.jd-tbtn{all:unset;cursor:pointer;font:600 16px var(--font-source,var(--font-sans)),system-ui,sans-serif;color:#0d1b2a;padding:12px 6px}
+.jd-tbtn:focus-visible{outline:3px solid #0d1b2a}
+.jd-ct .jd-merr{margin:12px 0 0;color:#9b1c1c;font-size:14px}
+.jd-ct .jd-hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.jd-ct .jd-ok{width:44px;height:44px;border-radius:50%;background:#0d1b2a;display:grid;place-items:center;margin-bottom:12px}
+.jd-ct h3{font:700 24px var(--font-archivo,var(--font-sans)),system-ui,sans-serif;margin:0 0 6px;color:#0d1b2a}
+.jd-ct .jd-cp{margin:0 0 12px;font-size:17px}
+.jd-ct .jd-cmut{margin:0 0 12px;color:#4f5b66;font-size:15px}
+.jd-ct .jd-pause{margin:6px 0 10px;padding:10px 12px;border:1px solid #e0a84a;border-radius:10px;background:#fff8ec}
+.jd-ct .jd-sbtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:160px;padding:0 20px;border-radius:10px;font:700 17px var(--font-source,var(--font-sans)),system-ui,sans-serif;text-decoration:none;border:1.5px solid #0d1b2a;color:#0d1b2a;background:#fff;cursor:pointer;box-sizing:border-box}
+.jd-ct .jd-sbtn.gold{background:#c9a84c;border-color:#c9a84c}
+@media (max-width:600px){.jd-mcard.jd-ct{padding:20px;max-height:90dvh}}

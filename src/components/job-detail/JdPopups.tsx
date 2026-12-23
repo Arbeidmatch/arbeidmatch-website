@@ -15,6 +15,7 @@ import {
 import type { JobFacts } from "@/lib/help-chat/answer";
 import { TRADES } from "@/lib/trades";
 import { JD_EVENT, anyPopupOpen, usePopupLayer } from "./popup-layer";
+import { JdContact } from "./JdContact";
 
 /**
  * ORDER 1285, DO 11, 12, 13: the popups of the job page.
@@ -104,6 +105,7 @@ export function JdPopups(ctx: Ctx) {
   return (
     <>
       {alerts ? <AlertsModal ctx={ctx} close={() => setAlerts(false)} /> : null}
+      <JdContact kind={ctx.kind} about={[ctx.trade, ctx.city].filter(Boolean).join(", ") || null} refId={ctx.refId} />
       {ask ? (
         ctx.chat?.on ? <JdHelpChat facts={ctx.chat.facts} refId={ctx.refId} close={() => setAsk(false)} /> : <HelpChatShell ctx={ctx} close={() => setAsk(false)} />
       ) : null}
