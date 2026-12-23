@@ -24,6 +24,8 @@ import { openingText } from "@/lib/job-detail/advert-split";
 import { placePoint } from "@/lib/job-detail/places";
 import { JD_TEXTS, OWN_HOW_STEPS } from "@/lib/job-detail/texts";
 import { candidateRegisterHref } from "@/lib/candidateGate";
+import type { JobFacts } from "@/lib/help-chat/answer";
+import { helpChatOnForRequest } from "@/lib/help-chat/switch";
 import { CANDIDATE_PORTAL_LOGIN_ABSOLUTE_URL } from "@/lib/candidatePortal";
 import { SHARE_HEIGHT, SHARE_WIDTH, shareInputs, shareVersion } from "@/lib/share-picture/glimt-share";
 import "../../job-detail.css";
@@ -183,10 +185,11 @@ export default async function StillingPage({ params }: Props) {
   const trade = ownTrade(job);
 
   // ORDER 713 links and, ORDER 1285 DO 14, More jobs of the same trade: our jobs, then market adverts. Never fatal.
-  const [facets, board, market] = await Promise.all([
+  const [facets, board, market, chatOn] = await Promise.all([
     listFacets().catch(() => null),
     getBoard().catch(() => null),
     fetchMarketJobs(null, 300).catch(() => null),
+    helpChatOnForRequest().catch(() => false),
   ]);
   const links = facets ? jobPageLinks(job, facets, board?.jobs ?? []) : { trade: null, town: null };
   const rows = moreJobRows({ trade, exceptSlug: job.public_slug, own: board?.jobs ?? [], market: market?.jobs ?? [] });
@@ -239,6 +242,20 @@ export default async function StillingPage({ params }: Props) {
     { href: "/jobs", label: "See every open job" },
   ].filter((c): c is { href: string; label: string } => c !== null);
   const photo = job.image_kind === "card" ? null : jobCardImage(job);
+  // ORDER 1287, DO 2: the Help chat answers from the facts this page prints, and from nothing else.
+  const chatFacts: JobFacts = {
+    kind: "own",
+    model,
+    pay: rate,
+    housing: job.accommodation?.label?.trim() || null,
+    travel: job.travel?.label?.trim() || null,
+    hours: job.hours_per_week ? `${job.hours_per_week} hours per week` : null,
+    start: job.start_date_text?.trim() ? startDateText(job.start_date_text) : null,
+    contract: model === "recruitment" ? "set by the employer" : (contractLabel(job.employment_type) ?? null),
+    where: [location, country].filter(Boolean).join(", ") || null,
+    norwegianRequired: job.public_requires_norwegian === true,
+    englishWorks: false,
+  };
 
   return (
     <article className="ams jd" data-kind="own" lang="en">
@@ -290,7 +307,7 @@ export default async function StillingPage({ params }: Props) {
 
       <div className="jd-wrap jd-body">
         <main>
-          <section className="jd-sec">
+          <section className="jd-sec" id="jd-facts">
             <h2>{t.jobDetails}</h2>
             <dl className="jd-dl">
               {facts.map((f) => (
@@ -370,7 +387,7 @@ export default async function StillingPage({ params }: Props) {
         </div>
       </div>
 
-      <JdPopups kind="own" trade={trade} city={point?.name ?? null} refId={reference ?? ""} />
+      <JdPopups kind="own" trade={trade} city={point?.name ?? null} refId={reference ?? ""} chat={{ on: chatOn, facts: chatFacts }} />
     </article>
   );
 }

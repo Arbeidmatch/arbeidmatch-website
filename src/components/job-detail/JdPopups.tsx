@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 
 import {
   ALERTS_SUBSCRIBED_KEY,
@@ -11,6 +12,7 @@ import {
   storedTime,
   type ScrollSample,
 } from "@/lib/job-detail/leave-rules";
+import type { JobFacts } from "@/lib/help-chat/answer";
 import { TRADES } from "@/lib/trades";
 import { JD_EVENT, anyPopupOpen, usePopupLayer } from "./popup-layer";
 
@@ -24,8 +26,11 @@ import { JD_EVENT, anyPopupOpen, usePopupLayer } from "./popup-layer";
  * /api/newsletter; the other choices are not stored and nothing new is sent.
  *
  * The leave prompt rises from the bottom when the visitor seems to leave (leave-rules.ts). The Help chat shell
- * opens and closes and points to Contact us; the answers are the help chat order's.
+ * opens and closes and points to Contact us; with the switch on (ORDER 1287) it answers (JdHelpChat).
  */
+
+// ORDER 1287: the chat and its index load only when the panel opens with the switch on.
+const JdHelpChat = dynamic(() => import("./JdHelpChat").then((m) => m.JdHelpChat), { ssr: false });
 
 const ROLES = TRADES.map((t) => t.name);
 const COUNTRIES = ["Norway", "Denmark", "Sweden"] as const;
@@ -41,7 +46,14 @@ const CITIES: ReadonlyArray<readonly [string, (typeof COUNTRIES)[number]]> = [
 ];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-type Ctx = { kind: "own" | "market"; trade: string | null; city: string | null; refId: string };
+type Ctx = {
+  kind: "own" | "market";
+  trade: string | null;
+  city: string | null;
+  refId: string;
+  /** ORDER 1287: the Help chat answers only with its switch on; off, the button opens the Contact us shell. */
+  chat?: { on: boolean; facts: JobFacts };
+};
 
 async function saveAlert(email: string, trade: string): Promise<string | null> {
   try {
@@ -92,7 +104,9 @@ export function JdPopups(ctx: Ctx) {
   return (
     <>
       {alerts ? <AlertsModal ctx={ctx} close={() => setAlerts(false)} /> : null}
-      {ask ? <HelpChatShell ctx={ctx} close={() => setAsk(false)} /> : null}
+      {ask ? (
+        ctx.chat?.on ? <JdHelpChat facts={ctx.chat.facts} refId={ctx.refId} close={() => setAsk(false)} /> : <HelpChatShell ctx={ctx} close={() => setAsk(false)} />
+      ) : null}
       {leave && ctx.trade ? (
         <LeavePrompt
           ctx={ctx}

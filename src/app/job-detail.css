@@ -235,6 +235,29 @@ body:has(.ams.jd){padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .jd-askp .ah .jd-mx{position:static}
 .jd-askp .ab{padding:16px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px}
 .jd-askp .ab p{margin:0}
+/* ORDER 1287: the chat inside the panel, as in the frozen mockup (docs/mockups/job-detail-2026-12-23). */
+.jd-askp .ab{flex:1;padding:12px 16px;gap:10px}
+.jd-askp .botb{font:700 11px var(--font-source,var(--font-sans)),system-ui,sans-serif;font-style:normal;letter-spacing:.02em;color:#0d1b2a;background:#e9dcb2;border-radius:999px;padding:2px 8px;vertical-align:3px;margin-left:6px}
+.jd-askp .sug{display:flex;flex-wrap:wrap;gap:6px}
+.jd-askp .sug button{all:unset;cursor:pointer;font-size:15px;padding:7px 12px;border:1px solid #d8d3c8;border-radius:999px;background:#fff;color:#0d1b2a}
+.jd-askp .sug button:hover{border-color:#0d1b2a}
+.jd-askp .turn{display:flex;flex-direction:column;gap:10px}
+.jd-askp .who{align-self:flex-end;text-align:right;font:600 12px var(--font-source,var(--font-sans)),system-ui,sans-serif;color:#4f5b66;margin:10px 2px -4px 0}
+.jd-askp .bwho{align-self:flex-start;font:600 12px var(--font-source,var(--font-sans)),system-ui,sans-serif;color:#4f5b66;margin:4px 0 -4px 2px}
+.jd-askp .q{align-self:flex-end;max-width:85%;background:#0d1b2a;color:#fff;border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:16px;overflow-wrap:anywhere}
+.jd-askp .a{align-self:flex-start;max-width:90%;background:#fff;border:1px solid #e4ded1;border-radius:12px 12px 12px 2px;padding:10px 12px;font-size:16px;line-height:1.45}
+.jd-askp .a .anote2{display:block;margin:0 0 6px;color:#4f5b66;font-size:14px}
+.jd-askp .a .alinks{display:block}
+.jd-askp .a .alinks a{display:inline-block;margin-top:6px;margin-right:12px;font-weight:700;color:#0d1b2a}
+.jd-askp .a .arule{display:block;margin:8px 0 0;padding:6px 8px;border-left:3px solid #c9a84c;background:#f6f3ec;font-size:13px;color:#3d4756}
+.jd-askp .a .askct{all:unset;cursor:pointer;display:block;margin-top:6px;font-weight:700;text-decoration:underline;color:#0d1b2a}
+.jd-askp .srcs{margin:10px 0 0;font-size:12px;color:#5b6573}
+.jd-askp .lang-rule{margin:10px 0 0;padding:8px 10px;border-left:3px solid #c9a84c;background:#fff;font-size:13px;color:#3d4756}
+.jd-askp .anote{margin:4px 0 0;color:#4f5b66;font-size:14px}
+.jd-askp .anote .jd-lnk{all:unset;cursor:pointer;font-weight:600;text-decoration:underline;color:#0d1b2a}
+.jd-askp .af{display:flex;gap:8px;padding:12px 16px 16px;border-top:1px solid #ddd6c6}
+.jd-askp .af input{flex:1;min-width:0;height:48px;border:1px solid #d8d3c8;border-radius:6px;padding:0 12px;font:16px var(--font-source,var(--font-sans)),system-ui,sans-serif;background:#fff;color:#14202c}
+.jd-askp .af .jd-btn{width:48px;padding:0;flex:none}
 
 @media (max-width:1000px){
   .jd .jd-hgrid{grid-template-columns:1fr;gap:20px}

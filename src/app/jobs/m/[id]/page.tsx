@@ -20,6 +20,8 @@ import { JdHelpbar, JdMoreJobs, NorwayFlag, marketTrade, moreJobRows } from "@/c
 import { JdPopups } from "@/components/job-detail/JdPopups";
 import { JdAlertsButton, JdRail, JdSeeOnMap } from "@/components/job-detail/JdRail";
 import { getBoard } from "@/lib/jobs-facets";
+import type { JobFacts } from "@/lib/help-chat/answer";
+import { helpChatOnForRequest } from "@/lib/help-chat/switch";
 import { marketOpening } from "@/lib/job-detail/advert-payload";
 import { placePoint } from "@/lib/job-detail/places";
 import { MARKET_HOW, jdTexts } from "@/lib/job-detail/texts";
@@ -223,13 +225,29 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
   const jt = jdTexts(lang);
   const how = MARKET_HOW[lang];
   const trade = marketTrade(job.trade);
-  const [board, facts] = [await getBoard().catch(() => null), keyFactRows(job, lang)];
+  const [board, facts, chatOn] = [await getBoard().catch(() => null), keyFactRows(job, lang), await helpChatOnForRequest().catch(() => false)];
   // ORDER 1285 DO 14: our jobs of the same trade, then the market adverts RecOS sends as similar.
   const rows = moreJobRows({ trade, marketTradeKey: job.trade?.key ?? null, exceptMarketId: job.id, own: board?.jobs ?? [], market: similarOf(job) });
   const opening = marketOpening(job, lang);
   const kicker = [tradeLine, t.localEmployer.charAt(0).toUpperCase() + t.localEmployer.slice(1)].filter(Boolean).join(" · ");
   const contactPreset = `about=A job I saw;job=${job.id}`;
   const placeText = [...new Set([job.place, job.county, "Norway"].filter(Boolean))].join(", ");
+  // ORDER 1287, DO 2: the Help chat answers from the advert's facts as RecOS sends them, in English.
+  const chatFacts: JobFacts = {
+    kind: "market",
+    model: null,
+    pay: v.payStated ? v.pay : null,
+    payAgreed: !v.payStated,
+    housing: job.housing?.text?.trim() || null,
+    travel: job.travelToNorway?.text?.trim() || null,
+    hours: job.hours?.trim() || null,
+    start: job.start?.trim() || null,
+    contract: job.employment?.trim() || null,
+    where: job.place ? placeText : null,
+    norwegianRequired: job.norwegianRequired === true,
+    englishWorks: job.englishWorks === true && job.norwegianRequired !== true,
+    applyDirect: Boolean(applyUrl),
+  };
 
   return (
     <main className="ams jd mjpage" data-kind="market" lang={tag}>
@@ -272,7 +290,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
 
       <div className="jd-wrap jd-body">
         <div>
-          <section className="jd-sec">
+          <section className="jd-sec" id="jd-facts">
             <h2>{jt.jobDetails}</h2>
             <dl className="jd-dl">
               {facts.map((row) => (
@@ -384,7 +402,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
         </div>
       </div>
 
-      <JdPopups kind="market" trade={trade} city={placePoint(job.place)?.name ?? null} refId={job.id} />
+      <JdPopups kind="market" trade={trade} city={placePoint(job.place)?.name ?? null} refId={job.id} chat={{ on: chatOn, facts: chatFacts }} />
     </main>
   );
 }
