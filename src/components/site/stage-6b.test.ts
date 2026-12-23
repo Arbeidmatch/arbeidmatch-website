@@ -62,7 +62,7 @@ describe("industry and city pages on the site template", () => {
       expect(src, component).not.toContain('"use client"');
       expect(read(route), route).toMatch(new RegExp(`languages: \\{ ${lang}: `));
     }
-    expect(pageAction("/for-staffing-agencies")).toEqual({ kind: "link", href: "/contact", label: "Ta kontakt" });
+    expect(pageAction("/for-staffing-agencies")).toEqual({ kind: "link", href: "/annonse/skriv", label: "Lag annonse" });
     expect(pageAction("/welding-specialists")).toMatchObject({ href: "/request", rask: true });
     expect(pageAction("/electricians-norway")).toMatchObject({ href: "/jobs?view=glimt" });
   });

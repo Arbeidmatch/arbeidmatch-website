@@ -5,8 +5,8 @@ import { nbPageMetadata } from "@/lib/nbPageMetadata";
 const URL = "https://www.arbeidmatch.no/for-staffing-agencies";
 const base = nbPageMetadata(
   "/for-staffing-agencies",
-  "For bemanningsbyråer: din kilde til EU/EEA-kandidater | ArbeidMatch",
-  "ArbeidMatch er ikke en konkurrent, vi er din sourcing-partner. Få tilgang til pre-screene EU/EEA-kandidater for dine kunder. Vi konkurrerer ikke med deg. Vi hjelper deg å vokse.",
+  "For byråer: stillingsannonser som når fagfolk fra EU/EØS | ArbeidMatch",
+  "Rekrutterings- og bemanningsbyråer publiserer stillingsannonser hos ArbeidMatch og når fagfolk fra EU/EØS. Søknadene går rett til byrået. Pris per annonse etter bransje og varighet.",
 );
 
 export const metadata: Metadata = { ...base, alternates: { canonical: URL, languages: { nb: URL, "x-default": URL } } };
