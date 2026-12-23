@@ -20,6 +20,8 @@ import {
   workTimeText,
 } from "@/lib/firm-adverts/board";
 import { fitDescription, fitTitle } from "@/lib/seo/meta-length";
+import { firmJobPosting } from "@/lib/seo/firm-job-posting";
+import { ldJson } from "@/lib/seo/job-posting-shared";
 
 /**
  * A firm's own advert (JobbOS), as the approved preview of 18 December 2026
@@ -92,9 +94,12 @@ export default async function FirmAdvertPage({ params }: Props) {
   const reqs = requirementPills(c);
   const questions = c.pre === "Ja" ? (c.qs ?? []).map((q) => ({ text: questionText(q.k), must: Boolean(q.must) })) : [];
   const ways = applyWays(c);
+  // Google for Jobs (23 December 2026): the advert as JobPosting, only when it is complete enough to be one.
+  const posting = firmJobPosting(a);
 
   return (
     <article className="ams page jobpage" lang="nb">
+      {posting ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(posting) }} /> : null}
       <section className="dark band">
         <div className="w">
           <JobBackLink className="crumb" href="/jobs">

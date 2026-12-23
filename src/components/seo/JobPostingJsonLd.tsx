@@ -1,6 +1,10 @@
 import { jobCardImage, jobUrl, type PublicJob } from "@/lib/jobs-fetch";
 import { contractLabel } from "@/lib/job-contract";
 import { orgDigits, text, type SiteNumbers } from "@/lib/numbers";
+import { roleWithoutCity } from "@/lib/job-title";
+import { CONFIDENTIAL, amount, dayOf, ldJson, norwayPlace, osloEndOfDay, placeOf } from "@/lib/seo/job-posting-shared";
+
+export { NORWAY_COUNTIES, placeOf } from "@/lib/seo/job-posting-shared";
 
 /**
  * The six tags that turn a company page into a source something can cite.
@@ -48,7 +52,7 @@ export function JobPostingJsonLd({ jobs }: { jobs: PublicJob[] }) {
     <script
       type="application/ld+json"
       // Built from our own rows; "<" escaped so no field can close the script tag.
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(items).replace(/</g, "\\u003c") }}
+      dangerouslySetInnerHTML={{ __html: ldJson(items) }}
     />
   );
 }
@@ -70,18 +74,53 @@ export function employmentTypeOf(value: unknown): string | null {
   }
 }
 
-/** One posting as JobPosting, or null when it has no page of its own. */
+/**
+ * Who Google is told offers the job (23 December 2026): ArbeidMatch when it
+ * employs (staffing), the client by name only when the ATS names it on the
+ * advert, and "confidential" when a client is kept unnamed, which is Google's
+ * own word for "a staffing agency on behalf of an anonymous employer". Before,
+ * an unnamed client's label ("Network partner") went to Google as a company.
+ */
+export function hiringOrganizationOf(job: PublicJob): Record<string, unknown> {
+  const label = (job.employer_label ?? "").trim();
+  const kind = job.employer_kind ?? null;
+  const us = { "@type": "Organization", name: "ArbeidMatch Norge AS", sameAs: SITE };
+  // The same order as glimtEmployerLine (src/lib/job-contract.ts): staffing first, then a named client.
+  if (job.engagement === "staffing" || kind === "us") return us;
+  if (kind === "client_named" && label) return { "@type": "Organization", name: label };
+  if (job.engagement === "recruitment" || kind === "client_unnamed" || kind === "client_named") return { "@type": "Organization", name: CONFIDENTIAL };
+  return us;
+}
+
+/**
+ * The expiry Google requires when a posting has one: the application deadline,
+ * end of that day in Oslo. None for a rolling deadline or one not stated.
+ */
+export function validThroughOf(job: PublicJob): string | null {
+  if (job.apply_asap) return null;
+  return osloEndOfDay(job.application_deadline);
+}
+
+/**
+ * One posting as JobPosting, or null when it has no page of its own, no
+ * place a search engine can read (jobLocation is required, and a country is
+ * never written as a town) or no publication day (datePosted is required).
+ */
 export function jobPosting(job: PublicJob): Record<string, unknown> | null {
   const href = jobUrl(job);
   if (!href) return null;
-
-  const posted = job.published_at ?? job.created_at;
+  const place = norwayPlace(placeOf(job.location));
+  if (!place) return null;
+  // datePosted is required; a posting with no readable publication day is not marked up.
+  const posted = dayOf(job.published_at) ?? dayOf(job.created_at);
+  if (!posted) return null;
 
   const posting: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "JobPosting",
     "@id": `${SITE}/#job-${job.public_slug}`,
-    title: job.title,
+    // The title the page shows: the role without the city (ORDER 1285, DO 2).
+    title: roleWithoutCity((job.title_en ?? "").trim() || job.title, job.location) || job.title,
     // Absolute, always. `jobUrl` became a path on this site on 3 September
     // 2026, when the advert page moved off the ATS, and a relative url in
     // structured data is a url an aggregator cannot follow.
@@ -94,34 +133,24 @@ export function jobPosting(job: PublicJob): Record<string, unknown> | null {
     // The advert's own text when the page has it (the advert page); the summary of its fields otherwise.
     description: ((job as { description_html?: string | null }).description_html ?? "").trim() || buildDescription(job),
     image: jobCardImage(job),
-    hiringOrganization: {
-      "@type": "Organization",
-      name: job.employer_label ?? "ArbeidMatch Norge AS",
-      sameAs: SITE,
-    },
-    jobLocation: {
-      "@type": "Place",
-      address: {
-        "@type": "PostalAddress",
-        ...placeOf(job.location),
-        addressCountry: "NO",
-      },
-    },
+    hiringOrganization: hiringOrganizationOf(job),
+    jobLocation: place,
     // The one requirement every posting on this board carries, and the one
     // an assistant is being asked about: EU or EEA citizenship, no visa
     // sponsorship. Stated rather than implied.
     eligibilityToWorkRequirement: "Open to EU and EEA citizens with a passport or national ID card.",
     qualifications: "Trade certificate, or documented equivalent experience. Never beginners.",
     industry: industryLabel(job),
-    employmentUnit: { "@type": "Organization", name: "ArbeidMatch Norge AS" },
   };
 
-  if (posted) posting.datePosted = new Date(posted).toISOString().slice(0, 10);
+  posting.datePosted = posted;
+  const validThrough = validThroughOf(job);
+  if (validThrough) posting.validThrough = validThrough;
   // Only when the posting states one. An invented figure here is a false
   // statement a jobs aggregator will repeat as ours.
   const baseSalary = baseSalaryOf(job);
   if (baseSalary) posting.baseSalary = baseSalary;
-  const employmentType = employmentTypeOf((job as { employment_type?: unknown }).employment_type);
+  const employmentType = employmentTypesOf(job);
   if (employmentType) posting.employmentType = employmentType;
   // Applying needs a profile first (sign in or create one), so not on this page alone.
   posting.directApply = false;
@@ -132,11 +161,14 @@ export function jobPosting(job: PublicJob): Record<string, unknown> | null {
   return posting;
 }
 
-/** A stated amount, or null: a missing, zero or unreadable figure states nothing. */
-function amount(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const n = typeof value === "number" ? value : Number(String(value).replace(/\s/g, "").replace(",", "."));
-  return Number.isFinite(n) && n > 0 ? n : null;
+/** The contract kind and, when the ATS sends it, full or part time; one value or an array. */
+function employmentTypesOf(job: PublicJob): string | string[] | null {
+  const out: string[] = [];
+  const kind = employmentTypeOf((job as { employment_type?: unknown }).employment_type);
+  if (kind) out.push(kind);
+  if (job.full_time === true) out.push("FULL_TIME");
+  else if (job.full_time === false) out.push("PART_TIME");
+  return out.length === 0 ? null : out.length === 1 ? out[0] : out;
 }
 
 /**
@@ -175,49 +207,6 @@ export function baseSalaryOf(job: PublicJob): Record<string, unknown> | null {
   const fixed = amount(job.salary_fixed);
   if (fixed) return withUnit({ value: fixed });
   return null;
-}
-
-/**
- * Norway's counties (fylker) from 1 January 2024, when Viken, Vestfold og
- * Telemark and Troms og Finnmark were split again. Source: Regjeringen,
- * "Fylkesinndelingen fra 2024", read 14 December 2026 (ORDER 1066).
- */
-export const NORWAY_COUNTIES: readonly string[] = [
-  "Agder",
-  "Akershus",
-  "Buskerud",
-  "Finnmark",
-  "Innlandet",
-  "Møre og Romsdal",
-  "Nordland",
-  "Oslo",
-  "Rogaland",
-  "Telemark",
-  "Troms",
-  "Trøndelag",
-  "Vestfold",
-  "Vestland",
-  "Østfold",
-];
-
-/**
- * The place, and its county when the location ends with one (ORDER 1066):
- * "Fyresdal Telemark" is Fyresdal in Telemark. Anything else stays whole in
- * addressLocality, and no county is ever added that the location does not
- * state (his rule of 12 December 2026: a job's place is only the advert's own).
- */
-export function placeOf(location: string | null | undefined): { addressLocality: string; addressRegion?: string } {
-  const where = String(location ?? "").trim();
-  if (!where) return { addressLocality: "Norway" };
-  for (const county of NORWAY_COUNTIES) {
-    if (where.length <= county.length) continue;
-    const tail = where.slice(-county.length);
-    const before = where.slice(0, -county.length);
-    if (tail.toLowerCase() !== county.toLowerCase() || !/[\s,]$/.test(before)) continue;
-    const rest = before.replace(/[\s,]+$/, "").trim();
-    if (rest) return { addressLocality: rest, addressRegion: county };
-  }
-  return { addressLocality: where };
 }
 
 /**

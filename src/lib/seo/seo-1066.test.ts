@@ -96,13 +96,18 @@ describe("the county", () => {
   it("is never added to a plain town", () => {
     expect(placeOf("Trondheim")).toEqual({ addressLocality: "Trondheim" });
     expect(placeOf("Oslo")).toEqual({ addressLocality: "Oslo" });
-    expect(placeOf("Oslo and the surrounding areas")).toEqual({ addressLocality: "Oslo and the surrounding areas" });
+    // Google for Jobs, 23 December 2026: the town is the place a search engine reads; the page keeps the wider words.
+    expect(placeOf("Oslo and the surrounding areas")).toEqual({ addressLocality: "Oslo" });
+    expect(placeOf("Bergen og omegn")).toEqual({ addressLocality: "Bergen" });
   });
 
   it("is not read from a county word in the middle of a name", () => {
     expect(placeOf("Telemark Kanal Ulefoss")).toEqual({ addressLocality: "Telemark Kanal Ulefoss" });
     expect(placeOf("Vest-Agder")).toEqual({ addressLocality: "Vest-Agder" });
-    expect(placeOf(null)).toEqual({ addressLocality: "Norway" });
+    // A country is never written as a town: no place, and then no JobPosting (jobLocation is required).
+    expect(placeOf(null)).toEqual({});
+    expect(placeOf("Norway")).toEqual({});
+    expect(jobPosting(job({ location: null }))).toBeNull();
   });
 });
 

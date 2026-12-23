@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { advertBlocks, fetchGeneralAdvert, type Block, type GeneralAdvert } from "@/lib/general-adverts-fetch";
+import { advertBlocks, fetchGeneralAdvert, type Block } from "@/lib/general-adverts-fetch";
 
 /**
  * ArbeidMatch's own standing advert for one trade and county (ORDER 253).
@@ -20,7 +20,6 @@ import { advertBlocks, fetchGeneralAdvert, type Block, type GeneralAdvert } from
  * Facebook, so the marker must stay on the article.
  */
 
-const SITE = "https://www.arbeidmatch.no";
 
 export const dynamic = "force-dynamic";
 
@@ -39,26 +38,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** JobPosting for the advert: only what the advert says; no salary, no employer but ArbeidMatch. */
-function jsonLd(a: GeneralAdvert): string {
-  const posted = a.refreshedAt.slice(0, 10);
-  const valid = new Date(Date.parse(a.refreshedAt) + 30 * 86_400_000).toISOString().slice(0, 10);
-  return JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "JobPosting",
-    "@id": `${SITE}/vi-soker/${a.slug}#advert`,
-    title: a.titleEn,
-    url: `${SITE}/vi-soker/${a.slug}`,
-    identifier: { "@type": "PropertyValue", name: "ArbeidMatch", value: a.id },
-    description: `${a.bodyNo}\n\n${a.bodyEn}`,
-    datePosted: posted,
-    validThrough: valid,
-    hiringOrganization: { "@type": "Organization", name: "ArbeidMatch Norge AS", sameAs: SITE },
-    jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressRegion: a.countyName, addressCountry: "NO" } },
-    directApply: false,
-    // Escaped whole, after stringify: no field can close the script tag.
-  }).replace(/</g, "\\u003c");
-}
+/*
+ * No JobPosting here (23 December 2026, with Google's rules read that day): this page
+ * recruits continuously for a county and asks for registration, with no single opening
+ * behind it. Google allows collecting CVs "for open positions only" and treats a posting
+ * whose dates are refreshed to look new as misleading, so marking it up put the whole
+ * site's job markup at risk. It stays an ordinary indexable page.
+ */
 
 /** A paragraph with its address made a link: the registration line carries the department's link. */
 function Linked({ text }: { text: string }) {
@@ -106,7 +92,6 @@ export default async function GeneralAdvertPage({ params }: Props) {
   if (!advert) notFound();
   return (
     <article data-general-advert-id={advert.id}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(advert) }} />
       <header className="bg-navy">
         <div className="mx-auto w-full max-w-content px-5 py-8 md:px-12 md:py-14 lg:px-20">
           <nav aria-label="Breadcrumb" className="text-sm text-white/70">
