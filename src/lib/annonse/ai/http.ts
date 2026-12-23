@@ -34,7 +34,9 @@ export function metadata(origin: string) {
       code_challenge_methods_supported: ["S256"],
       token_endpoint_auth_methods_supported: ["none"],
       revocation_endpoint_auth_methods_supported: ["none"],
-      scopes_supported: ["adverts"],
+      // Refresh tokens are issued; ChatGPT reads offline_access here to keep the connection.
+      scopes_supported: ["adverts", "offline_access"],
+      client_id_metadata_document_supported: true,
     },
   };
 }

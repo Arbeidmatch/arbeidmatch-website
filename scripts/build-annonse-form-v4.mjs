@@ -317,6 +317,23 @@ patch(
   "<p>Vis utkastet. Når jeg godkjenner det, gi meg to ting:</p>",
   "${(S.conn||{})[S.aiWho]?'<p>Er ArbeidMatch-tilkoblingen koblet til, lagre utkastet med den når jeg godkjenner det, så vises det i skjemaet av seg selv. Gi meg likevel lenken og kodeblokken under.</p>':''}<p>Vis utkastet. Når jeg godkjenner det, gi meg to ting:</p>",
 );
+// Session 5: each assistant's own add-connector page and its real menu names, read from
+// its help pages on 23.12.2026 (Claude: claude.ai/customize/connectors, "+ Add", "Add
+// custom connector", "Continue", "Add"; ChatGPT: chatgpt.com/plugins, "+", "Add custom
+// MCP server", Connection, "I understand and want to continue", "Create as a plugin").
+// Copilot has no such page for a firm's own connection: it keeps the general steps.
+for (const [from, to] of [
+  ["Bare første gang: i Claude, åpne «Plugins» i menyen til venstre. Trykk den svarte knappen «Add» øverst til høyre og velg «Add custom connector». Ikke skriv adressen i søkefeltet.", "Bare første gang: trykk «Åpne tilkoblingene i Claude» under. Trykk «+ Add» og velg «Add custom connector»."],
+  ["Lim inn adressen under i feltet «Server URL» (den er allerede kopiert). Navnet ArbeidMatch fylles inn av seg selv. Trykk «Add».", "Lim inn adressen under (den er allerede kopiert) og trykk «Continue». Navnet ArbeidMatch fylles inn av seg selv. Trykk «Add»."],
+  ["Bare første gang: i ChatGPT, åpne Innstillinger → Apper og tilkoblinger → Avanserte innstillinger, og slå på utviklermodus (Developer mode).", "Bare første gang: trykk «Åpne tilkoblingene i ChatGPT» under. Trykk «+» og velg «Add custom MCP server»."],
+  ["Trykk «Opprett» (Create). Lim inn adressen under i feltet for MCP-serveren (den er allerede kopiert), velg OAuth som innlogging og trykk «Opprett».", "Skriv ArbeidMatch som navn og lim inn adressen under i «Connection» (den er allerede kopiert). Velg OAuth, kryss av «I understand and want to continue» og trykk «Create as a plugin»."],
+]) patch(`real steps: ${to.slice(0, 40)}`, JSON.stringify(from) + ",", JSON.stringify(to) + ","); // the HOW list, not the dictionary key
+patch(
+  "the add-connector page",
+  "<ol>${st.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>",
+  "<ol>${st.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${ADDURL[S.aiWho]?`<p><a class=\"b sm\" href=\"${ADDURL[S.aiWho]}\" target=\"_blank\" rel=\"noopener\" data-copy=\"1\">${esc('Åpne tilkoblingene i '+S.aiWho)}</a></p>`:''}",
+);
+patch("add-connector addresses", "const conHow=()=>{", "const ADDURL={Claude:'https://claude.ai/customize/connectors',ChatGPT:'https://chatgpt.com/plugins'};const conHow=()=>{");
 patch("hooks for the assistant", "window.__v4={prices:", "window.__v4={depOf:c=>depOf(c),fromLink:()=>fromLink(),toPakke:()=>{i=GR.findIndex(g=>g.t==='Pakke');S.pkOpen=1;S.pkStage=1;draw();$('frame').scrollTop=0},prices:");
 
 // Increment 7: the strings the patches above added, in SE/DK/EN, through the mockup's own

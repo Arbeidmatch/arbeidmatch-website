@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabaseAdmin", () => ({ getSupabaseAdminClient: () => null }));
 
 import { cleanAnswers, findOccupation, findPlace, missingFields } from "./form";
-import { kindOf, pkceOk, validRedirect } from "./oauth";
+import { metadata } from "./http";
+import { clientById, clientKey, documentClientUrl, kindOf, pkceOk, readClientDocument, validRedirect } from "./oauth";
 import { checkText, rulesFor } from "./rules";
 import { TOOLS } from "./tools";
 
@@ -34,6 +35,45 @@ describe("assistant connection: OAuth pieces", () => {
     // A name is never trusted: only where the assistant sends the firm back.
     expect(kindOf("Claude", ["https://evil.example/cb"])).toBe("other");
     expect(kindOf("ChatGPT", ["https://chatgpt.com.evil.example/cb"])).toBe("other");
+  });
+
+  it("takes a client named by its own document's address, only on the assistants' hosts", () => {
+    const claude = "https://claude.ai/oauth/mcp-oauth-client-metadata";
+    expect(documentClientUrl(claude)).toBeTruthy();
+    expect(documentClientUrl("https://chatgpt.com/oauth/client.json")).toBeTruthy();
+    for (const bad of ["http://claude.ai/x", "https://claude.ai/", "https://claude.ai.evil.example/x", "https://claude.ai:8443/x", "https://u:p@claude.ai/x", "https://claude.ai/x#f", "https://169.254.169.254/latest", "amc_" + "0".repeat(32)])
+      expect(documentClientUrl(bad)).toBeNull();
+    // The table keeps amc_ ids: the same address always gets the same key, a registered id stays itself.
+    expect(clientKey(claude)).toMatch(/^amc_[0-9a-f]{32}$/);
+    expect(clientKey(claude)).toBe(clientKey(claude));
+    expect(clientKey("amc_" + "1".repeat(32))).toBe("amc_" + "1".repeat(32));
+  });
+
+  it("reads a client document only when it names itself and lists good redirect addresses", () => {
+    const id = "https://claude.ai/oauth/mcp-oauth-client-metadata";
+    const doc = { client_id: id, client_name: "Claude", redirect_uris: ["https://claude.ai/api/mcp/auth_callback"] };
+    const read = readClientDocument(id, doc);
+    expect(read).toEqual({ name: "Claude", redirect_uris: ["https://claude.ai/api/mcp/auth_callback"] });
+    expect(kindOf(read!.name, read!.redirect_uris)).toBe("claude");
+    expect(readClientDocument(id, { ...doc, client_id: "https://claude.ai/other" })).toBeNull();
+    expect(readClientDocument(id, { ...doc, redirect_uris: ["javascript:alert(1)"] })).toBeNull();
+    expect(readClientDocument(id, { ...doc, redirect_uris: [] })).toBeNull();
+    expect(readClientDocument(id, null)).toBeNull();
+  });
+
+  it("never fetches an address outside the assistants' hosts", async () => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    expect(await clientById("https://evil.example/client.json")).toBeNull();
+    expect(await clientById("not-a-client")).toBeNull();
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("says in its metadata that client documents and refresh are supported", () => {
+    const m = metadata("https://www.arbeidmatch.no").server as Record<string, unknown>;
+    expect(m.client_id_metadata_document_supported).toBe(true);
+    expect(m.scopes_supported).toContain("offline_access");
+    expect(m.registration_endpoint).toBe("https://www.arbeidmatch.no/mcp/register");
   });
 });
 

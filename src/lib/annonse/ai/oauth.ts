@@ -88,7 +88,64 @@ export async function registerClient(body: Record<string, unknown>): Promise<{ c
 
 export type ClientRow = { client_id: string; name: string; kind: Kind; redirect_uris: string[] };
 
+/**
+ * An assistant may name itself by the address of its own client document
+ * (OAuth Client ID Metadata Documents, the MCP spec of 2025-11-25; Claude's
+ * default "Claude's OAuth client (CIMD)"). Only the assistants' own hosts are
+ * read, over https, so the address can never point the server at anything else.
+ */
+const CIMD_HOSTS = /^(claude.ai|claude.com|chatgpt.com|openai.com|([a-z0-9-]+.)*microsoft.com)$/;
+export function documentClientUrl(raw: string): URL | null {
+  if (raw.length > 500) return null;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" || u.port || u.username || u.password || u.hash || u.pathname.length < 2) return null;
+    if (u.pathname.split("/").some((seg) => seg === "." || seg === "..")) return null;
+    return CIMD_HOSTS.test(u.hostname.toLowerCase()) ? u : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The row key of a client that names itself by its document's address (the table keeps amc_ ids). */
+export function clientKey(raw: string): string {
+  return documentClientUrl(raw) ? `amc_${sha256(raw).slice(0, 32)}` : raw;
+}
+
+/** The redirect addresses a client document allows, or null when it is not one (client_id must equal its own address). */
+export function readClientDocument(raw: string, doc: unknown): { name: string; redirect_uris: string[] } | null {
+  if (!doc || typeof doc !== "object") return null;
+  const d = doc as Record<string, unknown>;
+  if (d.client_id !== raw || !Array.isArray(d.redirect_uris)) return null;
+  const uris = d.redirect_uris.map(validRedirect);
+  if (!uris.length || uris.length > 10 || uris.some((u) => !u)) return null;
+  const name = String(d.client_name ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 120);
+  return { name, redirect_uris: uris as string[] };
+}
+
+async function clientFromDocument(raw: string): Promise<ClientRow | null> {
+  const url = documentClientUrl(raw);
+  if (!url) return null;
+  let doc: unknown;
+  try {
+    const res = await fetch(url, { redirect: "error", cache: "no-store", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return null;
+    const text = await res.text();
+    if (text.length > 65536) return null;
+    doc = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const read = readClientDocument(raw, doc);
+  const db = jobbos();
+  if (!read || !db) return null;
+  const row: ClientRow = { client_id: clientKey(raw), name: read.name, kind: kindOf(read.name, read.redirect_uris), redirect_uris: read.redirect_uris };
+  const { error } = await db.from("ai_clients").upsert(row, { onConflict: "client_id" });
+  return error ? null : row;
+}
+
 export async function clientById(id: string): Promise<ClientRow | null> {
+  if (documentClientUrl(id)) return clientFromDocument(id);
   if (!CLIENT.test(id)) return null;
   const db = jobbos();
   if (!db) return null;

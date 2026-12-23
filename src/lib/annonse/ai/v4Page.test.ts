@@ -30,4 +30,12 @@ describe("the advert form page", () => {
     expect(page).toContain("window.__trHas=");
     expect(page).toContain(JSON.stringify("Koble til ArbeidMatch"));
   });
+
+  it("opens each assistant's own add-connector page with its real menu names", () => {
+    expect(page).toContain("const ADDURL={Claude:'https://claude.ai/customize/connectors',ChatGPT:'https://chatgpt.com/plugins'};");
+    expect(page).toContain("Trykk «+ Add» og velg «Add custom connector».");
+    expect(page).toContain("Trykk «+» og velg «Add custom MCP server».");
+    // The old steps of the mockup (a Developer mode ChatGPT no longer needs) are gone from the how-to.
+    expect(page).not.toContain("slå på utviklermodus (Developer mode).\",");
+  });
 });

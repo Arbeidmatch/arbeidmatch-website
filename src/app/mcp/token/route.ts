@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 
 import { getRateLimitResult } from "@/lib/apiSecurity";
 import { aiJson, preflight } from "@/lib/annonse/ai/http";
-import { exchangeCode, refreshTokens } from "@/lib/annonse/ai/oauth";
+import { clientKey, exchangeCode, refreshTokens } from "@/lib/annonse/ai/oauth";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,8 @@ export async function POST(request: NextRequest) {
   const rate = getRateLimitResult(request, "mcp-token", 120, 10 * 60 * 1000);
   if (rate.limited) return aiJson({ error: "slow_down" }, 429);
   const p = await params(request);
-  const clientId = String(p.get("client_id") ?? "");
+  // A client named by its document's address is kept under the key authorize gave it.
+  const clientId = clientKey(String(p.get("client_id") ?? ""));
   const grant = p.get("grant_type");
   const tokens =
     grant === "authorization_code"
