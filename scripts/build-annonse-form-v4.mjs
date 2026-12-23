@@ -180,7 +180,7 @@ patch(
   "const reg=()=>(S.org.length>2?`<div class=\"regbox\"><b>Eksempel Bygg AS</b><span>Org.nr 999 999 999 · Ålesund · fra Enhetsregisteret</span></div>`:'');",
   "const orgNr=n=>String(n||'').replace(/(\\d{3})(?=\\d)/g,'$1 ');const orgName=()=>S.orgSel?S.orgSel[0]:'';" +
     "const reg=()=>S.orgSel?`<div class=\"regbox\"><b>${esc(S.orgSel[0])}</b><span>Org.nr ${esc(orgNr(S.orgSel[1]))}${S.orgSel[2]?' · '+esc(S.orgSel[2]):''} · fra Enhetsregisteret</span></div>`:(S.orgHits&&S.orgHits.length&&S.org.trim().length>1?`<div class=\"sugg\">${S.orgHits.map((h,n)=>`<button data-orgp=\"${n}\"><b>${esc(h[0])}</b><span>Org.nr ${esc(orgNr(h[1]))}</span></button>`).join('')}</div>`:'');" +
-    "const FERR={wrong_code:'Koden er feil eller utløpt.',cooldown:'Vent et minutt før du ber om en ny kode.',limit:'For mange forsøk. Prøv igjen senere.',not_open:'Registreringen for arbeidsgivere åpner snart.',taken:'Firmaet er allerede registrert. Logg inn med e-posten som eier kontoen.',closed:'Firmaet er slettet eller under avvikling i registeret.',missing:'Vi fant ikke firmaet i registeret.',register_down:'Registeret svarer ikke akkurat nå. Prøv igjen om litt.',country:'Foreløpig kan bare norske firmaer registreres.',mail:'Vi kunne ikke sende koden. Prøv igjen.',invalid:'Sjekk feltene og prøv igjen.',private_email:'Bruk firmaets egen e-post, ikke en privat adresse som Gmail eller Outlook.',unknown_key:'Fingeravtrykket er ikke koblet til en konto her. Logg inn med koden.',refused:'Det gikk ikke. Prøv igjen, eller logg inn med koden.',expired:'Det tok for lang tid. Prøv igjen.',resent:'Vi har sendt en ny kode.'};" +
+    "const FERR={wrong_code:'Koden er feil eller utløpt.',cooldown:'Vent et minutt før du ber om en ny kode.',limit:'For mange forsøk. Prøv igjen senere.',not_open:'Registreringen for arbeidsgivere åpner snart.',taken:'Firmaet er allerede registrert. Logg inn med e-posten som eier kontoen.',closed:'Firmaet er slettet eller under avvikling i registeret.',missing:'Vi fant ikke firmaet i registeret.',register_down:'Registeret svarer ikke akkurat nå. Prøv igjen om litt.',country:'Foreløpig kan bare norske firmaer registreres.',mail:'Vi kunne ikke sende koden. Prøv igjen.',invalid:'Sjekk feltene og prøv igjen.',private_email:'Bruk firmaets egen e-post, ikke en privat adresse som Gmail eller Outlook.',unknown_key:'Fingeravtrykket er ikke koblet til en konto her. Logg inn med koden.',refused:'Det gikk ikke. Prøv igjen, eller logg inn med koden.',expired:'Det tok for lang tid. Prøv igjen.',resent:'Vi har sendt en ny kode.',signed_out:'Logg inn på nytt for å sende annonsen.',already_sent:'Annonsen er allerede sendt.',recruit_pending:'Forespørselen er lagret. Vi kunne ikke bekrefte at rekrutteringsteamet har mottatt den. Trykk på send igjen.',price_changed:'Prisen er endret. Se den nye prisen og send igjen.',visible_passed:'Datoen for «Synlig fra» har passert. Velg en ny dato.',picture:'Et bilde kan ikke brukes. Bruk JPG, PNG eller WebP under 2 MB.',firm_blocked:'Firmaet kan ikke publisere nå. Kontakt oss.',not_found:'Vi fant ikke annonsen. Last inn siden på nytt.',too_long:'Annonsen eller bildene er for store.',consent:'Kryss av for å sende.',link_needs_synlig:'Lenke krever Synlig eller Maks.',too_many_questions:'For mange spørsmål for pakken. Basis: inntil 3 spørsmål. Synlig: inntil 6. Maks: inntil 10.',not_admin:'Bare en administrator i firmaet kan kjøpe en pakke.',unavailable:'Det gikk ikke akkurat nå. Prøv igjen om litt.'};" +
     "const ferr=()=>S.ferr?`<p class=\"nf\" role=\"alert\">${esc(FERR[S.ferr]||'Noe gikk galt. Prøv igjen.')}</p>`:'';",
 );
 patch("signed in is the firm", "const firmOk=()=>S.acc==='login'||(S.org&&S.cname&&S.cphone&&S.cmail);", "const firmOk=()=>!!S.logged;");
@@ -233,6 +233,62 @@ patch(
   "if(k==='code'&&S.code.replace(/\\D/g,'').length===6&&window.__v4keep)window.__v4keep.code();",
 );
 patch("hooks for sign-in", "window.__v4={step:()=>i,", "window.__v4={live:()=>live(),gi:t=>GR.findIndex(g=>g.t===t),step:()=>i,");
+
+// Increment 5: package and send. Live prices (/api/annonse/priser) replace the mockup's
+// copy of 22.12; the yes/no questions are written by the firm, up to 10, and the package
+// carries 3 (Basis), 6 (Synlig) or 10 (Maks); logo and picture are uploaded (JPG, PNG or
+// WebP, as the send route takes them); "Send annonsen" sends through /api/annonse/send
+// (a bundle of 5 or 10 is bought first through /api/annonse/pakke and the advert goes as
+// Synlig, 30 days, which the bundle pays when we approve it); the Sendt screen shows the
+// real number and time.
+patch(
+  "question editor",
+  "${S.pre==='Ja'?`<div class=\"qs\"><div class=\"q1\"><input type=\"text\" value=\"Har du fagbrev som tømrer?\"><label><input type=\"checkbox\" checked> Må</label></div><div class=\"q1\"><input type=\"text\" placeholder=\"Nytt spørsmål\"><label><input type=\"checkbox\"> Må</label></div></div>`:''}",
+  "${S.pre==='Ja'?qEditor():''}",
+);
+patch(
+  "question helpers",
+  "const firmOk=()=>!!S.logged;",
+  "const firmOk=()=>!!S.logged;const QCAP={basis:3,synlig:6,maks:10};const qCap=()=>QCAP[BUND[S.pk]?'synlig':S.pk]||10;const qList=()=>(Array.isArray(S.qs)?S.qs:[]).filter(q=>q&&q.k);const qOver=()=>S.pre==='Ja'&&qList().length>qCap();" +
+    "const QT=k=>{const [a,v]=String(k).split(/:(.*)/);if(a==='own')return v;if(a==='req'){if(v==='Rett til å jobbe i Norge')return 'Har du rett til å jobbe i '+(S.cty||'Norge')+'?';if(v==='Fagbrev')return 'Har du fagbrev?';if(v==='2 års erfaring')return 'Har du minst 2 års erfaring i yrket?';return 'Oppfyller du kravet: '+v+'?'}if(a==='lang')return 'Snakker du '+v.toLowerCase()+'?';if(a==='lic')return 'Har du førerkort '+v+'?';if(a==='cert')return 'Har du kurs eller sertifikat for '+v.toLowerCase()+'?';return k};" +
+    "const qSugg=()=>{const o=[];S.req.filter(x=>x!=='Annet').forEach(x=>o.push('req:'+x));S.slang.filter(x=>x!=='Annet').forEach(x=>o.push('lang:'+x));S.lic.forEach(x=>o.push('lic:'+x));S.cert.filter(x=>x!=='Annet').forEach(x=>o.push('cert:'+x));return o.filter(k=>!qList().some(q=>q.k===k))};" +
+    "const qEditor=()=>{const qs=qList();const sg=qs.length<10?qSugg():[];return `<div class=\"qs\">${qs.map((q,n)=>`<div class=\"q1\" style=\"grid-template-columns:1fr auto auto\"><input type=\"text\" data-qi=\"${n}\" value=\"${esc(QT(q.k))}\" aria-label=\"Spørsmål ${n+1}\"><label><input type=\"checkbox\" data-qm=\"${n}\" ${q.must?'checked':''}> Må</label><button class=\"x\" data-qx=\"${n}\" aria-label=\"Fjern\">&times;</button></div>`).join('')}${qs.length<10?`<div class=\"q1\"><input type=\"text\" id=\"i-qnew\" data-qnew=\"1\" placeholder=\"Nytt spørsmål\" enterkeyhint=\"done\"><label><input type=\"checkbox\" data-qmnew=\"1\" ${S.qmNew?'checked':''}> Må</label></div>`:''}</div>${sg.length?`<div class=\"chips adds\">${sg.map(k=>`<button class=\"chip\" data-qadd=\"${esc(k)}\">+ ${esc(QT(k))}</button>`).join('')}</div>`:''}${qOver()?`<p class=\"nf\">For mange spørsmål for pakken. Basis: inntil 3 spørsmål. Synlig: inntil 6. Maks: inntil 10.</p>`:''}`};",
+);
+patch(
+  "too many questions for the package",
+  "need:()=>!S.pk?'Pakke':(S.pk==='basis'&&S.apply.includes('Ekstern lenke'))?'Lenke krever Synlig eller Maks':false},",
+  "need:()=>!S.pk?'Pakke':(S.pk==='basis'&&S.apply.includes('Ekstern lenke'))?'Lenke krever Synlig eller Maks':qOver()?'For mange spørsmål for pakken':false},",
+);
+patch(
+  "send checks the questions",
+  "if(!S.pk)left.push(['Pakke','Velg hvor synlig annonsen skal være.','Velg pakke','Pakke']);",
+  "if(!S.pk)left.push(['Pakke','Velg hvor synlig annonsen skal være.','Velg pakke','Pakke']);if(qOver())left.push(['Spørsmål først','For mange spørsmål for pakken. Basis: inntil 3 spørsmål. Synlig: inntil 6. Maks: inntil 10.','Endre','Spørsmål først']);",
+);
+patch(
+  "send needs",
+  "need:()=>!firmOk()?'Firmaet':!S.pk?'Pakke':",
+  "need:()=>!firmOk()?'Firmaet':!S.pk?'Pakke':qOver()?'Spørsmål først':",
+);
+patch("send errors", "<p class=\"hint\">Vi kontrollerer annonsen før den publiseres.</p>", "<p class=\"hint\">Vi kontrollerer annonsen før den publiseres.</p>${ferr()}");
+patch(
+  "uploads",
+  "<div class=\"ups\"><button class=\"up${S.logo?' done':''}\" data-up=\"logo\"><b>${S.logo?'&#10003; Logo lastet opp':'Last opp logo'}</b><span>PNG eller SVG</span></button><button class=\"up wide${S.img?' done':''}\" data-up=\"img\"><b>${S.img?'&#10003; Bilde lastet opp':'Last opp bilde til annonsen'}</b><span>JPG eller PNG, liggende</span></button></div>",
+  "<div class=\"ups\"><button class=\"up${S.logo?' done':''}\" data-up=\"logo\"><b>${S.logo?'&#10003; Logo lastet opp':'Last opp logo'}</b><span>PNG, JPG eller WebP</span></button><button class=\"up wide${S.img?' done':''}\" data-up=\"img\"><b>${S.img?'&#10003; Bilde lastet opp':'Last opp bilde til annonsen'}</b><span>JPG eller PNG, liggende</span></button></div>${S.upErr?'<p class=\"nf\" role=\"alert\">Et bilde kan ikke brukes. Bruk JPG, PNG eller WebP under 2 MB.</p>':''}${S.logo||S.img?'<p class=\"hint\"><a href=\"#\" data-upx=\"1\">Fjern bildene</a></p>':''}",
+);
+patch("upload opens the file picker", "if(t.dataset.up){S[t.dataset.up]=1;draw();return}", "if(t.dataset.up){if(window.__v4keep)window.__v4keep.upload(t.dataset.up);return}if(t.dataset.upx){e.preventDefault();S.logo=S.img=0;S.logoData=S.photoData='';draw();return}");
+patch(
+  "card: the uploaded picture and logo",
+  "<div class=\"ph ${S.img?'img':'empty'}\" style=\"flex:1\"></div>${S.img?'':'<span class=\"phl\">Eksempelbilde</span>'}${S.logo?'<span class=\"lg\">EB</span>':''}",
+  "<div class=\"ph ${S.img?'img':'empty'}\" style=\"flex:1${S.photoData?';background-image:url('+S.photoData+')':''}\"></div>${S.img?'':'<span class=\"phl\">Eksempelbilde</span>'}${S.logo&&S.logoData?'<span class=\"lg\" style=\"background:#fff center/contain no-repeat url('+S.logoData+')\"></span>':''}",
+);
+patch("send through our server", "if(t.id==='next'){if(t.getAttribute('aria-disabled')==='true'){tried=1;draw();jumpMissing();return}", "if(t.id==='next'){if(t.getAttribute('aria-disabled')==='true'){tried=1;draw();jumpMissing();return}if(GR[i]&&GR[i].t==='Sjekk og send'&&window.__v4keep){window.__v4keep.send();return}");
+patch("sent: the real time", "<span>22.12.2026 kl. 13:41</span>", "<span>${esc(S.sentAt||'')}</span>");
+patch("sent: the real number", "<p class=\"idl\">Annonse-ID <b>AM-104822</b></p><div class=\"btns\" style=\"justify-content:flex-start\"><button class=\"b\">Se annonsen</button></div>", "<p class=\"idl\">Annonse-ID <b>${esc(S.sentNo||'')}</b></p><div class=\"btns\" style=\"justify-content:flex-start\"><button class=\"b\" data-seead=\"1\">Se annonsen</button></div><p class=\"hint\"><a href=\"/annonse/min-side\" target=\"_top\">Mine annonser ›</a></p>");
+patch(
+  "live prices",
+  "window.__v4={live:()=>live(),",
+  "window.__v4={prices:(p,d)=>{if(p&&typeof p==='object')for(const k of Object.keys(p))PR[k]=p[k];if(d&&typeof d==='object'){for(const k of Object.keys(TIER))delete TIER[k];Object.assign(TIER,d)}draw()},price:()=>{const k=BUND[S.pk]?'synlig':S.pk;const d=BUND[S.pk]?30:S.ddays;return PR[tier()]&&PR[tier()][k]?PR[tier()][k][d]:0},bundle:()=>BUND[S.pk]?{size:BUND[S.pk][0],price:pkPrice(S.pk)}:null,dept:()=>S.dept||'Bygg og anlegg',sent:()=>{i=GR.length-1;draw()},live:()=>live(),",
+);
 
 // The live form's content keys, for drafts and sending (scripts/annonse-form-v4-map.mjs).
 {

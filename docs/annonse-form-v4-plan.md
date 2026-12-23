@@ -60,9 +60,13 @@ fromContent(c) for loading. Nothing on the server changes.
    registrer; an address without a firm goes to registration after its code), register
    search, invoice reference, passkey login and offer, the signed-in firm from
    /api/annonse/meg shown on "Firmaet deres"; sending needs a signed-in firm.
-5. Package and send: live prices (/api/annonse/priser), bundles left, question editor
-   with 3/6/10, uploads, Synlig fra, send (/api/annonse/send), the Sendt screen with the
-   real number and time.
+5. Done: package and send. Live prices (/api/annonse/priser), the question editor (own
+   questions and ones from the requirements, up to 10; the package carries 3/6/10 and the
+   form says so before sending), logo and picture uploads (JPG, PNG or WebP under 2 MB:
+   the mockup said "PNG eller SVG", the send route refuses SVG), send through
+   /api/annonse/send; a bundle of 5 or 10 is bought first (/api/annonse/pakke) and the
+   advert goes as Synlig 30 days, which the bundle pays at approval; Sendt shows the real
+   number and time. Left: the "bundles left" line for a firm that already has one.
 6. Assistant: the AI window with the connection in its numbered how-to block (HOW,
    DO 3), Tilkoblet from the server, the 4-second poll, #utkast= and Lim inn through
    the existing parser, the brief of DO 5.

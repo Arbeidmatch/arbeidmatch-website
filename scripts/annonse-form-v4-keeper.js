@@ -32,10 +32,13 @@ window.__v4keeper = () => {
   };
 
   // What the page keeps for itself and never stores: the open sheets and passing flags.
-  const PASSING = new Set(["ai", "aiStep", "off", "pkOpen", "pkStage", "pkSel", "plist", "x8", "xm", "xp", "copied", "aiBad", "aiPaste", "aiCode", "nf", "code", "rate", "logged", "acc", "free", "aiBack", "aiDone", "conn", "orgHits", "ferr", "regOk"]);
+  const PASSING = new Set(["ai", "aiStep", "off", "pkOpen", "pkStage", "pkSel", "plist", "x8", "xm", "xp", "copied", "aiBad", "aiPaste", "aiCode", "nf", "code", "rate", "logged", "acc", "free", "aiBack", "aiDone", "conn", "orgHits", "ferr", "regOk", "upErr", "qmNew", "sentAt", "sentNo"]);
+  // Pictures stay in this browser (never in the server draft), each when small enough to keep.
+  const IMG_MAX = 1_500_000;
   const answers = () => {
     const out = {};
     for (const [k, v] of Object.entries(S)) if (!PASSING.has(k)) out[k] = v;
+    for (const k of ["logoData", "photoData"]) if (typeof out[k] === "string" && out[k].length > IMG_MAX) out[k] = "";
     return out;
   };
   const read = (key) => {
@@ -158,8 +161,8 @@ window.__v4keeper = () => {
 
   // A signed-in firm's new draft goes straight into the firm.
   const claimForSession = () => {
-    if (!draftId || claimed) return;
-    post("/api/annonse/meg", { draft: draft() }).then((r) => {
+    if (!draftId || claimed) return Promise.resolve();
+    return post("/api/annonse/meg", { draft: draft() }).then((r) => {
       if (!r.ok) return;
       claimed = true;
       if (r.number) number = r.number;
@@ -406,12 +409,176 @@ window.__v4keeper = () => {
     true,
   );
 
-  // For sending and the assistant (the next increments).
+  // ---- Package and send (increment 5) ----
+  const loadPrices = () =>
+    fetch("/api/annonse/priser")
+      .then((r) => r.json())
+      .then((r) => {
+        if (r && r.ok) V.prices(r.prices, r.depts);
+      })
+      .catch(() => {});
+  loadPrices();
+
+  // Logo and picture: JPG, PNG or WebP under 2 MB, as the send route takes them.
+  const upload = (kind) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/jpeg,image/png,image/webp";
+    input.addEventListener("change", () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+        S.upErr = 1;
+        return V.set({});
+      }
+      const fr = new FileReader();
+      fr.onload = () => {
+        S.upErr = 0;
+        if (kind === "logo") Object.assign(S, { logo: 1, logoData: String(fr.result) });
+        else Object.assign(S, { img: 1, photoData: String(fr.result) });
+        V.set({});
+        changed();
+      };
+      fr.readAsDataURL(file);
+    });
+    input.click();
+  };
+
+  // The yes/no questions the firm writes (k "own:<text>"), or adds from its requirements.
+  const qs = () => (Array.isArray(S.qs) ? S.qs : (S.qs = []));
+  const addQuestion = (k, must) => {
+    if (!k || qs().length >= 10 || qs().some((q) => q.k === k)) return;
+    qs().push({ k, must: !!must });
+    S.qmNew = 0;
+    V.set({});
+    setTimeout(() => document.getElementById("i-qnew")?.focus(), 0);
+  };
+  const newQuestion = (el) => {
+    const v = String(el.value || "").trim().slice(0, 200);
+    if (v) addQuestion("own:" + v, S.qmNew);
+  };
+  document.addEventListener(
+    "input",
+    (e) => {
+      const el = e.target;
+      if (el instanceof HTMLInputElement && el.dataset.qi !== undefined) {
+        const q = qs()[+el.dataset.qi];
+        if (q) q.k = "own:" + el.value.slice(0, 200);
+      }
+    },
+    true,
+  );
+  document.addEventListener(
+    "change",
+    (e) => {
+      const el = e.target;
+      if (!(el instanceof HTMLInputElement)) return;
+      if (el.dataset.qnew) return newQuestion(el);
+      if (el.dataset.qmnew) S.qmNew = el.checked ? 1 : 0;
+      if (el.dataset.qm !== undefined && qs()[+el.dataset.qm]) qs()[+el.dataset.qm].must = el.checked;
+      if (el.dataset.qi !== undefined && !el.value.trim()) {
+        qs().splice(+el.dataset.qi, 1);
+        V.set({});
+      }
+    },
+    true,
+  );
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      const el = e.target;
+      if (e.key === "Enter" && el instanceof HTMLInputElement && el.dataset.qnew) {
+        e.preventDefault();
+        newQuestion(el);
+      }
+    },
+    true,
+  );
+
+  const when = (d) => {
+    const p = (n) => String(n).padStart(2, "0");
+    return p(d.getDate()) + "." + p(d.getMonth() + 1) + "." + d.getFullYear() + " kl. " + p(d.getHours()) + ":" + p(d.getMinutes());
+  };
+  // "Send annonsen": the firm's own press. A bundle of 5 or 10 is bought first, then the
+  // advert goes as Synlig, 30 days (the bundle pays it when we approve it).
+  const send = () =>
+    hold(async () => {
+      S.ferr = "";
+      V.set({});
+      if (!number) {
+        await keepOnServer();
+        if (session && !claimed) await claimForSession();
+      }
+      if (!number || !claimed) return failWith(session || claimed ? "not_found" : "signed_out");
+      const bundle = V.bundle();
+      if (bundle) {
+        const b = await post("/api/annonse/pakke", { size: bundle.size, seenPrice: bundle.price, bransje: V.dept() });
+        if (!b.ok) {
+          if (b.error === "price_changed") loadPrices();
+          return failWith(b.error);
+        }
+        // Bought: a retry sends the advert only.
+        S.pk = "synlig";
+        S.ddays = 30;
+        keepLocal();
+      }
+      const pk = S.pk;
+      const { content } = map.toContent(S);
+      if (S.logoData) content.logo = S.logoData;
+      if (S.photoData) content.photo = S.photoData;
+      const r = await post("/api/annonse/send", {
+        number,
+        pk,
+        days: S.ddays,
+        visible: content.visible,
+        visDate: content.visDate,
+        seenPrice: V.price(),
+        department: V.dept(),
+        consent: pk === "rek" ? undefined : true,
+        content,
+      });
+      if (!r.ok) {
+        if (r.error === "price_changed") loadPrices();
+        return failWith(r.error);
+      }
+      done = true;
+      try {
+        store().removeItem(KEY);
+        if (!copy) localStorage.removeItem(OLD_KEY);
+      } catch {}
+      S.sentNo = r.number || number;
+      S.sentAt = when(r.sentAt ? new Date(r.sentAt) : new Date());
+      V.sent();
+    });
+
+  window.addEventListener(
+    "click",
+    (e) => {
+      const el = e.target instanceof Element ? e.target.closest("button,a") : null;
+      if (!el) return;
+      if (el.dataset.qx !== undefined) {
+        e.stopImmediatePropagation();
+        qs().splice(+el.dataset.qx, 1);
+        V.set({});
+      } else if (el.dataset.qadd) {
+        e.stopImmediatePropagation();
+        addQuestion(el.dataset.qadd, true);
+      } else if (el.dataset.seead) {
+        e.stopImmediatePropagation();
+        document.getElementById("pvbtn")?.click();
+      }
+    },
+    true,
+  );
+
+  // For the assistant (the next increment).
   window.__v4keep = {
     post,
     draft,
     firmNext,
     code,
+    upload,
+    send,
     number: () => number,
     isSession: () => session || claimed,
     signedIn,
@@ -420,13 +587,6 @@ window.__v4keeper = () => {
       claimed = true;
       draftId = null;
       keepLocal();
-    },
-    sent: () => {
-      done = true;
-      try {
-        store().removeItem(KEY);
-        if (!copy) localStorage.removeItem(OLD_KEY);
-      } catch {}
     },
   };
 
