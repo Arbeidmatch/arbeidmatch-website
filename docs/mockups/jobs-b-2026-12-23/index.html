@@ -223,7 +223,8 @@ footer .logo{color:#fff;margin-bottom:16px}
     <section><h2>Employment</h2><div id="fType"></div></section>
     <section><h2>Full or part time</h2><div id="fHours"></div></section>
     <section><h2>Language</h2><div id="fLang"></div></section>
-    <section><h2>Housing and positions</h2><div id="fHouse"></div></section>
+    <section><h2>Housing</h2><div id="fHouse"></div></section>
+    <section><h2>Positions</h2><div id="fPos"></div></section>
     <section><h2>Experience</h2><div id="fExp"></div></section>
     <section><h2>Qualification</h2><div id="fQual"></div></section>
     <section><h2>Application deadline</h2><div id="fDue"></div></section>
@@ -341,7 +342,7 @@ ck('fType',[["Permanent",''],["Temporary",''],["Project",''],["Seasonal",''],["A
 ck('fHours',[["Full time",''],["Part time",'']]);
 ck('fExp',[["No experience needed",''],["Some experience",''],["Experienced",''],["Foreman or team lead",'']]);
 ck('fDue',[["Closes within 3 days",''],["Closes within a week",''],["Apply as soon as possible",'']]);
-ck('fHouse',[["Housing offered",''],["More than one position",'']]);
+ck('fHouse',[["Housing offered",'']]);ck('fPos',[["More than one position",'']]);
 const cBox=document.getElementById('fCountry');
 cBox.innerHTML=['All','Norway','Denmark','Sweden'].map(c=>`<label class="ck"><input type="radio" name="ctryR" value="${c}"${c==='All'?' checked':''}><span>${c==='All'?'All countries':c}</span></label>`).join('');
 cBox.addEventListener('change',e=>{document.getElementById('country').value=e.target.value;setCountry(e.target.value)});
