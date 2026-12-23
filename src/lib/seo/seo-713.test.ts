@@ -83,7 +83,9 @@ describe("JobPosting", () => {
     const listing = readFileSync(join(process.cwd(), "src/components/jobs/JobsListing.tsx"), "utf8");
     expect(listing).not.toContain("<JobPostingJsonLd");
     const advert = readFileSync(join(process.cwd(), "src/app/stilling/[slug]/page.tsx"), "utf8");
-    expect(advert).toContain("<JobPostingJsonLd jobs={[job]} />");
+    // ORDER 1285, DO 5: the structured data carries only the opening the page shows.
+    expect(advert).toContain("<JobPostingJsonLd jobs={[ldJob]} />");
+    expect(advert).toContain("const ldJob: PublicJobDetail = { ...job, description_html: openingHtml };");
   });
 });
 

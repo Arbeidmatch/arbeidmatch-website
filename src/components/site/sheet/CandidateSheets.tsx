@@ -333,7 +333,8 @@ export function MessageSheet({ open, close, preset }: SheetProps) {
   const replyDays = workingDays(num(numbers, "reply_promise_contact"), "en");
   const initial = MESSAGE_SUBJECTS.find((s) => s === preset.about) ?? "";
   // ORDER 688: a market job's Norwegian course box opens this form with the job's ID; it travels with the request.
-  const job = /^M-\d{1,12}$/.test(preset.job ?? "") ? (preset.job as string) : "";
+  // ORDER 1285: our own job's reference (AM-J-2026-694DD) travels the same way, from the "not heard from us" note.
+  const job = /^(M-\d{1,12}|AM-J-\d{4}-[0-9A-F]{4,8})$/.test(preset.job ?? "") ? (preset.job as string) : "";
   const [about, setAbout] = useState<string>(initial);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

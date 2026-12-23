@@ -3,23 +3,29 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fitDescription, fitTitle } from "@/lib/seo/meta-length";
 
-import { AdvertText } from "@/components/jobs/AdvertText";
 import { JobBackLink } from "@/components/jobs/JobBack";
 import { MarketJobCard } from "@/components/jobs/MarketJobCard";
-import { KeyFacts, NorwegianCourseBox } from "@/components/jobs/MarketJobParts";
+import { NorwegianCourseBox } from "@/components/jobs/MarketJobParts";
 import { MarketLanguageSwitch } from "@/components/jobs/MarketLanguageSwitch";
 import {
   ApplyDirectButton,
   CheckIfIFitButton,
   MarketReactions,
   MarketViewBeacon,
-  PhoneGroups,
+  PayQuestions,
   ReportAdvert,
 } from "@/components/jobs/MarketJobClient";
+import { JdAdvert } from "@/components/job-detail/JdAdvert";
+import { JdHelpbar, JdMoreJobs, NorwayFlag, marketTrade, moreJobRows } from "@/components/job-detail/JdMoreJobs";
+import { JdPopups } from "@/components/job-detail/JdPopups";
+import { JdAlertsButton, JdRail, JdSeeOnMap } from "@/components/job-detail/JdRail";
+import { getBoard } from "@/lib/jobs-facets";
+import { marketOpening } from "@/lib/job-detail/advert-payload";
+import { placePoint } from "@/lib/job-detail/places";
+import { MARKET_HOW, jdTexts } from "@/lib/job-detail/texts";
+import "../../../job-detail.css";
 import { Icon } from "@/components/site/Icon";
 import { fetchMarketJob, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
-import { fetchPayCheck } from "@/lib/pay/fetch";
-import { payHrefForJobTrade } from "@/lib/pay/pure";
 import {
   MARKET_LANG_TAG,
   MARKET_TEXTS,
@@ -29,7 +35,7 @@ import {
   tradeName,
   type MarketLang,
 } from "@/lib/market-jobs/i18n";
-import { MAP_HEIGHT, MAP_WIDTH, advertFor, isEmptyAdvert, isMarketId, mapImageUrl, marketCardView, marketJobPath, marketPageIndexable, openMapUrl, pageEyebrow, photoPosition } from "@/lib/market-jobs/pure";
+import { advertFor, isEmptyAdvert, isMarketId, keyFactRows, marketCardView, marketJobPath, marketPageIndexable, minimumAnswer, pageEyebrow, typicalAnswer } from "@/lib/market-jobs/pure";
 import { TEST_PHOTO, photoOf } from "@/lib/market-jobs/list-item";
 import type { MarketSiteCard, MarketSiteDetail } from "@/lib/market-jobs/types";
 import { SHARE_HEIGHT, SHARE_WIDTH } from "@/lib/share-picture/glimt-share";
@@ -131,47 +137,6 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   };
 }
 
-/** ORDER 694: the number of views with the eye, beside the title; absent from an ATS that predates it. */
-function Views({ n, lang }: { n: number | undefined; lang: MarketLang }) {
-  if (typeof n !== "number" || !Number.isFinite(n)) return null;
-  const v = Math.max(0, Math.trunc(n));
-  return (
-    <span className="mj-views" role="img" aria-label={MARKET_TEXTS[lang].viewsLabel(v)}>
-      <Icon name="eye" />
-      {v}
-    </span>
-  );
-}
-
-/** Board 3: where the job is. Only the municipality is known, so the workplace itself is left to the interview. */
-function WhereTheJobIs({ job, placeLine, lang }: { job: MarketSiteDetail; placeLine: string; lang: MarketLang }) {
-  if (!job.map) return null;
-  const t = MARKET_TEXTS[lang];
-  return (
-    <div className="card mj-where">
-      <div className="mj-where-h">
-        <h2 className="mj-h2 mj-grp-h">
-          <Icon name="pin" />
-          {t.whereTitle}
-        </h2>
-        <a href={openMapUrl(job.map)} target="_blank" rel="noopener noreferrer">
-          {t.openMap}
-        </a>
-      </div>
-      <div className="mj-map">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a picture from the public map service, not a site asset */}
-        <img src={mapImageUrl(job.map)} width={MAP_WIDTH} height={MAP_HEIGHT} alt={t.mapOf(job.place ?? placeLine)} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-        <span className="mj-map-pin" aria-hidden="true">
-          <Icon name="pin" />
-        </span>
-      </div>
-      {/* ORDER 688: the place itself is in the header; this line does not print it again. */}
-      <p className="mj-where-t">{t.whereText}</p>
-      <p className="mj-map-src">© Kartverket</p>
-    </div>
-  );
-}
-
 function similarOf(job: MarketSiteDetail): MarketSiteCard[] {
   return job.similar.filter((s: MarketSiteCard) => s.id !== job.id);
 }
@@ -254,154 +219,171 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
 
   // ORDER 694: the frozen test photo (?testphoto=1) only on a private test job, as the list does (ORDER 693).
   const photo = job.privateTest && query.testphoto === "1" ? TEST_PHOTO : photoOf(job.photo);
-  // The title block: in the band, or on the photo when the job has one.
-  const heading = (
-    <div className="mj-head">
-      {tradeLine ? <span className="eb">{tradeLine}</span> : null}
-      <h1>{v.title}</h1>
-      {/* ORDER 660: the position as the employer named it, under our trade word. */}
-      {v.advertTitle ? <p className="mj-advtitle">{v.advertTitle}</p> : null}
-      <p className="mj-place">{v.placeLine}</p>
-      {/* ORDER 694: language and positions are rows of Key facts; only Recruitment stays here. */}
-      {job.recruitmentOnly ? (
-        <p className="mj-badges">
-          <span className="mj-badge navy">{t.recruitment}</span>
-        </p>
-      ) : null}
-    </div>
-  );
-  // His words, 17 December 2026: Check my pay opens what the role pays in Norway, in a new tab, never a window
-  // inside the job that reads like this employer's conditions. No pay check answers: no button.
-  const payCheck = await fetchPayCheck(found.token, found.token ? undefined : 300);
-  const payHref = payCheck ? payHrefForJobTrade(payCheck, job.trade?.key, lang === "no" ? "no" : "en") : null;
-  const payButton = (className: string) =>
-    payHref ? (
-      <a className={className} href={payHref} target="_blank" rel="noopener">
-        {t.checkMyPay}
-      </a>
-    ) : null;
   const applyButton = applyUrl ? <ApplyDirectButton id={job.id} url={applyUrl} lang={lang} /> : null;
-  const where = Boolean(job.map);
-  const similar = similarOf(job).length > 0;
+  const jt = jdTexts(lang);
+  const how = MARKET_HOW[lang];
+  const trade = marketTrade(job.trade);
+  const [board, facts] = [await getBoard().catch(() => null), keyFactRows(job, lang)];
+  // ORDER 1285 DO 14: our jobs of the same trade, then the market adverts RecOS sends as similar.
+  const rows = moreJobRows({ trade, marketTradeKey: job.trade?.key ?? null, exceptMarketId: job.id, own: board?.jobs ?? [], market: similarOf(job) });
+  const opening = marketOpening(job, lang);
+  const kicker = [tradeLine, t.localEmployer.charAt(0).toUpperCase() + t.localEmployer.slice(1)].filter(Boolean).join(" · ");
+  const contactPreset = `about=A job I saw;job=${job.id}`;
 
   return (
-    <main className="ams page mjpage" lang={tag}>
+    <main className="ams jd mjpage" data-kind="market" lang={tag}>
       <MarketViewBeacon id={job.id} />
 
-      <section className={`dark band${photo ? " mj-slim" : ""}`}>
-        <div className="w">
-          {top}
-          {job.privateTest ? <p className="mj-test">{t.privateTest}</p> : null}
-          {photo ? null : (
-            <div className="mj-hero">
-              {heading}
-              <Views n={job.views} lang={lang} />
+      {/* DO 9: views, interested, send, keep and pass in the Glimt rail, the Help chat button last. */}
+      <JdRail views={job.views} lang={lang}>
+        <MarketReactions id={job.id} title={v.title} place={job.place} pay={v.payStated ? v.pay : null} hearts={job.hearts} shares={job.shares} lang={lang} />
+      </JdRail>
+
+      <section className="jd-hero">
+        <div className="jd-wrap">
+          {job.privateTest ? <p className="jd-test">{t.privateTest}</p> : null}
+          <div className={`jd-hgrid${photo ? "" : " nophoto"}`}>
+            <div>
+              {kicker ? <p className="jd-kicker">{kicker}</p> : null}
+              <h1>{v.title}</h1>
+              {/* ORDER 660: the position as the employer named it, under our trade word. */}
+              {v.advertTitle ? <p className="jd-no">{v.advertTitle}</p> : null}
+              <p className="jd-place">
+                <NorwayFlag />
+                <span>{[...new Set([job.place, job.county, "Norway"].filter(Boolean))].join(", ")}</span>
+              </p>
+              <p className="jd-sal">{pay}</p>
+              <div className="jd-salq">
+                <PayQuestions minimum={minimumAnswer(job, lang)} typical={typicalAnswer(job, lang)} lang={lang} />
+              </div>
+              {job.recruitmentOnly ? <p className="jd-kicker" style={{ marginTop: 14 }}>{t.recruitment}</p> : null}
             </div>
-          )}
+            {photo ? (
+              <div className="jd-photo">
+                {/* DO 2: the whole photo in its own proportions, never cropped. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo.url} alt="" />
+              </div>
+            ) : null}
+          </div>
         </div>
       </section>
 
-      <section className="sec">
-        <div className="w mj-grid">
-          <div className="mj-main">
-            {photo ? (
-              <div className="mj-photo" style={{ backgroundImage: `url(${JSON.stringify(photo.url)})`, backgroundPosition: photoPosition(photo) }}>
-                <Views n={job.views} lang={lang} />
-                {heading}
-              </div>
-            ) : null}
+      <div className="jd-wrap jd-body">
+        <div>
+          <section className="jd-sec">
+            <h2>{jt.jobDetails}</h2>
+            <dl className="jd-dl">
+              {facts.map((row) => (
+                <div key={row.label} style={{ display: "contents" }}>
+                  <dt>{row.label}</dt>
+                  <dd>
+                    {row.value}
+                    {row.notes.map((n) => (
+                      <small key={n}>{n}</small>
+                    ))}
+                  </dd>
+                </div>
+              ))}
+              {job.place ? (
+                <div style={{ display: "contents" }}>
+                  <dt>{jt.whereTitle}</dt>
+                  <dd>
+                    {v.placeLine}
+                    {job.map ? (
+                      <small>
+                        <JdSeeOnMap lang={lang} />
+                      </small>
+                    ) : null}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </section>
 
-            <KeyFacts job={job} pay={pay} lang={lang} />
+          <JdAdvert
+            kind="market"
+            refId={job.id}
+            lang={lang}
+            howItWorks={
+              <details className="jd-acc how">
+                <summary>{jt.howItWorks}</summary>
+                {applyUrl ? (
+                  <>
+                    <h4 className="jd-hsub">{how.direct}</h4>
+                    <ol>
+                      {how.directSteps.map((s) => (
+                        <li key={s}>{s}</li>
+                      ))}
+                    </ol>
+                  </>
+                ) : null}
+                <h4 className="jd-hsub">{how.us}</h4>
+                <ol>
+                  {how.usSteps.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ol>
+              </details>
+            }
+          >
+            <h2>{jt.aboutPosition}</h2>
+            {opening ? <p>{opening}</p> : null}
+          </JdAdvert>
 
-            {/* Tablet and phone: the actions under Key facts; Check if I fit is in the bar at the bottom. */}
-            <div className="card mj-acts mj-acts-in">
-              {/* ORDER 695: Recommend me is only the result of Check if I fit, never a button at rest. */}
-              {payButton("btn ghost")}
-              {applyButton}
-            </div>
-
-            {/* ORDER 659: the advert, in the language chosen at the top of the page. */}
-            <AdvertText job={job} lang={lang} />
-
-            {/* His words, 8 December 2026: Report this advert sits under the advert, not under the similar jobs. */}
-            {/* ORDER 1134: a div, not a paragraph. Report this advert carries a dialog with a form; inside a
-                paragraph the browser closed the paragraph at the dialog, the server markup no longer matched, and
-                React threw error 418 and drew the page again. */}
-            <div className="mj-foot">
+          <section className="jd-sec">
+            {/* ORDER 1134: a div, not a paragraph: Report this advert carries a dialog with a form. */}
+            <div className="jd-meta-line">
               <span>{t.jobIdFrom(job.id)}</span>
               <ReportAdvert id={job.id} lang={lang} />
             </div>
+          </section>
 
-            {/* ORDER 688: a job that asks for Norwegian offers a course recommendation, on request. */}
-            <NorwegianCourseBox job={job} lang={lang} />
+          {/* ORDER 688: a job that asks for Norwegian offers a course recommendation, on request. */}
+          {job.norwegianRequired ? (
+            <section className="jd-sec">
+              <NorwegianCourseBox job={job} lang={lang} />
+            </section>
+          ) : null}
 
-            <PhoneGroups className="mj-more">
-              <details className="mj-grp" data-key="help" open>
-                <summary className="mj-grp-s">{t.goldTitle}</summary>
-                <div className="card mj-gold">
-                  <h2 className="mj-h2 mj-grp-h">{t.goldTitle}</h2>
-                  <p>
-                    <b>{t.bigAdvantageLabel}</b> {t.bigAdvantage}
-                  </p>
-                  <ol className="mj-steps">
-                    <li>
-                      <span aria-hidden="true">1</span>
-                      {t.step1}
-                    </li>
-                    <li>
-                      <span aria-hidden="true">2</span>
-                      {t.step2}
-                    </li>
-                    <li>
-                      <span aria-hidden="true">3</span>
-                      {t.step3}
-                    </li>
-                  </ol>
-                </div>
-              </details>
-              {where ? (
-                <details className="mj-grp" data-key="where" open>
-                  <summary className="mj-grp-s">{t.whereTitle}</summary>
-                  <WhereTheJobIs job={job} placeLine={v.placeLine} lang={lang} />
-                </details>
-              ) : null}
-              {similar ? (
-                <details className="mj-grp" data-key="more" open>
-                  <summary className="mj-grp-s">{t.moreJobs(tradeName(job.trade, lang).toLowerCase())}</summary>
-                  <SimilarJobs job={job} lang={lang} />
-                </details>
-              ) : null}
-            </PhoneGroups>
-          </div>
-
-          {/* Computer: each action once, in a card that stays on screen. */}
-          <aside className="mj-side" aria-label={t.actions}>
-            <div className="card mj-acts">
-              <CheckIfIFitButton id={job.id} fit={fit} className="btn gold" lang={lang} trade={job.trade} />
-              {payButton("btn ghost")}
-              {applyButton}
-            </div>
-            {/* His words, 17 December 2026: on a computer the four reactions sit right under Søk direkte. */}
-            <MarketReactions id={job.id} title={v.title} place={job.place} pay={v.payStated ? v.pay : null} hearts={job.hearts} shares={job.shares} lang={lang} />
-          </aside>
+          <section className="jd-sec">
+            <h2>{t.goldTitle}</h2>
+            <p className="jd-prose" style={{ margin: 0 }}>
+              <b>{t.bigAdvantageLabel}</b> {t.bigAdvantage}
+            </p>
+            <ol className="jd-steps">
+              <li>{t.step1}</li>
+              <li>{t.step2}</li>
+              <li>{t.step3}</li>
+            </ol>
+          </section>
         </div>
-      </section>
-
-      {/* Tablet and phone: the same four down the right edge, above the bottom bar. */}
-      <MarketReactions id={job.id} title={v.title} place={job.place} pay={v.payStated ? v.pay : null} hearts={job.hearts} shares={job.shares} lang={lang} />
-
-      {/* Tablet and phone: Check if I fit always in reach. */}
-      <div className="jobbar">
-        {/* His words, 21 December 2026: Back in reach on a phone without covering the advert, so it sits in the bar. */}
-        <JobBackLink className="job-fab" href={marketLangHref("/jobs", lang)} aria-label={t.openJobs}>
-          <Icon name="back" />
-        </JobBackLink>
-        <span>
-          {v.pay}
-          <small>{v.placeLine}</small>
-        </span>
-        <CheckIfIFitButton id={job.id} fit={fit} className="btn gold" lang={lang} trade={job.trade} />
       </div>
+
+      <JdMoreJobs
+        heading={t.moreJobs(tradeName(job.trade, lang).toLowerCase())}
+        rows={rows}
+        chips={[{ href: marketLangHref("/jobs", lang), label: t.seeEveryJob }]}
+      />
+
+      <JdHelpbar preset={contactPreset} />
+
+      {/* DO 10: alerts, Back, Apply at the employer and Check fit, the only gold button. */}
+      <div className="jd-pbar mkt">
+        <div className="jd-pin">
+          <JdAlertsButton lang={lang} />
+          <JobBackLink className="jd-btn ghost bk" href={marketLangHref("/jobs", lang)} aria-label={t.openJobs}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m15 6-6 6 6 6" />
+            </svg>
+            <span>{jt.back}</span>
+          </JobBackLink>
+          {applyButton}
+          <CheckIfIFitButton id={job.id} fit={fit} className="btn gold" lang={lang} trade={job.trade} />
+        </div>
+      </div>
+
+      <JdPopups kind="market" trade={trade} city={placePoint(job.place)?.name ?? null} refId={job.id} />
     </main>
   );
 }

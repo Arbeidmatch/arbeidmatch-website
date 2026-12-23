@@ -93,7 +93,8 @@ describe("ORDER 695: Recommend me only as the result, Check if I fit at rest", (
   it("the market job page has no Recommend me button", () => {
     const page = read("src/app/jobs/m/[id]/page.tsx");
     expect(page).not.toContain("<RecommendButton");
-    expect(page.match(/<CheckIfIFitButton /g)).toHaveLength(2);
+    // ORDER 1285: Check fit is the band's one gold button on every width.
+    expect(page.match(/<CheckIfIFitButton /g)).toHaveLength(1);
   });
 });
 

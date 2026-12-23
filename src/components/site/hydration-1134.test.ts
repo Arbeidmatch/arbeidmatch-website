@@ -54,6 +54,7 @@ describe("the market job page nests valid HTML (ORDER 1134)", () => {
     const src = read("src", "app", "jobs", "m", "[id]", "page.tsx");
     const paragraphs = src.match(/<p[\s>][\s\S]*?<\/p>/g) ?? [];
     for (const p of paragraphs) expect(p).not.toContain("<ReportAdvert");
-    expect(src).toMatch(/<div className="mj-foot">\s*<span>[\s\S]*?<ReportAdvert[\s\S]*?<\/div>/);
+    // ORDER 1285: the Job ID line of the approved page is a div too.
+    expect(src).toMatch(/<div className="jd-meta-line">\s*<span>[\s\S]*?<ReportAdvert[\s\S]*?<\/div>/);
   });
 });

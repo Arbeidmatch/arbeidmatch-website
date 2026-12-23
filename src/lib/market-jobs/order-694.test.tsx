@@ -78,12 +78,13 @@ const PAGE = readFileSync(join(process.cwd(), "src/app/jobs/m/[id]/page.tsx"), "
 
 describe("the order of the blocks (step 2)", () => {
   it("band, Key facts, the advert with Report this advert under it (8 December 2026), the course box, How we recommend, Where, More jobs", () => {
+    // ORDER 1285: the approved job page of 23 December 2026; Where the job is lives under View more (JdAdvert).
     const at = (s: string) => {
-      const i = PAGE.indexOf(s, PAGE.indexOf('<section className={`dark band'));
+      const i = PAGE.indexOf(s, PAGE.indexOf('<section className="jd-hero">'));
       expect(i, s).toBeGreaterThan(0);
       return i;
     };
-    const order = ["<KeyFacts", "<AdvertText", "t.jobIdFrom(job.id)", "<ReportAdvert", "<NorwegianCourseBox", 'data-key="help"', 'data-key="where"', 'data-key="more"'].map(at);
+    const order = ["{facts.map(", "<JdAdvert", "t.jobIdFrom(job.id)", "<ReportAdvert", "<NorwegianCourseBox", "{t.goldTitle}", "<JdMoreJobs"].map(at);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
@@ -95,18 +96,13 @@ describe("the order of the blocks (step 2)", () => {
   });
 
   it("each action once per width: the side card on a computer, the inline card and the bar below it", () => {
-    const side = PAGE.slice(PAGE.indexOf('<aside className="mj-side"'), PAGE.indexOf("</aside>"));
-    // ORDER 695: the button is CheckIfIFitButton, and Recommend me is no longer beside it.
-    expect(side.match(/<CheckIfIFitButton /g)).toHaveLength(1);
-    expect(side).not.toContain("<RecommendButton");
-    expect(side).toContain('payButton("btn ghost")');
-    expect(side).toContain("{applyButton}");
-    const inline = PAGE.slice(PAGE.indexOf("mj-acts mj-acts-in"), PAGE.indexOf("<AdvertText"));
-    expect(inline).not.toContain("checkIfIFit");
-    expect(inline).toContain("{applyButton}");
-    const bar = PAGE.slice(PAGE.indexOf('<div className="jobbar">'));
+    // ORDER 1285 DO 10: one fixed band on every width: alerts, Back, Apply at the employer, Check fit.
+    const bar = PAGE.slice(PAGE.indexOf('<div className="jd-pbar mkt">'));
+    expect(PAGE.match(/<CheckIfIFitButton /g)).toHaveLength(1);
     expect(bar.match(/<CheckIfIFitButton /g)).toHaveLength(1);
-    expect(bar).not.toContain("applyButton");
+    expect(PAGE).not.toContain("<RecommendButton");
+    expect(PAGE.split("{applyButton}").length - 1).toBe(1);
+    expect(bar.indexOf("{applyButton}")).toBeLessThan(bar.indexOf("<CheckIfIFitButton"));
   });
 
   it("the apply button keeps its Norwegian label in every language", () => {
@@ -237,10 +233,9 @@ describe("the photo frame (step 11)", () => {
   });
 
   it("with a photo the title sits on it and the band holds only the back link and language", () => {
-    const band = PAGE.slice(PAGE.indexOf('<section className={`dark band'), PAGE.indexOf('<section className="sec">', PAGE.indexOf('<section className={`dark band')));
-    expect(band).toContain("{photo ? null : (");
-    const main = PAGE.slice(PAGE.indexOf('<div className="mj-main">'), PAGE.indexOf("<KeyFacts"));
-    expect(main).toContain('className="mj-photo"');
-    expect(main).toContain("{heading}");
+    // ORDER 1285 DO 2: the photo beside the title in the hero, whole, in its own proportions.
+    const hero = PAGE.slice(PAGE.indexOf('<section className="jd-hero">'), PAGE.indexOf('<div className="jd-wrap jd-body">'));
+    expect(hero).toContain('<div className="jd-photo">');
+    expect(hero).toContain("<img src={photo.url}");
   });
 });
