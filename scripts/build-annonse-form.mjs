@@ -371,5 +371,7 @@ patch("package rules checked",
 
 patch("keeper", "</body>", `<script>\n${KEEPER}</script>\n</body>`);
 
-writeFileSync(OUT, html);
-console.log(`wrote ${OUT} (${(html.length / 1024).toFixed(0)} KiB)`);
+// Since ORDER 1275 the form itself is the new look (scripts/build-annonse-form-v4.mjs writes
+// OUT); this build still checks its patches and writes the panel and form-data.json.
+void OUT;
+void html;

@@ -139,5 +139,43 @@ window.__v4ai = () => {
     true,
   );
 
+  // The live form's links, kept: ?utkast=AM-123456 opens the draft the assistant saved
+  // (the link save_draft answers), ?ai=claude opens the window with that assistant
+  // (from Min side), ?koble= is an assistant waiting for the firm's yes on Min side:
+  // a signed-out firm signs in here first, then goes back there.
+  const q = new URLSearchParams(window.__v4query || location.search);
+  const lists = (fn, n = 0) => (window.__amL || n > 50 ? fn() : setTimeout(() => lists(fn, n + 1), 100));
+  const nr = q.get("utkast");
+  if (/^AM-\d{6}$/.test(nr || "")) {
+    fetch(`/api/annonse/ai?utkast=${encodeURIComponent(nr)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && d.ok && d.content) lists(() => apply(d.content, d.number));
+      })
+      .catch(() => {});
+  }
+  const NAME = { claude: "Claude", chatgpt: "ChatGPT", copilot: "Copilot", other: "Annen assistent" };
+  const ai = q.get("ai");
+  if (ai && NAME[ai]) setTimeout(() => V.set({ ai: 1, aiStep: 1, aiWho: NAME[ai] }), 0);
+  const koble = q.get("koble");
+  if (koble) {
+    fetch(`/api/annonse/ai?koble=${encodeURIComponent(koble)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((r) => {
+        if (!r || !r.ok) return;
+        const toPanel = () => top.location.assign(`/annonse/min-side?koble=${encodeURIComponent(koble)}`);
+        if (S.logged) return toPanel();
+        Object.assign(S, { ai: 0, aiBack: 1, acc: "login", aiWho: NAME[r.kind] || S.aiWho });
+        V.go(V.gi("Firmaet deres"));
+        const wait = setInterval(() => {
+          if (S.logged) {
+            clearInterval(wait);
+            toPanel();
+          }
+        }, 500);
+      })
+      .catch(() => {});
+  }
+
   return { check: loadGrants };
 };

@@ -12,6 +12,8 @@ window.__v4keeper = () => {
   const S = window.__S();
   const map = window.__amMap;
   if (!V || !S || !map) return;
+  // The address as it came (the assistant window reads ?utkast=, ?ai= and ?koble= after it is cleaned).
+  window.__v4query = location.search;
   const q = new URLSearchParams(location.search);
   const copyNumber = q.get("kopi");
   const copy = /^AM-\d{6}$/.test(copyNumber || "") ? copyNumber : "";

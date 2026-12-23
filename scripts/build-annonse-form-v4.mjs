@@ -10,11 +10,10 @@
 //     (the page runs framed by /annonse/skriv, which draws the site's own);
 //   - the frame fills the screen: phone layout below 900 px, desktop above;
 //   - the "Mockup only: press an example link" line is gone.
-// Not yet wired (the live form, scripts/build-annonse-form.mjs, still serves
-// /annonse/skriv): occupations and places from the real lists, sign-in and
-// registration, prices, drafts, package, send, uploads and the assistant
-// connection. Until then the output goes to public/annonse-form/ny/, which
-// nothing links to; the switch is writing it to public/annonse-form/index.html.
+// Since the switch (increment 7) this page is the advert form: it is written to
+// public/annonse-form/index.html, which /annonse/skriv frames. Its lists and pictures
+// stay in public/annonse-form/ny/. The form of 18 December 2026
+// (scripts/build-annonse-form.mjs) still builds the firm's panel and form-data.json.
 //
 // Run: node scripts/build-annonse-form-v4.mjs
 import { createHash } from "node:crypto";
@@ -24,6 +23,7 @@ import { join } from "node:path";
 const ROOT = join(import.meta.dirname, "..");
 const DIR = join(ROOT, "docs", "mockups", "annonse-form-2026-12-22");
 const OUT_DIR = join(ROOT, "public", "annonse-form", "ny");
+const OUT = join(ROOT, "public", "annonse-form", "index.html");
 // sha256 of the frozen page with LF line ends (def558... is the same page with CRLF).
 const SHA256 = "940ee08d53cc5b49c7808304dc1cb4fa5948ccfbfb46b3eeee08de756d490be0";
 
@@ -319,6 +319,24 @@ patch(
 );
 patch("hooks for the assistant", "window.__v4={prices:", "window.__v4={depOf:c=>depOf(c),fromLink:()=>fromLink(),toPakke:()=>{i=GR.findIndex(g=>g.t==='Pakke');S.pkOpen=1;S.pkStage=1;draw();$('frame').scrollTop=0},prices:");
 
+// Increment 7: the strings the patches above added, in SE/DK/EN, through the mockup's own
+// dictionary (scripts/annonse-form-v4-tr.json: exact text, or a part of a longer text).
+{
+  const tr = JSON.parse(readFileSync(join(ROOT, "scripts", "annonse-form-v4-tr.json"), "utf8"));
+  const whole = {};
+  const parts = {};
+  for (const [k, v] of Object.entries(tr)) {
+    if (k === "_parts") Object.assign(parts, v);
+    else whole[k] = v;
+  }
+  patch(
+    "more translations",
+    "const PARTS=(t,L)=>{",
+    `Object.assign(TR,${JSON.stringify(whole)});Object.assign(PARTSL,${JSON.stringify(parts)});for(const k of Object.keys(${JSON.stringify(parts)}))if(!PARTSK.includes(k))PARTSK.push(k);PARTSK.sort((a,b)=>b.length-a.length);window.__trHas=k=>!!TR[k];
+const PARTS=(t,L)=>{`,
+  );
+}
+
 // The live form's content keys, for drafts and sending (scripts/annonse-form-v4-map.mjs).
 {
   const map = readFileSync(join(ROOT, "scripts", "annonse-form-v4-map.mjs"), "utf8").replace(/\r\n/g, "\n").replace(/^export /gm, "");
@@ -371,5 +389,5 @@ for (const [from, to] of [
 
 mkdirSync(join(OUT_DIR, "img"), { recursive: true });
 for (const f of ["tiler-live.webp", "plumbing-foreman.jpg"]) copyFileSync(join(DIR, "img", f), join(OUT_DIR, "img", f));
-writeFileSync(join(OUT_DIR, "index.html"), html);
-console.log(`built public/annonse-form/ny/index.html (${html.length} bytes)`);
+writeFileSync(OUT, html);
+console.log(`built public/annonse-form/index.html (${html.length} bytes)`);
