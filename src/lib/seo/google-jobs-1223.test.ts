@@ -149,6 +149,27 @@ describe("a firm's advert", () => {
   });
 });
 
+describe("the whole advert for Google (23 December 2026)", () => {
+  it("is the English half, whole and uncut, in the JobPosting; market jobs carry none", async () => {
+    const { wholeEnglishAdvert } = await import("@/lib/job-detail/advert-split");
+    const html = "<h2>Norsk versjon</h2><p>Vi søker flislegger.</p><h2>English version</h2><p>We are looking for tilers in Trondheim.</p><h2>The employer offers</h2><ul><li>Permanent employment</li><li>Housing</li></ul>";
+    const whole = wholeEnglishAdvert(html);
+    expect(whole).toContain("Housing");
+    expect(whole).not.toContain("flislegger");
+    expect(jobPosting(own({ description_html: whole }))!.description).toBe(whole);
+    const market = readFileSync("src/app/jobs/m/[id]/page.tsx", "utf8");
+    expect(market).not.toContain("JobPosting");
+  });
+  it("keeps a plain-text advert and every line break whole, once", async () => {
+    const { wholeEnglishAdvert } = await import("@/lib/job-detail/advert-split");
+    const plain = "We are looking for tilers. Long project in Trondheim with many details that run past two hundred and forty characters, so a cut would show. Housing is provided by the employer near the site. Start in January 2027.";
+    expect(wholeEnglishAdvert(plain)).toBe(plain);
+    const lines = "<p>One<br>Two<br>Three<br>Four</p>";
+    expect(wholeEnglishAdvert(lines)).toBe(lines);
+    expect(wholeEnglishAdvert(null)).toBe("");
+  });
+});
+
 describe("/vi-soker", () => {
   it("carries no JobPosting: it recruits continuously, with no single opening", () => {
     const page = readFileSync("src/app/vi-soker/[slug]/page.tsx", "utf8");

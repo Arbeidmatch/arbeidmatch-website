@@ -1,3 +1,5 @@
+import { splitJobAdvertLanguages } from "@/lib/job-advert-languages";
+
 /**
  * ORDER 1285, his words of 23 December 2026: "o parte din anunt sa fie vizibila si cealalta sa fie pe view
  * more ca sa vedem daca acceseaza tot anuntul" and "sa nu se poata scana de catre scraper i si ai".
@@ -87,4 +89,14 @@ export function advertRest(html: string | null | undefined): string {
 export function openingText(opening: AdvertOpening | null): string {
   if (!opening) return "";
   return [opening.heading, opening.paragraph].filter(Boolean).join(". ").replace(/\.\.+/g, ".");
+}
+
+/**
+ * The whole English advert for the structured data (his decision, 23 December 2026: the complete text only for
+ * Google): the English half when the advert has two, else the advert itself, exactly as stored and never re-cut.
+ * Empty when there is no advert.
+ */
+export function wholeEnglishAdvert(html: string | null | undefined): string {
+  const halves = splitJobAdvertLanguages(html);
+  return (halves ? halves.en : (html ?? "")).trim();
 }

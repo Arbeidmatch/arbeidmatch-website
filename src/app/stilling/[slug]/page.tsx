@@ -20,6 +20,7 @@ import { LIST_TEXTS } from "@/lib/market-jobs/i18n";
 import { ownPayLine } from "@/lib/market-jobs/pay-line";
 import { fetchMarketJobs } from "@/lib/market-jobs/fetch";
 import { ownOpening } from "@/lib/job-detail/advert-payload";
+import { wholeEnglishAdvert } from "@/lib/job-detail/advert-split";
 import { openingText } from "@/lib/job-detail/advert-split";
 import { placePoint } from "@/lib/job-detail/places";
 import { JD_TEXTS, OWN_HOW_STEPS } from "@/lib/job-detail/texts";
@@ -233,7 +234,11 @@ export default async function StillingPage({ params }: Props) {
   // DO 4 and 5: the first HTML and the structured data hold the opening only; View more loads the rest.
   const opening = ownOpening(job);
   const openingHtml = opening ? `<p>${openingText(opening).replace(/</g, "&lt;")}</p>` : null;
-  const ldJob: PublicJobDetail = { ...job, description_html: openingHtml };
+  // His decision, 23 December 2026: the whole advert only for Google. The page keeps the opening with View more
+  // (ORDER 1285); the structured data carries the whole English advert, the same for every visitor (never a
+  // Googlebot-only answer, which Google calls cloaking). Assistant crawlers stay off /stilling/ in robots.txt.
+  // The English half exactly as RecOS stores it, never re-cut: the page's opening/rest split drops text on some adverts.
+  const ldJob: PublicJobDetail = { ...job, description_html: wholeEnglishAdvert(job.description_html) || openingHtml };
   const steps = model ? OWN_HOW_STEPS[model].en : null;
   const contactPreset = `about=My application${reference ? `;job=${reference}` : ""}`;
   const chips = [

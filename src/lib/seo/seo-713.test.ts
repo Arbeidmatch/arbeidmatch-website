@@ -83,9 +83,11 @@ describe("JobPosting", () => {
     const listing = readFileSync(join(process.cwd(), "src/components/jobs/JobsListing.tsx"), "utf8");
     expect(listing).not.toContain("<JobPostingJsonLd");
     const advert = readFileSync(join(process.cwd(), "src/app/stilling/[slug]/page.tsx"), "utf8");
-    // ORDER 1285, DO 5: the structured data carries only the opening the page shows.
+    // 23 December 2026, his decision: the structured data carries the whole English advert; the page keeps the opening (ORDER 1285).
     expect(advert).toContain("<JobPostingJsonLd jobs={[ldJob]} />");
-    expect(advert).toContain("const ldJob: PublicJobDetail = { ...job, description_html: openingHtml };");
+    expect(advert).toContain("const ldJob: PublicJobDetail = { ...job, description_html: wholeEnglishAdvert(job.description_html) || openingHtml };");
+    // Never a Googlebot-only answer: the page does not read the user agent.
+    expect(advert).not.toMatch(/from "next\/headers"|user-agent/i);
   });
 });
 
