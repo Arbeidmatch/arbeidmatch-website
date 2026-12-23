@@ -163,7 +163,7 @@ describe("ORDER 693: the item carries few things", () => {
 describe("ORDER 693: out of every item", () => {
   for (const view of ["list", "cards", "compact"] as const) {
     // ORDER 709: Cards draws our own card, which carries the Norwegian word, the badge, the course line, the employer line and the arrow.
-    if (view !== "cards") it(`${view}: no Job ID, no arrow, no Norwegian trade word, no benefits, no pills, no course line, no "local employer"`, () => {
+    if (view === "compact") it(`${view}: no Job ID, no arrow, no Norwegian trade word, no benefits, no pills, no course line, no "local employer"`, () => {
       // The id is in the advert's address only, never in what the item shows.
       const out = html(view).replace(/ href="[^"]*"/g, "");
       expect(out).not.toContain("M-561");
@@ -176,7 +176,8 @@ describe("ORDER 693: out of every item", () => {
       expect(out).not.toMatch(/New today|Experience/);
     });
 
-    if (view === "cards") it("cards: no Job ID, no benefits, no New today or Experience line", () => {
+    // ORDER 1284: the List row of look B carries the Norwegian word, who employs and "See the job", as Cards does.
+    if (view !== "compact") it(`${view}: no Job ID, no benefits, no New today or Experience line`, () => {
       const out = html(view).replace(/ href="[^"]*"/g, "");
       expect(out).not.toContain("M-561");
       expect(out).not.toMatch(/Job ID/);
@@ -202,16 +203,16 @@ describe("ORDER 693: out of every item", () => {
 });
 
 describe("ORDER 693: the three views", () => {
-  it("List: the facts stand in three columns, and a job without a language leaves its column empty", () => {
+  it("List (ORDER 1284, look B): domain, title, Norwegian word, place, employer, positions, tags, then the deadline and See the job", () => {
     const out = html("list");
     expect(out).toContain('class="jv jv-list"');
-    expect(out).toContain('<span class="jv-c1">Ringerike, the Oslo area</span><span class="jv-c2">Norwegian required</span><span class="jv-c3">3 positions</span>');
-    expect(out).toContain('<span class="jv-c1">Oslo</span><span class="jv-c2"></span><span class="jv-c3">2 positions</span>');
+    expect(out).toMatch(/class="jb-job jv-a".*jb-trade">Construction<.*jb-title"[^>]*>Carpenter - Ringerike<.*Norwegian: Tømrer.*Ringerike, the Oslo area.*Local employer.*3 positions.*jb-tag">EU\/EEA<.*jb-tag nr">Norwegian required<.*Apply as soon as possible.*See the job/s);
+    expect(out).toMatch(/Apply by 17\.12\.2026<small>Deadline<\/small>/);
   });
 
-  it("List: Housing provided in green only on the job whose advert says so", () => {
+  it("List: Housing provided only on the job whose advert says so", () => {
     const out = html("list");
-    expect(out.match(/class="jv-plus">Housing provided/g)).toHaveLength(1);
+    expect(out.match(/class="jb-tag">Housing provided/g)).toHaveLength(1);
   });
 
   it("Cards (ORDER 709): our own card's frame, the trade's slot, title, place and employer, positions, counts, then the apply-by line under a line", () => {
@@ -228,21 +229,20 @@ describe("ORDER 693: the three views", () => {
     expect(out).not.toContain("jv-slot");
   });
 
-  it("the view a device remembers is read safely; anything else is Cards (ORDER 709)", () => {
-    expect(parseListView("list")).toBe("list");
+  it("the view a device remembers is read safely; anything else is the List of look B (ORDER 1284)", () => {
+    expect(parseListView("cards")).toBe("cards");
     expect(parseListView("compact")).toBe("compact");
-    expect(parseListView("grid")).toBe("cards");
-    expect(parseListView(null)).toBe("cards");
+    expect(parseListView("grid")).toBe("list");
+    expect(parseListView(null)).toBe("list");
   });
 
-  it("the page draws Cards first (ORDER 709), with the switch and the line about local employers once above the list", () => {
+  it("the page draws the List first (ORDER 1284), with the switch above it", () => {
     const state = parseFilters({});
     const out = renderToStaticMarkup(
       <JobsListing ok heading="Jobs" lede="" list={buildJobList([], [card(), NO_LANGUAGE], state, "en")} state={state} path="/jobs" lang="en" withMarket />,
     );
-    expect(out).toContain('class="jv jv-cards"');
-    expect(out.match(/With local employers in Norway/g)).toHaveLength(1);
-    expect(out).toMatch(/aria-pressed="true"[^>]*>(?:(?!<\/button>).)*Cards<\/button>/);
+    expect(out).toContain('class="jv jv-list"');
+    expect(out).toMatch(/aria-pressed="true"[^>]*>(?:(?!<\/button>).)*List<\/button>/);
     expect(out).toContain("Cards</button>");
     expect(out).toContain("Compact</button>");
   });
@@ -258,7 +258,7 @@ describe("ORDER 693: the three views", () => {
 
   it("the switch's words in Norwegian and Romanian", () => {
     const state = parseFilters({});
-    for (const [lang, words] of [["no", ["Liste", "Kort", "Kompakt", "Hos lokale arbeidsgivere i Norge"]], ["ro", ["Listă", "Carduri", "Compact", "La angajatori locali din Norvegia"]]] as const) {
+    for (const [lang, words] of [["no", ["Liste", "Kort", "Kompakt"]], ["ro", ["Listă", "Carduri", "Compact"]]] as const) {
       const out = renderToStaticMarkup(
         <JobsListing ok heading="Jobs" lede="" list={buildJobList([], [card()], state, lang)} state={state} path="/jobs" lang={lang} withMarket />,
       );
@@ -273,7 +273,7 @@ describe("ORDER 693: photo-ready", () => {
 
   it("List: a small picture in the slot, with no text on it, its crop keeping the focus point", () => {
     const out = html("list", withPhoto);
-    expect(out).toMatch(/<img class="jv-slot jv-ph" src="\/jobs\/test-photo.jpg" alt=""[^>]*object-position:40% 30%/);
+    expect(out).toMatch(/<span class="jb-ph"><img class="jv-slot jv-ph" src="\/jobs\/test-photo.jpg" alt=""[^>]*object-position:40% 30%/);
   });
 
   it("Cards (ORDER 709): the photo is the top of our own card's frame, its crop keeping the focus point", () => {

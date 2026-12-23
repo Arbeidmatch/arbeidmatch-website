@@ -13,7 +13,8 @@
  * Pure: the server's first screen and the browser's filtered list draw the same
  * item from the same index row.
  */
-import { applyByValue, capitalised, fixedPhrase, MARKET_TEXTS, payText, shortDateText, tradeName, VIEW_TEXTS, type MarketLang } from "./i18n";
+import { applyByValue, capitalised, fixedPhrase, LIST_TEXTS, MARKET_TEXTS, marketDomain, payText, shortDateText, tradeName, VIEW_TEXTS, type MarketLang } from "./i18n";
+import { countryOf, type JobCountry } from "./filters";
 import type { OwnRow } from "./job-index";
 import { marketJobPath } from "./pure";
 import { marketLangHref } from "./i18n";
@@ -49,7 +50,41 @@ export type JobItem = {
   privateTest: boolean;
   /** One of our own jobs: its id, for a staff member's Change picture link. */
   ownId: string | null;
+  /* ORDER 1284: the row of the approved look B (23.12.2026). */
+  /** The line above the title: the job's domain (Construction, Electrical...). */
+  domain: string | null;
+  /** The row's title: our job's role (never the city), a market advert's "Trade - Town". */
+  title: string;
+  /** The Norwegian word under the title, when it is another than the title. */
+  norwegian: string | null;
+  country: JobCountry;
+  /** Who employs, as the row says it; "ours" draws it in gold. */
+  employer: { label: string; ours: boolean } | null;
+  /** EU/EEA, and "Norwegian required" in navy. */
+  tags: Array<{ label: string; strong: boolean }>;
+  /** The deadline as dd.mm.yyyy, or null. */
+  due: string | null;
 };
+
+/** yyyy-mm-dd as dd.mm.yyyy (his rule of 7 December 2026: every date with day, month and year). */
+export function ddmmyyyy(iso: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : null;
+}
+
+/**
+ * ORDER 1284, his rule of 23.12.2026: the title of one of our own jobs is the
+ * role only, never the city ("Plasterer - Trondheim" is "Plasterer"); the city
+ * stays in the place line.
+ */
+export function roleOnly(title: string, location: string | null | undefined): string {
+  const t = title.trim();
+  const place = (location ?? "").split(/[,(]/)[0].trim().toLowerCase();
+  const m = /^(.*\S)\s*(?: - |, |\u2013|\u2014)\s*([^-,]+)$/u.exec(t);
+  if (!m || !place) return t;
+  const tail = m[2].trim().toLowerCase();
+  return tail === place || place.startsWith(tail) || tail.startsWith(place) ? m[1].trim() : t;
+}
 
 /** ORDER 693: the frozen test photo of the approved mockup, shown only on a private test list with ?testphoto=1. */
 export const TEST_PHOTO: JobPhoto = { url: "/jobs/test-photo.jpg", focusX: 50, focusY: 30 };
@@ -125,6 +160,13 @@ export function marketItem(card: MarketSiteCard, lang: MarketLang, opts: { priva
     photo: photoOf(card.photo) ?? (opts.testPhoto && privateTest ? TEST_PHOTO : null),
     privateTest,
     ownId: null,
+    domain: marketDomain(card.trade.key, lang),
+    title: card.place?.trim() ? `${trade} - ${card.place.trim()}` : trade,
+    norwegian: lang === "no" ? null : capitalised(card.trade.no.trim()) || null,
+    country: "norway",
+    employer: { label: capitalised(t.localEmployer), ours: false },
+    tags: [{ label: t.euEea, strong: false }, ...(card.norwegianRequired === true ? [{ label: t.norwegianRequired, strong: true }] : [])],
+    due: card.applyAsap === true ? null : ddmmyyyy(card.applyByDate),
   };
 }
 
@@ -151,5 +193,17 @@ export function ownItem(job: OwnRow, lang: MarketLang): JobItem {
     photo: job.image_kind === "card" ? null : photoOf({ url: job.image, focusX: 50, focusY: 28 }),
     privateTest: false,
     ownId: job.id,
+    domain: (job.category ?? "").trim() || null,
+    title: roleOnly(trade, job.location),
+    norwegian: lang === "no" ? null : (job.trade_no ?? "").trim() || null,
+    country: countryOf(job.country),
+    employer:
+      job.engagement === "staffing"
+        ? { label: LIST_TEXTS[lang].employedByUs, ours: true }
+        : job.engagement === "recruitment"
+          ? { label: LIST_TEXTS[lang].networkPartner, ours: false }
+          : null,
+    tags: [{ label: t.euEea, strong: false }, ...(job.public_requires_norwegian === true ? [{ label: t.norwegianRequired, strong: true }] : [])],
+    due: job.apply_asap === true ? null : ddmmyyyy(job.application_deadline ?? null),
   };
 }

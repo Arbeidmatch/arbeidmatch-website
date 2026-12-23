@@ -14,7 +14,7 @@ const EVENT = "am-jobs-view";
 /** The choice of this visit when the browser refuses storage. */
 let memo: ListView | null = null;
 
-export const DEFAULT_VIEW: ListView = "cards";
+export const DEFAULT_VIEW: ListView = "list";
 
 export function parseListView(raw: unknown): ListView {
   return typeof raw === "string" && (LIST_VIEWS as readonly string[]).includes(raw) ? (raw as ListView) : DEFAULT_VIEW;

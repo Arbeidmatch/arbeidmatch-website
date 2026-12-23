@@ -29,6 +29,9 @@ export async function GET(request: NextRequest) {
   if (!board.ok || !board.glimt) {
     return NextResponse.json({ error: "board_unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
-  const jobs = glimtFeedJobs(board.jobs.map(glimtJobOf), market.jobs, board.glimt.trades ?? []);
+  // ORDER 1284: the Recommended order of the list: our staffing jobs, then our recruitment jobs, then the rest, each as the board sends them.
+  const rank = (j: (typeof board.jobs)[number]) => (j.engagement === "staffing" ? 0 : j.engagement === "recruitment" ? 1 : 2);
+  const own = [...board.jobs].sort((a, b) => rank(a) - rank(b));
+  const jobs = glimtFeedJobs(own.map(glimtJobOf), market.jobs, board.glimt.trades ?? []);
   return NextResponse.json({ jobs }, { headers: { "Cache-Control": preview ? "private, no-store" : !board.firmUnavailable && market.ok && market.jobs.length ? PUBLIC_CACHE : "no-store" } });
 }

@@ -137,15 +137,16 @@ describe("ORDER 709: the photo slot", () => {
 });
 
 describe("ORDER 709: the Norwegian word and the first view", () => {
-  it("shows in Cards and not in List or Compact", () => {
+  it("shows in Cards and in the List row of look B (ORDER 1284), not in Compact", () => {
     const entries: IndexEntry[] = [{ kind: "market", card: card() }];
     expect(html(entries, "cards")).toContain("Tømrer");
-    for (const view of ["list", "compact"] as const) expect(html(entries, view).replace(/ href="[^"]*"/g, "")).not.toMatch(/tømrer/i);
+    expect(html(entries, "list")).toContain("Norwegian: Tømrer");
+    expect(html(entries, "compact").replace(/ href="[^"]*"/g, "")).not.toMatch(/tømrer/i);
   });
 
-  it("the first visit opens Cards; a stored choice wins", () => {
-    expect(DEFAULT_VIEW).toBe("cards");
-    expect(parseListView(null)).toBe("cards");
+  it("ORDER 1284: the first visit opens the List of the approved look B; a stored choice wins", () => {
+    expect(DEFAULT_VIEW).toBe("list");
+    expect(parseListView(null)).toBe("list");
     expect(parseListView("list")).toBe("list");
     expect(parseListView("compact")).toBe("compact");
   });

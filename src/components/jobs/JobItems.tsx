@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 
 import { Icon } from "@/components/site/Icon";
-import { capitalised, isBuildingTrade, LIST_TEXTS, MARKET_TEXTS, marketDomain, type ListView, type MarketLang } from "@/lib/market-jobs/i18n";
+import { capitalised, isBuildingTrade, LIST_TEXTS, MARKET_TEXTS, marketDomain, VIEW_TEXTS, type ListView, type MarketLang } from "@/lib/market-jobs/i18n";
+import { FILTER_TEXTS } from "@/lib/market-jobs/filter-texts";
+import type { JobCountry } from "@/lib/market-jobs/filters";
 import type { IndexEntry } from "@/lib/market-jobs/job-index";
 import { marketItem, ownItem, photoPosition, type JobItem } from "@/lib/market-jobs/list-item";
 import { staffPictureUrl } from "@/lib/market-jobs/pure";
@@ -85,24 +87,114 @@ function Wrap({ item, className, children }: { item: JobItem; className: string;
   );
 }
 
-function ListRow({ item, lang, first = false }: { item: JobItem; lang: MarketLang; first?: boolean }) {
+/** ORDER 1284: the flags of the approved mockup, drawn as SVG (never emoji), named for a screen reader. */
+export function CountryFlag({ country, label }: { country: JobCountry; label: string }) {
+  if (country === "denmark")
+    return (
+      <svg className="jb-flag" viewBox="0 0 37 28" role="img" aria-label={label}>
+        <rect width="37" height="28" fill="#C8102E" />
+        <path d="M12 0h4v28h-4zM0 12h37v4H0z" fill="#fff" />
+      </svg>
+    );
+  if (country === "sweden")
+    return (
+      <svg className="jb-flag" viewBox="0 0 16 10" role="img" aria-label={label}>
+        <rect width="16" height="10" fill="#006AA7" />
+        <path d="M5 0h2v10H5zM0 4h16v2H0z" fill="#FECC02" />
+      </svg>
+    );
   return (
-    <Wrap item={item} className="jv-row">
-      <Slot item={item} first={first} />
-      <span className="jv-mn">
-        <Title item={item} lang={lang} />
-        {item.pay ? <span className="jv-pay">{item.pay}</span> : null}
-        {/* Each fact in its own column, so they stand under each other from job to job; an empty one stays empty. */}
-        <span className="jv-cols">
-          <span className="jv-c1">{item.place ?? ""}</span>
-          <span className="jv-c2">{item.language ?? ""}</span>
-          <span className="jv-c3">{item.positions ?? ""}</span>
-        </span>
-        {item.housing ? <span className="jv-plus">{item.housing}</span> : null}
+    <svg className="jb-flag" viewBox="0 0 22 16" role="img" aria-label={label}>
+      <rect width="22" height="16" fill="#BA0C2F" />
+      <path d="M6 0h4v16H6zM0 6h22v4H0z" fill="#fff" />
+      <path d="M7 0h2v16H7zM0 7h22v2H0z" fill="#00205B" />
+    </svg>
+  );
+}
+
+const PIN = "M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z";
+const BUILDING = "M4 21V5l8-3v19M12 9h8v12M8 9v.01M8 13v.01M8 17v.01M16 13v.01M16 17v.01";
+const PERSON = "M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6";
+
+function MetaIcon({ d, circle }: { d: string; circle?: [number, number, number] }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <path d={d} />
+      {circle ? <circle cx={circle[0]} cy={circle[1]} r={circle[2]} /> : null}
+    </svg>
+  );
+}
+
+/**
+ * ORDER 1284: one row of the approved look B (23.12.2026): the photo, the
+ * domain, the title, the Norwegian word, the place with the country's flag on
+ * All countries, who employs, the positions, the tags, and on the right the
+ * salary or the deadline and "See the job".
+ */
+function ListRow({ item, lang, first = false, flags = false }: { item: JobItem; lang: MarketLang; first?: boolean; flags?: boolean }) {
+  const t = FILTER_TEXTS[lang];
+  return (
+    <Wrap item={item} className="jb-job">
+      <span className="jb-ph">
+        <Slot item={item} first={first} />
       </span>
-      <span className="jv-en">
-        {item.applyBy ? <span className="jv-ap">{item.applyBy}</span> : null}
+      <span className="jb-mid">
+        <span className="jb-trade">{item.domain ?? "\u00a0"}</span>
+        <b className="jb-title" lang={item.tradeLang}>
+          {item.title}
+          {item.privateTest ? <span className="mj-test jv-test">{MARKET_TEXTS[lang].privateTest}</span> : null}
+        </b>
+        <span className="jb-no">{item.norwegian ? `${t.norwegianWord}: ${item.norwegian}` : "\u00a0"}</span>
+        <span className="jb-meta">
+          {item.place ? (
+            <span>
+              {flags ? <CountryFlag country={item.country} label={t.countryOpt[item.country]} /> : null}
+              <MetaIcon d={PIN} circle={[12, 9, 2.5]} />
+              {item.place}
+            </span>
+          ) : null}
+          {item.employer ? (
+            item.employer.ours ? (
+              <span className="jb-ours">{item.employer.label}</span>
+            ) : (
+              <span>
+                <MetaIcon d={BUILDING} />
+                {item.employer.label}
+              </span>
+            )
+          ) : null}
+          {item.positions ? (
+            <span>
+              <MetaIcon d={PERSON} circle={[12, 8, 4]} />
+              {item.positions}
+            </span>
+          ) : null}
+        </span>
+        <span className="jb-tags">
+          {item.tags.map((tag) => (
+            <span key={tag.label} className={tag.strong ? "jb-tag nr" : "jb-tag"}>
+              {tag.label}
+            </span>
+          ))}
+          {item.housing ? <span className="jb-tag">{item.housing}</span> : null}
+        </span>
+      </span>
+      <span className="jb-side">
+        {item.pay ? <span className="jb-pay">{item.pay}</span> : null}
+        {item.due ? (
+          <span className="jb-due">
+            {VIEW_TEXTS[lang].applyBy(item.due)}
+            <small>{t.deadlineWord}</small>
+          </span>
+        ) : null}
+        {!item.pay && !item.due && item.applyBy ? <span className="jb-due">{item.applyBy}</span> : null}
         <ItemCounts item={item} lang={lang} />
+        <span className="jb-go">
+          {t.seeJob}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </span>
       </span>
     </Wrap>
   );
@@ -191,6 +283,7 @@ export function JobItems({
   testPhoto = false,
   staffPictures = false,
   ats = "",
+  flags = false,
 }: {
   entries: readonly IndexEntry[];
   view: ListView;
@@ -199,6 +292,8 @@ export function JobItems({
   testPhoto?: boolean;
   staffPictures?: boolean;
   ats?: string;
+  /** ORDER 1284: on All countries every row shows its country's flag beside the place. */
+  flags?: boolean;
 }) {
   const items = itemsOf(entries, lang, { privateTest, testPhoto });
   if (view === "cards") {
@@ -215,7 +310,7 @@ export function JobItems({
     );
   }
   const one = (item: JobItem, i: number) => {
-    const body = view === "list" ? <ListRow item={item} lang={lang} first={i === 0} /> : <CompactRow item={item} lang={lang} />;
+    const body = view === "list" ? <ListRow item={item} lang={lang} first={i === 0} flags={flags} /> : <CompactRow item={item} lang={lang} />;
     return staffPictures && item.ownId ? (
       <div key={item.key} className="jv-staff">
         {body}

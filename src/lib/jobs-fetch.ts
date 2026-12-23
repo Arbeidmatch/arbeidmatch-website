@@ -156,6 +156,25 @@ export type PublicJob = {
   trade_no?: string | null;
   /** A firm advert from JobbOS opens at its own page (/jobb/<slug>), not /stilling/. */
   href?: string | null;
+
+  /**
+   * ORDER 1284: the facts the /jobs filters read. ORDER 1277 adds employment_type,
+   * full_time, apply_asap, application_deadline and required_certificates to the
+   * RecOS public list; until it lands they are absent and the job simply matches
+   * none of those options.
+   */
+  employment_type?: string | null;
+  full_time?: boolean | null;
+  experience_level_required?: string | null;
+  required_certificates?: string[] | string | null;
+  application_deadline?: string | null;
+  apply_asap?: boolean | null;
+  /**
+   * ORDER 1284: a firm advert's paid "Fremhevet" (featured_7d) days. RecOS does
+   * not send them on 23.12.2026; until it does, the Sponsored box is never drawn.
+   */
+  featured_until?: string | null;
+  featured_purchased_at?: string | null;
 };
 
 export type Industry = "construction" | "automotive" | "industry" | "electrical";

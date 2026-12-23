@@ -4,102 +4,95 @@ import { Fragment, useEffect, useMemo, useRef, useState, useTransition, type Rea
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { NavLink } from "@/components/site/NavLink";
 import {
+  COUNTRIES,
+  DISTANCES,
   PER_PAGE_CHOICES,
-  agreedCount,
   chosenCount,
   clearedFilters,
   filtersHref,
+  filtersQuery,
   matches,
   optionCount,
-  payOn,
   withChange,
+  type CountryOption,
+  type Distance,
   type FilterOptions,
   type FilterState,
   type Group,
+  type JobCountry,
   type JobFacts,
-  type PayUnit,
   type SortKey,
 } from "@/lib/market-jobs/filters";
 import { publishListLink, resetListLink, type ListChip } from "@/lib/glimt/list-link";
-import { FILTER_TEXTS, formatNok, type FilterTexts } from "@/lib/market-jobs/filter-texts";
-import { VIEW_TEXTS, type MarketLang } from "@/lib/market-jobs/i18n";
+import { FILTER_TEXTS, type FilterTexts } from "@/lib/market-jobs/filter-texts";
+import { type MarketLang } from "@/lib/market-jobs/i18n";
 import { indexItems, loadJobIndex, selectList, type IndexEntry, type IndexItem, type JobIndex } from "@/lib/market-jobs/job-index";
 import { JobItems } from "./JobItems";
 import { ListViewSwitch, useListView } from "./ListViewSwitch";
 
 const NO_IDS: string[] = [];
+const NO_ENTRIES: IndexEntry[] = [];
 
-/** Long groups show their biggest options; "Show all" opens the rest in place. */
-const SHOWN_FIRST = 4;
+/** Long groups show their biggest options; "Show all" opens the rest in place (the mockup shows five counties, six trades). */
+const TRADES_FIRST = 6;
+const PLACES_FIRST = 5;
 
-/**
- * His word, 8 December 2026: "filtrul de plata sa nu mai fie, ca multe din anunturi nu au plata spusa".
- * The pay range is not offered; an older link that carries one is read without it (filters.ts).
- */
-const PAY_FILTER: boolean = false;
-
-type GroupKey = "trade" | "place" | "language" | "qualification" | "pay" | "employment" | "apply" | "positions";
-/** The mockup's first view on a computer: the first five groups open, the last three closed. */
-const DESK_OPEN: Record<GroupKey, boolean> = { trade: true, place: true, language: true, qualification: true, pay: true, employment: false, apply: false, positions: false };
+/** Two cities of each country for the popular chips (the approved mockup); All countries shows Norway's. */
+const POPULAR_CITIES: Record<CountryOption, [string, string]> = {
+  all: ["Oslo", "Bergen"],
+  norway: ["Oslo", "Bergen"],
+  denmark: ["Copenhagen", "Aarhus"],
+  sweden: ["Stockholm", "Gothenburg"],
+};
 
 function toggle<T>(list: readonly T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 }
 
-function groupChosen(s: FilterState, g: GroupKey): number {
-  switch (g) {
-    case "trade":
-      return s.trade.length;
-    case "place":
-      return s.county.length + s.town.length;
-    case "language":
-      return s.language.length;
-    case "qualification":
-      return s.experience ? 1 : 0;
-    case "pay":
-      return payOn(s) ? 1 : 0;
-    case "employment":
-      return s.kind.length + (s.fullTime ? 1 : 0) + (s.housing ? 1 : 0);
-    case "apply":
-      return s.apply.length;
-    case "positions":
-      return s.many ? 1 : 0;
-  }
+/** ORDER 1284: switching country clears what belongs to the old one: the county, the town and the distance. */
+function withCountry(s: FilterState, country: CountryOption): FilterState {
+  return withChange(s, { country, county: [], town: [], distance: 0 });
 }
 
-function amountOf(v: string): number | null {
-  const s = v.replace(/[\s.,]/g, "");
-  return /^\d{1,9}$/.test(s) ? Number(s) : null;
-}
-
-/** One group of the column: the heading with its chosen count, and its options when open. */
-function GroupBox({ title, chosen, open, onToggle, children }: { title: string; chosen: number; open: boolean; onToggle: () => void; children: ReactNode }) {
+/** One group of the column: its title and its options, open, as in the approved mockup. */
+function GroupBox({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="jf-grp" data-open={open ? "true" : "false"}>
-      <button type="button" aria-expanded={open} onClick={onToggle}>
-        <span>{title}</span>
-        {chosen > 0 ? <span className="jf-n">{chosen}</span> : null}
-        <i aria-hidden="true">&#9662;</i>
-      </button>
-      {open ? <div className="jf-opts">{children}</div> : null}
-    </div>
+    <section className="jb-grp">
+      <h2>{title}</h2>
+      {children}
+    </section>
   );
 }
 
 /**
  * ORDER 711: a trade or town that has a page of its own carries a real link to
  * it, so a crawler follows it to the server-built page; a person's press on it
- * ticks the box and filters in place instead. Drawn in the text's own colour,
- * so the option looks exactly as before.
+ * ticks the box and filters in place instead. Drawn in the text's own colour.
  */
 const FACET_LINK_STYLE = { color: "inherit", textDecoration: "none" } as const;
 
-function Opt({ label, count, checked, onChange, sub = false, href }: { label: string; count: number; checked: boolean; onChange: () => void; sub?: boolean; href?: string }) {
+function Opt({
+  label,
+  count,
+  checked,
+  onChange,
+  sub = false,
+  href,
+  radio,
+}: {
+  label: string;
+  count?: number;
+  checked: boolean;
+  onChange: () => void;
+  sub?: boolean;
+  href?: string;
+  /** The country group is one choice: a radio of this name. */
+  radio?: string;
+}) {
   return (
-    <label className={sub ? "jf-opt jf-sub" : "jf-opt"}>
-      <input type="checkbox" checked={checked} onChange={onChange} />
+    <label className={sub ? "jb-ck jb-sub" : "jb-ck"}>
+      <input type={radio ? "radio" : "checkbox"} name={radio} checked={checked} onChange={onChange} />
       <span>
         {href ? (
           <a
@@ -117,15 +110,17 @@ function Opt({ label, count, checked, onChange, sub = false, href }: { label: st
           label
         )}
       </span>
-      <em>{count}</em>
+      {count == null ? null : <em>{count}</em>}
     </label>
   );
 }
 
 /**
- * The column of filters: on a computer beside the list, on a phone in the
- * bottom sheet. Counts are worked out here from the jobs' facts, so the number
- * beside each option is the list it gives with the other groups as they are.
+ * The column of filters, in the order of the approved mockup (23.12.2026):
+ * on a computer beside the list, on a phone in the sheet. Counts are worked out
+ * here from the jobs' facts, each with its own group left out; an option that
+ * would give no job is not drawn (a chosen one stays, so it can be removed),
+ * except the countries, which are always there.
  */
 function Rail({
   s,
@@ -133,193 +128,192 @@ function Rail({
   options,
   t,
   onChange,
-  isOpen,
-  onToggle,
-  payCommitMode,
   facetHrefs,
+  near,
+  alertsHref,
 }: {
   s: FilterState;
   facts: readonly JobFacts[];
   options: FilterOptions;
   t: FilterTexts;
   onChange: (next: FilterState) => void;
-  isOpen: (g: GroupKey) => boolean;
-  onToggle: (g: GroupKey) => void;
-  /** On a computer the pay range applies when the field is left or Enter is pressed; in the sheet as it is typed. */
-  payCommitMode: "blur" | "input";
   facetHrefs?: Record<string, string>;
+  near: { name: string; county: string | null } | null;
+  alertsHref: string;
 }) {
   const [allTrades, setAllTrades] = useState(false);
   const [allPlaces, setAllPlaces] = useState(false);
-  const [from, setFrom] = useState(s.from == null ? "" : String(s.from));
-  const [to, setTo] = useState(s.to == null ? "" : String(s.to));
-  // A range changed from outside (a chip closed, Clear all, Back): the fields follow it.
-  const [seen, setSeen] = useState({ from: s.from, to: s.to });
-  if (seen.from !== s.from || seen.to !== s.to) {
-    setSeen({ from: s.from, to: s.to });
-    setFrom(s.from == null ? "" : String(s.from));
-    setTo(s.to == null ? "" : String(s.to));
-  }
-
   const count = (g: Group, v: string) => optionCount(facts, s, g, v);
   const set = (change: Partial<FilterState>) => onChange(withChange(s, change));
-  const commitPay = (f: string, tt: string) => {
-    const nf = amountOf(f);
-    const nt = amountOf(tt);
-    if (nf !== s.from || nt !== s.to) set({ from: nf, to: nt });
-  };
+  const live = <T extends string>(g: Group, values: readonly T[], picked: readonly T[]) => values.filter((v) => picked.includes(v) || count(g, v) > 0);
 
-  const trades = allTrades ? options.trades : options.trades.filter((o, i) => i < SHOWN_FIRST || s.trade.includes(o.value));
+  const tradesLive = options.trades.filter((o) => s.trade.includes(o.value) || count("trade", o.value) > 0);
+  const trades = allTrades ? tradesLive : tradesLive.filter((o, i) => i < TRADES_FIRST || s.trade.includes(o.value));
+  const placesLive = options.places
+    .map((p) => ({ ...p, towns: p.towns.filter((tw) => s.town.includes(tw.value) || count("place", tw.value) > 0) }))
+    .filter((p) => (p.county != null && (s.county.includes(p.county) || count("place", `county:${p.county}`) > 0)) || p.towns.length > 0);
   const places = allPlaces
-    ? options.places
-    : options.places.filter(
-        (p, i) => i < SHOWN_FIRST || (p.county != null && s.county.includes(p.county)) || p.towns.some((tw) => s.town.includes(tw.value)),
-      );
+    ? placesLive
+    : placesLive.filter((p, i) => i < PLACES_FIRST || (p.county != null && s.county.includes(p.county)) || p.towns.some((tw) => s.town.includes(tw.value)));
+  const employer = live("employer", options.employer, s.employer);
+  const kind = live("kind", options.kind, s.kind);
+  const hours = live("hours", options.hours, s.hours);
+  const language = live("language", options.language, s.language);
+  const level = live("level", options.level, s.level);
+  const qual = live("qual", options.qual, s.qual);
+  const apply = live("apply", options.apply, s.apply);
+  const newToday = s.newToday || count("newToday", "") > 0;
+  const housing = s.housing || count("housing", "") > 0;
+  const many = s.many || count("many", "") > 0;
 
   return (
     <>
-      <div className="jf-head">
-        <b>{t.filters}</b>
-        <button type="button" className="jf-link" onClick={() => onChange(clearedFilters(s))}>
-          {t.clearAll}
-        </button>
-      </div>
+      <GroupBox title={t.country}>
+        {(["all", ...COUNTRIES] as const).map((c) => (
+          <Opt key={c} radio="jb-country" label={t.countryOpt[c]} checked={s.country === c} onChange={() => onChange(withCountry(s, c))} />
+        ))}
+      </GroupBox>
 
-      {options.trades.length > 0 ? (
-        <GroupBox title={t.trade} chosen={groupChosen(s, "trade")} open={isOpen("trade")} onToggle={() => onToggle("trade")}>
+      {newToday ? (
+        <GroupBox title={t.published}>
+          <Opt label={t.newToday} count={count("newToday", "")} checked={s.newToday} onChange={() => set({ newToday: !s.newToday })} />
+        </GroupBox>
+      ) : null}
+
+      {tradesLive.length > 0 ? (
+        <GroupBox title={t.trade}>
           {trades.map((o) => (
             <Opt key={o.value} href={facetHrefs?.[`trade:${o.value}`]} label={o.label} count={count("trade", o.value)} checked={s.trade.includes(o.value)} onChange={() => set({ trade: toggle(s.trade, o.value) })} />
           ))}
-          {!allTrades && trades.length < options.trades.length ? (
-            <button type="button" className="jf-link jf-more" onClick={() => setAllTrades(true)}>
+          {!allTrades && trades.length < tradesLive.length ? (
+            <button type="button" className="jb-more" onClick={() => setAllTrades(true)}>
               {t.showAllTrades}
             </button>
           ) : null}
         </GroupBox>
       ) : null}
 
-      {options.places.length > 0 ? (
-        <GroupBox title={t.where} chosen={groupChosen(s, "place")} open={isOpen("place")} onToggle={() => onToggle("place")}>
-          <p className="jf-hint">{t.whereHint}</p>
-          {places.map((p) => (
-            <div key={p.county ?? "other"}>
-              {p.county ? (
-                <Opt label={p.countyLabel ?? p.county} count={count("place", `county:${p.county}`)} checked={s.county.includes(p.county)} onChange={() => set({ county: toggle(s.county, p.county!) })} />
-              ) : null}
-              {p.towns.map((tw) => (
-                <Opt key={tw.value} href={facetHrefs?.[`town:${tw.value}`]} sub={p.county != null} label={tw.label} count={count("place", tw.value)} checked={s.town.includes(tw.value)} onChange={() => set({ town: toggle(s.town, tw.value) })} />
-              ))}
-            </div>
-          ))}
-          {!allPlaces && places.length < options.places.length ? (
-            <button type="button" className="jf-link jf-more" onClick={() => setAllPlaces(true)}>
-              {t.showAllCounties}
+      {placesLive.length > 0 ? (
+        <GroupBox title={t.placeTitle[s.country]}>
+          {places.map((p) => {
+            // A county's towns are drawn once the county is chosen or the whole list is open, so the column stays short.
+            const open = allPlaces || p.county == null || s.county.includes(p.county) || p.towns.some((tw) => s.town.includes(tw.value));
+            return (
+              <div key={p.county ?? "other"}>
+                {p.county ? (
+                  <Opt label={p.countyLabel ?? p.county} count={count("place", `county:${p.county}`)} checked={s.county.includes(p.county)} onChange={() => set({ county: toggle(s.county, p.county!) })} />
+                ) : null}
+                {open
+                  ? p.towns.map((tw) => (
+                      <Opt key={tw.value} href={facetHrefs?.[`town:${tw.value}`]} sub={p.county != null} label={tw.label} count={count("place", tw.value)} checked={s.town.includes(tw.value)} onChange={() => set({ town: toggle(s.town, tw.value) })} />
+                    ))
+                  : null}
+              </div>
+            );
+          })}
+          {!allPlaces && places.length < placesLive.length ? (
+            <button type="button" className="jb-more" onClick={() => setAllPlaces(true)}>
+              {t.showAllPlaces[s.country]}
             </button>
           ) : null}
         </GroupBox>
       ) : null}
 
-      {options.language.length > 0 ? (
-        <GroupBox title={t.language} chosen={groupChosen(s, "language")} open={isOpen("language")} onToggle={() => onToggle("language")}>
-          {options.language.map((v) => (
-            <Opt
-              key={v}
-              label={v === "english" ? t.englishWorks : t.norwegianRequired}
-              count={count("language", v)}
-              checked={s.language.includes(v)}
-              onChange={() => set({ language: toggle(s.language, v) })}
-            />
+      <GroupBox title={t.distance}>
+        <select
+          className="jb-sel"
+          aria-label={t.distance}
+          value={near ? s.distance : 0}
+          disabled={!near}
+          onChange={(e) => set({ distance: Number(e.target.value) as Distance })}
+        >
+          {DISTANCES.map((km) => (
+            <option key={km} value={km}>
+              {km ? t.withinKm(km) : t.onlyCity}
+            </option>
           ))}
-        </GroupBox>
-      ) : null}
-
-      {options.experience ? (
-        <GroupBox title={t.qualification} chosen={groupChosen(s, "qualification")} open={isOpen("qualification")} onToggle={() => onToggle("qualification")}>
-          <Opt label={t.experience} count={count("experience", "")} checked={s.experience} onChange={() => set({ experience: !s.experience })} />
-        </GroupBox>
-      ) : null}
-
-      {PAY_FILTER ? (
-      <GroupBox title={t.pay} chosen={groupChosen(s, "pay")} open={isOpen("pay")} onToggle={() => onToggle("pay")}>
-        <div className="jf-payrow">
-          <select className="jf-sel" aria-label={t.payPer} value={s.unit} onChange={(e) => set({ unit: e.target.value as PayUnit })}>
-            {(["hour", "month", "year"] as const).map((u) => (
-              <option key={u} value={u}>
-                {t.unit[u]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="jf-payrow jf-two">
-          <input
-            className="jf-inp"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            step={s.unit === "hour" ? 10 : 1000}
-            placeholder={t.from}
-            aria-label={t.from}
-            value={from}
-            onChange={(e) => {
-              setFrom(e.target.value);
-              if (payCommitMode === "input") commitPay(e.target.value, to);
-            }}
-            onBlur={() => commitPay(from, to)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commitPay(from, to);
-            }}
-          />
-          <input
-            className="jf-inp"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            step={s.unit === "hour" ? 10 : 1000}
-            placeholder={t.to}
-            aria-label={t.to}
-            value={to}
-            onChange={(e) => {
-              setTo(e.target.value);
-              if (payCommitMode === "input") commitPay(from, e.target.value);
-            }}
-            onBlur={() => commitPay(from, to)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commitPay(from, to);
-            }}
-          />
-        </div>
-        <Opt label={t.agreedToo} count={agreedCount(facts, s)} checked={s.agreed} onChange={() => set({ agreed: !s.agreed })} />
+        </select>
+        <p className="jb-hint">{near ? [near.name, near.county].filter(Boolean).join(", ") : t.distanceNeedsCity}</p>
       </GroupBox>
-      ) : null}
 
-      {options.kind.length > 0 || options.fullTime || options.housing ? (
-        <GroupBox title={t.employment} chosen={groupChosen(s, "employment")} open={isOpen("employment")} onToggle={() => onToggle("employment")}>
-          {options.kind.map((v) => (
-            <Opt key={v} label={v === "permanent" ? t.permanent : t.temporary} count={count("kind", v)} checked={s.kind.includes(v)} onChange={() => set({ kind: toggle(s.kind, v) })} />
-          ))}
-          {options.fullTime ? <Opt label={t.fullTime} count={count("fullTime", "")} checked={s.fullTime} onChange={() => set({ fullTime: !s.fullTime })} /> : null}
-          {options.housing ? <Opt label={t.housing} count={count("housing", "")} checked={s.housing} onChange={() => set({ housing: !s.housing })} /> : null}
-        </GroupBox>
-      ) : null}
-
-      {options.apply.length > 0 ? (
-        <GroupBox title={t.applyBy} chosen={groupChosen(s, "apply")} open={isOpen("apply")} onToggle={() => onToggle("apply")}>
-          {options.apply.map((v) => (
-            <Opt key={v} label={v === "date" ? t.hasDate : t.asap} count={count("apply", v)} checked={s.apply.includes(v)} onChange={() => set({ apply: toggle(s.apply, v) })} />
+      {employer.length > 0 ? (
+        <GroupBox title={t.employer}>
+          {employer.map((v) => (
+            <Opt key={v} label={t.employerOpt[v]} count={count("employer", v)} checked={s.employer.includes(v)} onChange={() => set({ employer: toggle(s.employer, v) })} />
           ))}
         </GroupBox>
       ) : null}
 
-      {options.many ? (
-        <GroupBox title={t.positions} chosen={groupChosen(s, "positions")} open={isOpen("positions")} onToggle={() => onToggle("positions")}>
+      {kind.length > 0 ? (
+        <GroupBox title={t.employment}>
+          {kind.map((v) => (
+            <Opt key={v} label={t.kindOpt[v]} count={count("kind", v)} checked={s.kind.includes(v)} onChange={() => set({ kind: toggle(s.kind, v) })} />
+          ))}
+        </GroupBox>
+      ) : null}
+
+      {hours.length > 0 ? (
+        <GroupBox title={t.hours}>
+          {hours.map((v) => (
+            <Opt key={v} label={t.hoursOpt[v]} count={count("hours", v)} checked={s.hours.includes(v)} onChange={() => set({ hours: toggle(s.hours, v) })} />
+          ))}
+        </GroupBox>
+      ) : null}
+
+      {language.length > 0 ? (
+        <GroupBox title={t.language}>
+          {language.map((v) => (
+            <Opt key={v} label={v === "english" ? t.englishWorks : t.norwegianRequired} count={count("language", v)} checked={s.language.includes(v)} onChange={() => set({ language: toggle(s.language, v) })} />
+          ))}
+        </GroupBox>
+      ) : null}
+
+      {housing ? (
+        <GroupBox title={t.housingGroup}>
+          <Opt label={t.housingOffered} count={count("housing", "")} checked={s.housing} onChange={() => set({ housing: !s.housing })} />
+        </GroupBox>
+      ) : null}
+
+      {many ? (
+        <GroupBox title={t.positions}>
           <Opt label={t.many} count={count("many", "")} checked={s.many} onChange={() => set({ many: !s.many })} />
         </GroupBox>
       ) : null}
+
+      {level.length > 0 ? (
+        <GroupBox title={t.level}>
+          {level.map((v) => (
+            <Opt key={v} label={t.levelOpt[v]} count={count("level", v)} checked={s.level.includes(v)} onChange={() => set({ level: toggle(s.level, v) })} />
+          ))}
+        </GroupBox>
+      ) : null}
+
+      {qual.length > 0 ? (
+        <GroupBox title={t.qualification}>
+          {qual.map((v) => (
+            <Opt key={v} label={t.qualOpt[v]} count={count("qual", v)} checked={s.qual.includes(v)} onChange={() => set({ qual: toggle(s.qual, v) })} />
+          ))}
+        </GroupBox>
+      ) : null}
+
+      {apply.length > 0 ? (
+        <GroupBox title={t.deadline}>
+          {apply.map((v) => (
+            <Opt key={v} label={t.applyOpt[v]} count={count("apply", v)} checked={s.apply.includes(v)} onChange={() => set({ apply: toggle(s.apply, v) })} />
+          ))}
+        </GroupBox>
+      ) : null}
+
+      <div className="jb-alert">
+        <b>{t.alertsTitle}</b>
+        <p>{t.alertsText}</p>
+        <Link className="jb-btn gold" href={alertsHref}>
+          {t.chooseAlerts}
+        </Link>
+      </div>
     </>
   );
 }
-
-/** The chosen filters as chips that close with one press. */
 
 /** The page numbers in the compact pager: the first three near the start, else the first, the current one with its neighbours, and the last. */
 export function pagesShown(page: number, pages: number): number[] {
@@ -338,28 +332,27 @@ function ArrowSvg({ d, label }: { d: string; label: string }) {
   );
 }
 
-function chipsOf(s: FilterState, options: FilterOptions, t: FilterTexts, lang: MarketLang): Array<{ key: string; label: string; next: FilterState }> {
+/** The chosen filters as chips that close with one press. */
+function chipsOf(s: FilterState, options: FilterOptions, t: FilterTexts): Array<{ key: string; label: string; next: FilterState }> {
   const out: Array<{ key: string; label: string; next: FilterState }> = [];
   const tradeLabel = new Map(options.trades.map((o) => [o.value, o.label]));
   const countyLabel = new Map(options.places.filter((p) => p.county).map((p) => [p.county!, p.countyLabel ?? p.county!]));
   const townLabel = new Map(options.places.flatMap((p) => p.towns.map((tw) => [tw.value, tw.label] as const)));
+  if (s.country !== "all") out.push({ key: "country", label: t.countryOpt[s.country], next: withCountry(s, "all") });
+  if (s.newToday) out.push({ key: "today", label: t.newToday, next: withChange(s, { newToday: false }) });
   for (const v of s.trade) out.push({ key: `t-${v}`, label: tradeLabel.get(v) ?? v, next: withChange(s, { trade: s.trade.filter((x) => x !== v) }) });
   for (const v of s.county) out.push({ key: `c-${v}`, label: countyLabel.get(v) ?? v, next: withChange(s, { county: s.county.filter((x) => x !== v) }) });
   for (const v of s.town) out.push({ key: `p-${v}`, label: townLabel.get(v) ?? v, next: withChange(s, { town: s.town.filter((x) => x !== v) }) });
+  if (s.distance) out.push({ key: "km", label: t.withinKm(s.distance), next: withChange(s, { distance: 0 }) });
+  for (const v of s.employer) out.push({ key: `e-${v}`, label: t.employerOpt[v], next: withChange(s, { employer: s.employer.filter((x) => x !== v) }) });
+  for (const v of s.kind) out.push({ key: `k-${v}`, label: t.kindOpt[v], next: withChange(s, { kind: s.kind.filter((x) => x !== v) }) });
+  for (const v of s.hours) out.push({ key: `h-${v}`, label: t.hoursOpt[v], next: withChange(s, { hours: s.hours.filter((x) => x !== v) }) });
   for (const v of s.language) out.push({ key: `l-${v}`, label: v === "english" ? t.englishWorks : t.norwegianRequired, next: withChange(s, { language: s.language.filter((x) => x !== v) }) });
-  if (s.experience) out.push({ key: "q", label: t.experience, next: withChange(s, { experience: false }) });
-  for (const v of s.kind) out.push({ key: `k-${v}`, label: v === "permanent" ? t.permanent : t.temporary, next: withChange(s, { kind: s.kind.filter((x) => x !== v) }) });
-  if (s.fullTime) out.push({ key: "ft", label: t.fullTime, next: withChange(s, { fullTime: false }) });
-  if (s.housing) out.push({ key: "h", label: t.housing, next: withChange(s, { housing: false }) });
-  for (const v of s.apply) out.push({ key: `a-${v}`, label: v === "date" ? t.hasDate : t.asap, next: withChange(s, { apply: s.apply.filter((x) => x !== v) }) });
+  if (s.housing) out.push({ key: "housing", label: t.housingOffered, next: withChange(s, { housing: false }) });
   if (s.many) out.push({ key: "m", label: t.many, next: withChange(s, { many: false }) });
-  if (payOn(s)) {
-    out.push({
-      key: "pay",
-      label: t.payChip(s.from != null ? formatNok(s.from, lang) : null, s.to != null ? formatNok(s.to, lang) : null, s.unit),
-      next: withChange(s, { from: null, to: null }),
-    });
-  }
+  for (const v of s.level) out.push({ key: `x-${v}`, label: t.levelOpt[v], next: withChange(s, { level: s.level.filter((x) => x !== v) }) });
+  for (const v of s.qual) out.push({ key: `q-${v}`, label: t.qualOpt[v], next: withChange(s, { qual: s.qual.filter((x) => x !== v) }) });
+  for (const v of s.apply) out.push({ key: `a-${v}`, label: t.applyOpt[v], next: withChange(s, { apply: s.apply.filter((x) => x !== v) }) });
   return out;
 }
 
@@ -373,14 +366,55 @@ export type LiveList = {
 export type ItemsProps = {
   /** The server's page of the list, until (or unless) the index has arrived. */
   entries: IndexEntry[];
+  /** ORDER 1284: the server's Sponsored box, until the index has arrived. */
+  sponsored?: IndexEntry[];
   ats: string;
   staffPictures: boolean;
   privateTest: boolean;
   /** The frozen test photo on a private test list (?testphoto=1); never on a public one. */
   testPhoto: boolean;
-  /** "With local employers in Norway" once above the list: only when market jobs are on it. */
+  /** Market jobs are on the list. */
   lede: boolean;
 };
+
+/** ORDER 1284: the hero of the approved look B: the title, the open count, the search of four parts, the popular chips. */
+export type HeroProps = {
+  /** A facet page's own heading; without it the title follows the country ("Jobs in Norway for skilled trades"). */
+  heading?: string;
+  /** The live count ("201 open today. New ones are added every day."), drawn bold. */
+  subline?: string;
+  lede: string;
+  /** EN | NO | RO, when the list has market jobs. */
+  langSwitch?: ReactNode;
+  eyebrow: string;
+};
+
+function SearchIcon() {
+  return (
+    <svg className="jb-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
+}
+
+function PinIcon() {
+  return (
+    <svg className="jb-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" />
+      <circle cx="12" cy="9" r="2.5" />
+    </svg>
+  );
+}
+
+function GlobeIcon() {
+  return (
+    <svg className="jb-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+    </svg>
+  );
+}
 
 export function JobFilters({
   lang,
@@ -397,6 +431,11 @@ export function JobFilters({
   live,
   items: listItems,
   ids = NO_IDS,
+  hero,
+  near = null,
+  inCountry,
+  before,
+  after,
 }: {
   lang: MarketLang;
   /** Where a changed choice goes: /jobs, or the page of a facet that is a list of its own. */
@@ -417,14 +456,20 @@ export function JobFilters({
   items: ItemsProps;
   /** ORDER 955: the id of every job the server's list leaves, held by the link to Glimt until the index has arrived. */
   ids?: string[];
+  hero: HeroProps;
+  /** ORDER 1284: the city in City as the server resolved it for the distance; null for a county or an unknown name. */
+  near?: { name: string; county: string | null } | null;
+  /** ORDER 1284: open jobs in the server's chosen country before any filter. */
+  inCountry: number;
+  /** The sign-up band above the list (a short list) and the links below it. */
+  before?: ReactNode;
+  after?: ReactNode;
 }) {
   const t = FILTER_TEXTS[lang];
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [deskOpen, setDeskOpen] = useState<Record<GroupKey, boolean>>(DESK_OPEN);
   const [sheet, setSheet] = useState(false);
   const [draft, setDraft] = useState<FilterState>(state);
-  const [sheetGroup, setSheetGroup] = useState<GroupKey | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const extra = useMemo(() => ({ lang: langParam }), [langParam]);
 
@@ -444,7 +489,7 @@ export function JobFilters({
   }, [liveUrl]);
   const items = useMemo<IndexItem[] | null>(() => (index ? indexItems(index.own, index.market, lang) : null), [index, lang]);
   // A word or place search was answered by the server, which also read the
-  // advert's whole text: the browser keeps exactly the jobs it left.
+  // advert's whole text and the distance: the browser keeps exactly the jobs it left.
   const searchedIds = useMemo(() => (state.q || state.where ? new Set(facts.map((f) => f.id)) : null), [state.q, state.where, facts]);
 
   // The choice shows at once; without the index the list follows when the server has rendered the new address.
@@ -465,7 +510,8 @@ export function JobFilters({
 
   const go = (next: FilterState) => {
     setView(next);
-    if (sel) {
+    // ORDER 1284: the distance is measured on the server (the place file stays there), so a new distance is a new page.
+    if (sel && next.distance === state.distance) {
       // ORDER 711: worked out here, so only the address changes: shareable, no request, no new page.
       window.history.replaceState(null, "", filtersHref(path, next, extra));
       return;
@@ -475,8 +521,6 @@ export function JobFilters({
 
   const openSheet = () => {
     setDraft(view);
-    const firstChosen = (Object.keys(DESK_OPEN) as GroupKey[]).find((g) => groupChosen(view, g) > 0);
-    setSheetGroup(firstChosen ?? "trade");
     setSheet(true);
   };
 
@@ -500,10 +544,14 @@ export function JobFilters({
   const nowShown = sel ? sel.shown : pending ? facts.filter((f) => matches(f, view)).length : shown;
   const nowPage = sel ? sel.page : page;
   const nowPages = sel ? sel.pages : pages;
+  const nowSponsored = sel ? sel.sponsored : (listItems.sponsored ?? NO_ENTRIES);
+  // A country with no open job at all draws "Jobs in <country> are coming"; one whose filters leave none draws "no jobs match".
+  const nowInCountry = sel ? sel.inCountry : view.country === state.country ? inCountry : nowFacts.filter((f) => view.country === "all" || f.country === view.country).length;
+  const coming = view.country !== "all" && nowInCountry === 0;
   const pageState = sel ? view : state;
 
   const chosen = chosenCount(view);
-  const chips = chipsOf(view, nowOptions, t, lang);
+  const chips = chipsOf(view, nowOptions, t);
   // ORDER 955: Glimt reads this list's choices, never holds its own copy: the one store (src/lib/glimt/list-link.ts).
   const goRef = useRef(go);
   goRef.current = go;
@@ -513,18 +561,18 @@ export function JobFilters({
     if (path !== "/jobs") return;
     const s = linkView;
     const to = (next: FilterState) => () => goRef.current(next);
-    const listChips: ListChip[] = chipsOf(s, nowOptions, t, lang).map((c) => ({ key: c.key, label: c.label, remove: to(c.next) }));
+    const listChips: ListChip[] = chipsOf(s, nowOptions, t).map((c) => ({ key: c.key, label: c.label, remove: to(c.next) }));
     if (s.q) listChips.push({ key: "word", label: s.q, remove: to(withChange(s, { q: "" })) });
     if (s.where) listChips.push({ key: "where", label: s.where, remove: to(withChange(s, { where: "" })) });
     publishListLink({ active: listChips.length > 0, ids: linkIds, chips: listChips, clear: to(clearedFilters(s)) });
-  }, [path, linkView, linkIds, nowOptions, t, lang]);
+  }, [path, linkView, linkIds, nowOptions, t]);
   useEffect(() => resetListLink, []);
 
   const draftShown = useMemo(() => nowFacts.filter((f) => matches(f, draft)).length, [nowFacts, draft]);
 
-  const sortSelect = (cls: string) => (
-    <select className={cls} value={view.sort} aria-label={t.sort} onChange={(e) => go(withChange(view, { sort: e.target.value as SortKey }))}>
-      {(["new", "apply", "pos"] as const).map((k) => (
+  const sortSelect = (
+    <select className="jb-sel" value={view.sort} aria-label={t.sort} onChange={(e) => go(withChange(view, { sort: e.target.value as SortKey }))}>
+      {(["rec", "new", "apply", "pos"] as const).map((k) => (
         <option key={k} value={k}>
           {t.sortBy[k]}
         </option>
@@ -557,150 +605,224 @@ export function JobFilters({
 
   // ORDER 693: the visitor's view, remembered on the device; the server's page until the index has arrived.
   const [listView, setListView] = useListView();
-  const vt = VIEW_TEXTS[lang];
-  const body = (
-    <JobItems
-      entries={sel ? sel.entries : listItems.entries}
-      view={listView}
-      lang={lang}
-      privateTest={listItems.privateTest || index?.privateTest === true}
-      testPhoto={listItems.testPhoto}
-      staffPictures={listItems.staffPictures}
-      ats={listItems.ats || index?.ats || ""}
-    />
-  );
+  const itemProps = {
+    view: listView,
+    lang,
+    privateTest: listItems.privateTest || index?.privateTest === true,
+    testPhoto: listItems.testPhoto,
+    staffPictures: listItems.staffPictures,
+    ats: listItems.ats || index?.ats || "",
+    flags: view.country === "all",
+  };
+
+  // The search keeps every other choice (the word, the city and the country are the form's own fields); a new search starts on the first page.
+  const keep = [...filtersQuery(withChange(view, { q: "", where: "", country: "all" }), { lang: langParam }).entries()];
+  const country = view.country;
+  const countryWord = country === "all" ? "" : t.countryOpt[country as JobCountry];
+  const chipHref = (change: Partial<FilterState>) => filtersHref(path, withChange(clearedFilters(view), { country, ...change }), extra);
+  const popularTrades = nowOptions.trades.filter((o) => optionCount(nowFacts, withChange(clearedFilters(view), { country }), "trade", o.value) > 0).slice(0, 4);
 
   return (
-    <div className="jf-body" aria-busy={pending}>
-      <aside className="jf-rail" aria-label={t.filters}>
-        <Rail
-          s={view}
-          facts={nowFacts}
-          options={nowOptions}
-          t={t}
-          onChange={go}
-          isOpen={(g) => deskOpen[g]}
-          onToggle={(g) => setDeskOpen((o) => ({ ...o, [g]: !o[g] }))}
-          payCommitMode="blur"
-          facetHrefs={facetHrefs}
-        />
-      </aside>
-
-      <div className="jf-main">
-        <div className="jf-pbar">
-          <button type="button" className="jf-btn navy" onClick={openSheet} aria-haspopup="dialog">
-            {t.filtersButton(chosen)}
-          </button>
-          <label className="jf-btn jf-sortbtn">
-            <span aria-hidden="true">{t.sortShort[view.sort]}</span>
-            {sortSelect("jf-sortover")}
-          </label>
-          {/* ORDER 693: on a tablet the switch stands right of the Filters button. */}
-          {nowShown > 0 ? <ListViewSwitch view={listView} onChange={setListView} lang={lang} className="jv-vs-tab" /> : null}
-        </div>
-
-        <div className="jf-bar">
-          <b>{t.jobs(nowShown)}</b>
-          <span className="jf-grow" />
-          <label className="jf-sortlabel">
-            <span>{t.sort}</span>
-            {sortSelect("jf-sel")}
-          </label>
-          <NavLink className="jf-btn" href={emailHref}>
-            {t.email}
-          </NavLink>
-        </div>
-
-        {chips.length > 0 ? (
-          <div className="jf-chips">
-            {chips.map((c) => (
-              <button key={c.key} type="button" className="jf-chip" aria-label={t.remove(c.label)} onClick={() => go(c.next)}>
-                {c.label}
-              </button>
+    <>
+      <section className="jb-hero">
+        <div className="jb-wrap">
+          <div className="jb-top">
+            <span className="jb-eb">{hero.eyebrow}</span>
+            {hero.langSwitch ?? null}
+          </div>
+          <h1>{hero.heading ?? t.title(country)}</h1>
+          <p className="jb-line">
+            {hero.subline && !coming ? <b>{hero.subline}</b> : null} {hero.lede}
+          </p>
+          <form className="jb-search" action={path} method="get" role="search">
+            <label className="jb-field">
+              <SearchIcon />
+              <input type="search" name="q" defaultValue={state.q} placeholder={t.tradeExample} aria-label={t.searchWordLabel} />
+            </label>
+            <label className="jb-field">
+              <PinIcon />
+              <input type="search" name="where" defaultValue={state.where} placeholder={t.city} aria-label={t.city} />
+            </label>
+            <label className="jb-field">
+              <GlobeIcon />
+              <select name="country" value={country} aria-label={t.country} onChange={(e) => go(withCountry(view, e.target.value as CountryOption))}>
+                {(["all", ...COUNTRIES] as const).map((c) => (
+                  <option key={c} value={c}>
+                    {t.countryOpt[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {keep.map(([k, v]) => (
+              <input key={k} type="hidden" name={k} value={v} />
             ))}
-          </div>
-        ) : null}
-
-        {nowShown === 0 ? null : (
-          <div className="jv-tb">
-            {listItems.lede ? <span className="jv-lede">{vt.withLocalEmployers}</span> : null}
-            <ListViewSwitch view={listView} onChange={setListView} lang={lang} />
-          </div>
-        )}
-
-        {nowShown === 0 ? <div className="jf-empty">{t.noMatch}</div> : body}
-
-        {nowShown > 0 ? (
-          // Approved 19 December 2026: one compact row (first, the pages round the current one, last) and one line below.
-          <nav className="jf-pager" aria-label={t.pages}>
-            <div className="jf-pgbar">
-              {nowPage > 1 ? (
-                pageLink("prev", nowPage - 1, "jf-pg jf-ar", <ArrowSvg d="M15 18l-6-6 6-6" label={t.previous} />)
-              ) : (
-                <span className="jf-pg jf-ar" aria-hidden="true">
-                  <ArrowSvg d="M15 18l-6-6 6-6" label="" />
-                </span>
-              )}
-              {pagesShown(nowPage, nowPages).map((p, i, all) => (
-                <Fragment key={p}>
-                  {i > 0 && p - all[i - 1] > 1 ? (
-                    <span className="jf-gap" aria-hidden="true">
-                      …
-                    </span>
-                  ) : null}
-                  {pageLink(String(p), p, p === nowPage ? "jf-pg on" : "jf-pg", p, p === nowPage)}
-                </Fragment>
+            <button className="jb-btn gold" type="submit">
+              {t.search}
+            </button>
+          </form>
+          {popularTrades.length > 0 || country !== "all" ? (
+            <div className="jb-chips">
+              {t.popular}{" "}
+              {popularTrades.map((o) => (
+                <a key={o.value} href={facetHrefs?.[`trade:${o.value}`] && country === "all" ? facetHrefs[`trade:${o.value}`] : chipHref({ trade: [o.value] })}>
+                  {o.label}
+                </a>
               ))}
-              {nowPage < nowPages ? (
-                pageLink("next", nowPage + 1, "jf-pg jf-ar", <ArrowSvg d="M9 6l6 6-6 6" label={t.next} />)
-              ) : (
-                <span className="jf-pg jf-ar" aria-hidden="true">
-                  <ArrowSvg d="M9 6l6 6-6 6" label="" />
-                </span>
-              )}
+              {POPULAR_CITIES[country].map((c) => (
+                <a key={c} href={chipHref({ where: c })}>
+                  {c}
+                </a>
+              ))}
             </div>
-            <div className="jf-pmeta">
-              <span>{t.pageOf(nowPage, nowPages)}</span>
-              <span className="jf-dot" aria-hidden="true" />
-              <label className="jf-per">
-                <span>{t.show}</span>
-                <select className="jf-sel" value={view.per} onChange={(e) => go(withChange(view, { per: Number(e.target.value) }))}>
-                  {PER_PAGE_CHOICES.map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-                <span>{t.perPage}</span>
-              </label>
+          ) : null}
+        </div>
+      </section>
+
+      {before ?? null}
+
+      <div className="jb-wrap jb-body" aria-busy={pending}>
+        <aside className="jb-rail" aria-label={t.filters}>
+          <Rail s={view} facts={nowFacts} options={nowOptions} t={t} onChange={go} facetHrefs={facetHrefs} near={near} alertsHref={emailHref} />
+        </aside>
+
+        <div className="jb-main">
+          <div className="jb-rhead">
+            <h2>
+              {t.allJobs}
+              <span>{coming ? countryWord : t.results(nowShown)}</span>
+            </h2>
+            <label className="jb-sort">
+              <span>{t.sort}</span>
+              {sortSelect}
+            </label>
+          </div>
+
+          {chips.length > 0 ? (
+            <div className="jb-active">
+              {chips.map((c) => (
+                <button key={c.key} type="button" aria-label={t.remove(c.label)} onClick={() => go(c.next)}>
+                  {c.label}
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                    <path d="M6 6l12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              ))}
+              <button type="button" className="jb-clear" onClick={() => go(clearedFilters(view))}>
+                {t.clearAll}
+              </button>
             </div>
-          </nav>
-        ) : null}
+          ) : null}
+
+          {!coming && nowSponsored.length > 0 ? (
+            <section className="jb-spons" aria-labelledby="jb-spons-h">
+              <div className="jb-sph">
+                <h3 id="jb-spons-h">{t.sponsored}</h3>
+              </div>
+              <JobItems entries={nowSponsored} {...itemProps} view="list" />
+            </section>
+          ) : null}
+
+          {coming ? (
+            <div className="jb-soon">
+              <h3>{t.comingTitle(countryWord)}</h3>
+              <p>{t.comingText(countryWord)}</p>
+              <Link className="jb-btn gold" href={emailHref}>
+                {t.chooseAlerts}
+              </Link>
+            </div>
+          ) : nowShown === 0 ? (
+            <div className="jf-empty jb-empty">
+              <p>{t.noMatch}</p>
+              <button type="button" className="jb-btn ghost" onClick={() => go(clearedFilters(view))}>
+                {t.clearAll}
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="jv-tb">
+                <ListViewSwitch view={listView} onChange={setListView} lang={lang} />
+              </div>
+              <JobItems entries={sel ? sel.entries : listItems.entries} {...itemProps} />
+            </>
+          )}
+
+          {!coming && nowShown > 0 ? (
+            // Approved 19 December 2026: one compact row (first, the pages round the current one, last) and one line below.
+            <nav className="jf-pager jb-pages" aria-label={t.pages}>
+              <div className="jf-pgbar">
+                {nowPage > 1 ? (
+                  pageLink("prev", nowPage - 1, "jf-pg jf-ar", <ArrowSvg d="M15 18l-6-6 6-6" label={t.previous} />)
+                ) : (
+                  <span className="jf-pg jf-ar" aria-hidden="true">
+                    <ArrowSvg d="M15 18l-6-6 6-6" label="" />
+                  </span>
+                )}
+                {pagesShown(nowPage, nowPages).map((p, i, all) => (
+                  <Fragment key={p}>
+                    {i > 0 && p - all[i - 1] > 1 ? (
+                      <span className="jf-gap" aria-hidden="true">
+                        …
+                      </span>
+                    ) : null}
+                    {pageLink(String(p), p, p === nowPage ? "jf-pg on" : "jf-pg", p, p === nowPage)}
+                  </Fragment>
+                ))}
+                {nowPage < nowPages ? (
+                  pageLink("next", nowPage + 1, "jf-pg jf-ar", <ArrowSvg d="M9 6l6 6-6 6" label={t.next} />)
+                ) : (
+                  <span className="jf-pg jf-ar" aria-hidden="true">
+                    <ArrowSvg d="M9 6l6 6-6 6" label="" />
+                  </span>
+                )}
+              </div>
+              <div className="jf-pmeta">
+                <span>{t.pageOf(nowPage, nowPages)}</span>
+                <span className="jf-dot" aria-hidden="true" />
+                <label className="jf-per">
+                  <span>{t.show}</span>
+                  <select className="jb-sel" value={view.per} onChange={(e) => go(withChange(view, { per: Number(e.target.value) }))}>
+                    {PER_PAGE_CHOICES.map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                  <span>{t.perPage}</span>
+                </label>
+              </div>
+            </nav>
+          ) : null}
+
+          {after ?? null}
+        </div>
+
+        <button type="button" className="jb-btn gold jb-fab" onClick={openSheet} aria-haspopup="dialog">
+          <svg className="jb-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+            <path d="M4 6h16M7 12h10M10 18h4" />
+          </svg>
+          {t.filtersButton(chosen)}
+        </button>
       </div>
 
       {sheet ? (
         <div className="jf-dim" onClick={(e) => e.target === e.currentTarget && setSheet(false)}>
-          <div className="jf-sheet" role="dialog" aria-modal="true" aria-label={t.filters} tabIndex={-1} ref={sheetRef}>
-            <div className="jf-sheet-body">
-              <Rail
-                s={draft}
-                facts={nowFacts}
-                options={nowOptions}
-                t={t}
-                onChange={setDraft}
-                isOpen={(g) => sheetGroup === g}
-                onToggle={(g) => setSheetGroup((cur) => (cur === g ? null : g))}
-                payCommitMode="input"
-                facetHrefs={facetHrefs}
-              />
+          <div className="jf-sheet jb-sheet" role="dialog" aria-modal="true" aria-label={t.filters} tabIndex={-1} ref={sheetRef}>
+            <div className="jb-sheet-h">
+              <b>{t.filters}</b>
+              <button type="button" className="jb-btn ghost" onClick={() => setSheet(false)}>
+                {t.close}
+              </button>
+            </div>
+            <div className="jf-sheet-body jb-rail-sheet">
+              <Rail s={draft} facts={nowFacts} options={nowOptions} t={t} onChange={setDraft} facetHrefs={facetHrefs} near={near} alertsHref={emailHref} />
             </div>
             <div className="jf-foot">
-              <button type="button" className="jf-btn" onClick={() => setSheet(false)}>
-                {t.close}
+              <button type="button" className="jb-btn ghost" onClick={() => setDraft(clearedFilters(draft))}>
+                {t.clearAll}
               </button>
               <button
                 type="button"
-                className="jf-btn gold"
+                className="jb-btn gold"
                 onClick={() => {
                   setSheet(false);
                   go({ ...draft, page: 1 });
@@ -712,6 +834,6 @@ export function JobFilters({
           </div>
         </div>
       ) : null}
-    </div>
+    </>
   );
 }

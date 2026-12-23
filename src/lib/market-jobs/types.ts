@@ -57,6 +57,17 @@ export type MarketSiteCard = {
   /** ORDER 689: the kind and extent of the employment as the advert states them. */
   employmentKind?: "permanent" | "temporary" | "seasonal" | null;
   employmentExtent?: "full_time" | "part_time" | null;
+  /**
+   * ORDER 1284, sent by RecOS once ORDER 1277 lands; absent before, and then the
+   * job matches none of these options: the advert's own engagement word (Fast,
+   * Vikariat, Engasjement, Prosjekt, Sesong, Feriejobb, Laerling, Annet), the
+   * experience level it asks for, and the qualifications the advert reader found.
+   */
+  engagement?: string | null;
+  experienceLevel?: string | null;
+  qualifications?: { tradeCertificate?: boolean; drivingLicence?: boolean; safetyCourses?: boolean } | null;
+  /** ORDER 1284: the point of the advert's town (place file, on the server); null when the town is not in it. */
+  geo?: [number, number] | null;
   /** ORDER 689: the advert says something about housing. */
   housingMentioned?: boolean;
   /** ORDER 689: the deadline is "as soon as possible". */

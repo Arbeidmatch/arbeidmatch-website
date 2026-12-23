@@ -57,6 +57,21 @@ export type OwnRow = {
   image_kind?: "photo" | "card" | null;
   /** The pay as one line ("220 NOK/hour"), or null when the advert states none. */
   rate: string | null;
+  /** ORDER 1284: the facts the new filter groups read (absent until RecOS sends them, ORDER 1277). */
+  employment_type?: string | null;
+  full_time?: boolean | null;
+  hours_per_week?: number | null;
+  experience_level_required?: string | null;
+  required_certificates?: string[] | string | null;
+  required_driver_licenses?: string[] | null;
+  application_deadline?: string | null;
+  apply_asap?: boolean | null;
+  /** ORDER 1284: the county of the town and its point, from the place file on the server; null when the town is not in it. */
+  county?: string | null;
+  geo?: [number, number] | null;
+  /** ORDER 1284: a paid "Fremhevet" advert's last day and when it was bought (the Sponsored box). */
+  featured_until?: string | null;
+  featured_purchased_at?: string | null;
 };
 
 /** What /jobs/index.json answers. */
@@ -78,6 +93,10 @@ export type IndexItem = Searchable & { entry: IndexEntry; tradeLabel: string | n
 export type ListSelection = {
   /** The jobs of this page, in the chosen order. */
   entries: IndexEntry[];
+  /** ORDER 1284: the promoted adverts of the Sponsored box above the list (at most 3, newest purchase first); never in `entries`. */
+  sponsored: IndexEntry[];
+  /** ORDER 1284: open jobs in the chosen country with no filter at all; 0 draws the "coming" block. */
+  inCountry: number;
   /** Every job the search leaves, as facts, for the counts beside the options. */
   facts: JobFacts[];
   options: FilterOptions;
@@ -89,20 +108,20 @@ export type ListSelection = {
 };
 
 /** The index's rows as list items, with the labels the filter column shows in this language. */
-export function indexItems(own: readonly OwnRow[], market: readonly MarketSiteCard[], lang: MarketLang): IndexItem[] {
+export function indexItems(own: readonly OwnRow[], market: readonly MarketSiteCard[], lang: MarketLang, now: number = Date.now()): IndexItem[] {
   const items: IndexItem[] = [];
   const countyOfTown = new Map<string, string>();
   const countyLabelOf = new Map<string, string>();
   for (const card of market) {
-    const m = marketFacts(card);
+    const m = marketFacts(card, now);
     if (m.facts.town && m.facts.county) countyOfTown.set(m.facts.town, m.facts.county);
     const countyLabel = card.county ?? null;
     if (m.facts.county && countyLabel && !countyLabelOf.has(m.facts.county)) countyLabelOf.set(m.facts.county, countyLabel);
     items.push({ ...m, entry: { kind: "market", card }, tradeLabel: capitalised(tradeName(card.trade, lang)), townLabel: card.place, countyLabel });
   }
   for (const job of own) {
-    const o = ownFacts(job, countyOfTown);
-    const countyLabel = o.facts.county ? countyLabelOf.get(o.facts.county) ?? null : null;
+    const o = ownFacts(job, countyOfTown, now);
+    const countyLabel = o.facts.county ? countyLabelOf.get(o.facts.county) ?? job.county ?? null : null;
     items.push({
       ...o,
       entry: { kind: "own", job },
@@ -121,20 +140,42 @@ export function indexItems(own: readonly OwnRow[], market: readonly MarketSiteCa
  * browser takes the server's answer for a search, which also read the
  * advert's full text).
  */
-export function selectList(items: readonly IndexItem[], s: FilterState, searched?: (item: IndexItem) => boolean): ListSelection {
+/** At most this many promoted adverts in the Sponsored box. */
+export const SPONSORED_MAX = 3;
+
+/**
+ * ORDER 1284: the promoted adverts for the box above the list: a paid
+ * "Fremhevet" advert still inside its days, newest purchase first, at most 3.
+ */
+export function sponsoredOf<T extends { entry: IndexEntry }>(items: readonly T[], now: number = Date.now()): T[] {
+  const until = (i: T) => (i.entry.kind === "own" ? Date.parse(i.entry.job.featured_until ?? "") : NaN);
+  const bought = (i: T) => (i.entry.kind === "own" ? Date.parse(i.entry.job.featured_purchased_at ?? "") || 0 : 0);
+  return items
+    .filter((i) => until(i) > now)
+    .sort((a, b) => bought(b) - bought(a))
+    .slice(0, SPONSORED_MAX);
+}
+
+export function selectList(items: readonly IndexItem[], s: FilterState, searched?: (item: IndexItem) => boolean, now: number = Date.now()): ListSelection {
   const options = filterOptions(
     items.map((i) => ({ ...i.facts, tradeLabel: i.tradeLabel, townLabel: i.townLabel, countyLabel: i.countyLabel })),
     s,
   );
   const keep = searched ?? ((i: IndexItem) => searchMatches(i.text, i.place, s.q, s.where));
   const left = items.filter(keep);
+  const matching = left.filter((i) => matches(i.facts, s));
+  // The box takes the promoted adverts the visitor's choices leave; they are not drawn again in the list.
+  const sponsored = sponsoredOf(matching, now);
+  const inBox = new Set(sponsored.map((i) => i.facts.id));
   const shownItems = sortFacts(
-    left.filter((i) => matches(i.facts, s)),
+    matching.filter((i) => !inBox.has(i.facts.id)),
     s.sort,
   );
   const cut = paginate(shownItems, s.per, s.page);
   return {
     entries: cut.items.map((i) => i.entry),
+    sponsored: sponsored.map((i) => i.entry),
+    inCountry: s.country === "all" ? items.length : items.filter((i) => i.facts.country === s.country).length,
     facts: left.map((i) => i.facts),
     options,
     shown: shownItems.length,

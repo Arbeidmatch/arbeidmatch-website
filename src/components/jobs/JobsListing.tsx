@@ -3,8 +3,8 @@ import Link from "next/link";
 import { atsBaseUrl, type PublicJob } from "@/lib/jobs-fetch";
 import { signupPlacement } from "@/lib/jobs-signup-placement";
 import { LIST_TEXTS, MARKET_LANG_TAG, MARKET_TEXTS, facetPillLabel, type ListTexts, type MarketLang } from "@/lib/market-jobs/i18n";
-import { FILTER_TEXTS } from "@/lib/market-jobs/filter-texts";
-import { filtersQuery, withChange, type FilterState } from "@/lib/market-jobs/filters";
+import "./jobs-b.css";
+import { type FilterState } from "@/lib/market-jobs/filters";
 import { marketRow, newsletterHref, ownRow, type JobList } from "@/lib/market-jobs/job-list";
 import { ListExitMemory } from "./JobBack";
 import { JobFilters } from "./JobFilters";
@@ -18,21 +18,20 @@ import { MarketLanguageSwitch } from "./MarketLanguageSwitch";
  * /candidate-register page sends.
  */
 function SignupBand({ t }: { t: ListTexts }) {
+  // ORDER 1284: the "Ready for the next job?" band of the approved look B: the alerts beside, the profile as the one gold action.
   return (
-    <section className="sec" style={{ background: "var(--sage)" }} aria-labelledby="jobs-signup-heading">
-      <div className="w close">
+    <section className="jb-next" aria-labelledby="jobs-signup-heading">
+      <div className="jb-wrap">
         <div>
-          <h2 id="jobs-signup-heading" className="h3">
-            {t.signupTitle}
-          </h2>
+          <h2 id="jobs-signup-heading">{t.signupTitle}</h2>
           <p>{t.signupLead}</p>
         </div>
-        <div className="close-acts">
-          <button type="button" className="btn ghost" data-sheet="register">
-            {t.createProfile}
-          </button>
-          <button type="button" className="btn gold" data-sheet="alerts">
+        <div className="jb-acts">
+          <button type="button" className="jb-btn ghost" data-sheet="alerts">
             {t.chooseAlerts}
+          </button>
+          <button type="button" className="jb-btn gold" data-sheet="register">
+            {t.createProfile}
           </button>
         </div>
       </div>
@@ -77,6 +76,7 @@ export function JobsListing({
   indexUrl,
   facetHrefs,
   testPhoto = false,
+  countryTitle = false,
 }: {
   ok: boolean;
   heading: string;
@@ -110,99 +110,77 @@ export function JobsListing({
   facetHrefs?: Record<string, string>;
   /** ORDER 693: the frozen test photo on the items of a private test list (staff preview with ?testphoto=1). */
   testPhoto?: boolean;
+  /** ORDER 1284: /jobs itself: the title follows the country ("Jobs in Norway for skilled trades"); a facet page keeps its own heading. */
+  countryTitle?: boolean;
 }) {
   const t = LIST_TEXTS[lang];
-  const ft = FILTER_TEXTS[lang];
   const entries = list.entries;
   const placement = signup ? signupPlacement(list.shown) : null;
-  // The search forms keep every other choice; a new search starts on the first page.
-  const keep = [...filtersQuery(withChange(state, { q: "", where: "" }), { lang: langParam }).entries()];
+  const langSwitch = langSwitchPath ? <MarketLanguageSwitch path={langSwitchPath} current={lang} /> : undefined;
+  const relatedNav =
+    (related ?? []).length > 0 ? (
+      <nav className="jl-more" aria-label={t.otherLists}>
+        <h2 className="eb">{t.alsoOpen}</h2>
+        <div className="pills">
+          {(related ?? []).map((item) => (
+            <Link key={item.href} className="pill" href={item.href}>
+              {facetPillLabel(item.label, lang)} <b>{item.count}</b>
+            </Link>
+          ))}
+        </div>
+      </nav>
+    ) : null;
+  const toRow = (e: (typeof entries)[number]) => (e.kind === "own" ? { kind: "own" as const, job: ownRow(e.job) } : { kind: "market" as const, card: marketRow(e.card) });
   return (
-    <main className="ams page" lang={MARKET_LANG_TAG[lang]}>
+    <main className="ams page jb" lang={MARKET_LANG_TAG[lang]}>
       <ListExitMemory />
-      <section className="dark band">
-        <div className="w">
-          {langSwitchPath ? (
-            <div className="mj-top">
-              <span className="eb">{MARKET_TEXTS[lang].openJobs}</span>
-              <MarketLanguageSwitch path={langSwitchPath} current={lang} />
+      {/* An empty board and an unreachable ATS look identical to a visitor,
+          and they are not the same thing to whoever has to fix it. */}
+      {!ok && !withMarket ? (
+        <>
+          <section className="jb-hero">
+            <div className="jb-wrap">
+              <span className="jb-eb">{MARKET_TEXTS[lang].openJobs}</span>
+              <h1>{heading}</h1>
             </div>
-          ) : (
-            <span className="eb">{MARKET_TEXTS[lang].openJobs}</span>
-          )}
-          <h1>{heading}</h1>
-          {subline ? <p className="jl-count">{subline}</p> : null}
-          <p className="lede" style={{ maxWidth: 640 }}>
-            {lede}
-          </p>
-          <form className="jf-search jf-desk" action={path} method="get" role="search">
-            <input className="jf-inp" type="search" name="q" defaultValue={state.q} placeholder={ft.searchWord} aria-label={ft.searchWordLabel} />
-            <input className="jf-inp" type="search" name="where" defaultValue={state.where} placeholder={ft.searchWhere} aria-label={ft.searchWhere} />
-            {keep.map(([k, v]) => (
-              <input key={k} type="hidden" name={k} value={v} />
-            ))}
-            <button className="btn gold" type="submit">
-              {ft.search}
-            </button>
-          </form>
-          <form className="jf-search jf-phone" action={path} method="get" role="search">
-            <input className="jf-inp" type="search" name="q" defaultValue={[state.q, state.where].filter(Boolean).join(" ")} placeholder={ft.phoneSearch} aria-label={ft.phoneSearch} enterKeyHint="search" />
-            {keep.map(([k, v]) => (
-              <input key={k} type="hidden" name={k} value={v} />
-            ))}
-          </form>
-        </div>
-      </section>
-
-      {placement === "above" ? <SignupBand t={t} /> : null}
-
-      <section className="sec jf-sec">
-        <div className="w">
-          {/* An empty board and an unreachable ATS look identical to a visitor,
-              and they are not the same thing to whoever has to fix it. */}
-          {!ok && !withMarket ? (
+          </section>
+          <div className="jb-wrap jb-body1">
             <p className="jl-note">{t.couldNotLoad}</p>
-          ) : (
-            <JobFilters
-              lang={lang}
-              path={path}
-              langParam={langParam}
-              state={state}
-              facts={list.facts}
-              options={list.options}
-              shown={list.shown}
-              page={list.page}
-              pages={list.pages}
-              ids={list.ids}
-              emailHref={newsletterHref(state)}
-              facetHrefs={facetHrefs}
-              live={indexUrl ? { url: indexUrl } : undefined}
-              items={{
-                // ORDER 693: our own jobs as index rows, so the server and the browser draw the same items.
-                entries: entries.map((e) => (e.kind === "own" ? { kind: "own" as const, job: ownRow(e.job) } : { kind: "market" as const, card: marketRow(e.card) })),
-                ats: atsBaseUrl(),
-                staffPictures,
-                privateTest: marketPrivateTest,
-                testPhoto: testPhoto && marketPrivateTest,
-                lede: withMarket,
-              }}
-            />
-          )}
-
-          {(related ?? []).length > 0 ? (
-            <nav className="jl-more" aria-label={t.otherLists}>
-              <h2 className="eb">{t.alsoOpen}</h2>
-              <div className="pills">
-                {(related ?? []).map((item) => (
-                  <Link key={item.href} className="pill" href={item.href}>
-                    {facetPillLabel(item.label, lang)} <b>{item.count}</b>
-                  </Link>
-                ))}
-              </div>
-            </nav>
-          ) : null}
-        </div>
-      </section>
+            {relatedNav}
+          </div>
+        </>
+      ) : (
+        <JobFilters
+          lang={lang}
+          path={path}
+          langParam={langParam}
+          state={state}
+          facts={list.facts}
+          options={list.options}
+          shown={list.shown}
+          page={list.page}
+          pages={list.pages}
+          ids={list.ids}
+          emailHref={newsletterHref(state)}
+          facetHrefs={facetHrefs}
+          live={indexUrl ? { url: indexUrl } : undefined}
+          hero={{ heading: countryTitle ? undefined : heading, subline, lede, langSwitch, eyebrow: MARKET_TEXTS[lang].openJobs }}
+          near={list.near ? { name: list.near.name, county: list.near.county } : null}
+          inCountry={list.inCountry}
+          before={placement === "above" ? <SignupBand t={t} /> : null}
+          after={relatedNav}
+          items={{
+            // ORDER 693: our own jobs as index rows, so the server and the browser draw the same items.
+            entries: entries.map(toRow),
+            sponsored: list.sponsored.map(toRow),
+            ats: atsBaseUrl(),
+            staffPictures,
+            privateTest: marketPrivateTest,
+            testPhoto: testPhoto && marketPrivateTest,
+            lede: withMarket,
+          }}
+        />
+      )}
 
       {placement === "below" ? <SignupBand t={t} /> : null}
     </main>

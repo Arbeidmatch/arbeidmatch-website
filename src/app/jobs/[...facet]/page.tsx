@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { DEFAULT_OG_IMAGE } from "@/lib/nbPageMetadata";
 import { notFound, redirect } from "next/navigation";
 import { JobsListing } from "@/components/jobs/JobsListing";
+import { jobsFontClass } from "@/app/fonts/jobs-fonts";
 import { canonicalFacetPath, facetCopy, facetHrefsOf, facetLabel, facetPath, getBoard, jobsForFacet, listFacets, resolveFacet } from "@/lib/jobs-facets";
 import { fetchMarketJobs, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
 import { filtersHref, parseFilters, slugify } from "@/lib/market-jobs/filters";
@@ -147,25 +148,27 @@ export default async function FacetJobsPage({
     .slice(0, 10);
 
   return (
-    <JobsListing
-      ok={ok}
-      heading={copy.h1}
-      subline={ok && list.shown > 0 ? copy.count : undefined}
-      lede={copy.description}
-      related={related}
-      marketPrivateTest={market.privateTest}
-      staffPictures={market.staff}
-      lang={lang}
-      langSwitchPath={withMarket ? filtersHref(facetPath(facet), parsed) : undefined}
-      list={list}
-      state={state}
-      path={path}
-      langParam={lang === "en" ? null : lang}
-      withMarket={withMarket}
-      // ORDER 711: a trade or town page filters in place like /jobs (it is the whole list with that choice);
-      // an industry page is a list of its own and keeps its choices as page loads.
-      indexUrl={facet.kind === "industry" ? undefined : token ? "/jobs/index.json?preview=1" : withMarket ? "/jobs/index.json?m=1" : "/jobs/index.json"}
-      facetHrefs={facetHrefsOf(all)}
-    />
+    <div className={jobsFontClass} style={{ display: "contents" }}>
+      <JobsListing
+        ok={ok}
+        heading={copy.h1}
+        subline={ok && list.shown > 0 ? copy.count : undefined}
+        lede={copy.description}
+        related={related}
+        marketPrivateTest={market.privateTest}
+        staffPictures={market.staff}
+        lang={lang}
+        langSwitchPath={withMarket ? filtersHref(facetPath(facet), parsed) : undefined}
+        list={list}
+        state={state}
+        path={path}
+        langParam={lang === "en" ? null : lang}
+        withMarket={withMarket}
+        // ORDER 711: a trade or town page filters in place like /jobs (it is the whole list with that choice);
+        // an industry page is a list of its own and keeps its choices as page loads.
+        indexUrl={facet.kind === "industry" ? undefined : token ? "/jobs/index.json?preview=1" : withMarket ? "/jobs/index.json?m=1" : "/jobs/index.json"}
+        facetHrefs={facetHrefsOf(all)}
+      />
+    </div>
   );
 }

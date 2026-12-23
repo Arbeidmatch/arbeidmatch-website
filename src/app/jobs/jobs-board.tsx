@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { DEFAULT_OG_IMAGE } from "@/lib/nbPageMetadata";
+import { jobsFontClass } from "@/app/fonts/jobs-fonts";
 import { JobsListing } from "@/components/jobs/JobsListing";
 import { facetHrefsOf, facetLabel, facetPath, getBoard, jobsForFacet, listFacets } from "@/lib/jobs-facets";
 import { fetchMarketJobs } from "@/lib/market-jobs/fetch";
@@ -89,8 +90,9 @@ export async function JobsBoard({ params, token, cached }: { params: Record<stri
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
     .slice(0, 16);
 
+  // ORDER 1284: the faces of the approved look B; a box that draws nothing of its own, so Glimt and the list lay out as before.
   return (
-    <>
+    <div className={jobsFontClass} style={{ display: "contents" }}>
     {glimt ? (
       <GlimtGate
         /* ORDER 860: our own jobs first, then the public adverts the list shows, so the counter counts both. */
@@ -128,7 +130,8 @@ export async function JobsBoard({ params, token, cached }: { params: Record<stri
       facetHrefs={facetHrefsOf(facets)}
       /* ORDER 693: the frozen test photo on a private test list only (JobsListing also requires marketPrivateTest). */
       testPhoto={params.testphoto === "1"}
+      countryTitle
     />
-    </>
+    </div>
   );
 }

@@ -8,6 +8,11 @@
   --font-serif: var(--font-serif-latin), var(--font-serif-ext);
 }
 
+.jobs-faces {
+  --font-jobs-head: var(--font-jobs-head-latin), var(--font-jobs-head-ext);
+  --font-jobs-text: var(--font-jobs-text-latin), var(--font-jobs-text-ext);
+}
+
 .pay-faces {
   --font-pay-sans: var(--font-pay-sans-latin), var(--font-pay-sans-ext);
   --font-pay-mono: var(--font-pay-mono-latin), var(--font-pay-mono-ext);

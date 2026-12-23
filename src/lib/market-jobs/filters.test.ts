@@ -72,11 +72,14 @@ describe("ORDER 689: each filter alone", () => {
     expect(ids(s({ language: ["english"] }))).toEqual(["M-710"]);
     expect(ids(s({ language: ["norwegian"] }))).toEqual(["M-449", "M-561", "M-693", "M-766"]);
   });
-  it("qualification", () => expect(ids(s({ experience: true }))).toEqual(["M-693", "M-766", "M-504"]));
-  it("employment: permanent, temporary (seasonal is temporary), full time, housing", () => {
+  it("qualification", () => expect(ids(s({ qual: ["experience"] }))).toEqual(["M-693", "M-766", "M-504"]));
+  it("employment: permanent, temporary, seasonal (ORDER 1284: apart), full time, housing", () => {
     expect(ids(s({ kind: ["permanent"] }))).toEqual(["M-449"]);
-    expect(ids(s({ kind: ["temporary"] }))).toEqual(["M-561", "M-693"]);
-    expect(ids(s({ fullTime: true }))).toEqual(["M-449"]);
+    expect(ids(s({ kind: ["temporary"] }))).toEqual(["M-561"]);
+    expect(ids(s({ kind: ["seasonal"] }))).toEqual(["M-693"]);
+    // The older ?employment=temporary keeps meaning temporary or seasonal.
+    expect(ids(parseFilters({ employment: "temporary" }))).toEqual(["M-561", "M-693"]);
+    expect(ids(s({ hours: ["full"] }))).toEqual(["M-449"]);
     expect(ids(s({ housing: true }))).toEqual(["M-561"]);
   });
   it("apply by", () => {
@@ -154,7 +157,28 @@ describe("pay is a range compared in the unit chosen", () => {
 
 describe("the address", () => {
   it("round-trips every choice", () => {
-    const state = s({ trade: ["mechanic", "welder"], county: ["nordland"], town: ["bergen"], language: ["english"], experience: true, kind: ["permanent"], fullTime: true, housing: true, apply: ["asap"], many: true, q: "shift", where: "Narvik", sort: "pos", per: 50, page: 2 });
+    const state = s({
+      country: "norway",
+      newToday: true,
+      trade: ["mechanic", "welder"],
+      county: ["nordland"],
+      town: ["bergen"],
+      distance: 25,
+      employer: ["arbeidmatch", "local"],
+      language: ["english"],
+      kind: ["permanent", "project"],
+      hours: ["full", "part"],
+      level: ["some"],
+      qual: ["fagbrev", "experience"],
+      housing: true,
+      apply: ["asap", "7d"],
+      many: true,
+      q: "shift",
+      where: "Narvik",
+      sort: "pos",
+      per: 50,
+      page: 2,
+    });
     const href = filtersHref("/jobs", state);
     const back = parseFilters(Object.fromEntries(new URL(href, "https://x").searchParams));
     expect(back).toEqual(state);
@@ -166,7 +190,8 @@ describe("the address", () => {
   });
   it("ignores what it does not know", () => {
     const st = parseFilters({ sort: "x", per: "7", page: "-3", unit: "week", from: "abc", language: "klingon", employment: "slave" });
-    expect(st).toMatchObject({ sort: "new", per: 20, page: 1, unit: "hour", from: null, language: [], kind: [] });
+    expect(st).toMatchObject({ sort: "rec", per: 20, page: 1, unit: "hour", from: null, language: [], kind: [] });
+    expect(parseFilters({ country: "finland", distance: "7" })).toMatchObject({ country: "all", distance: 0 });
   });
   it("keeps the page's language", () => {
     expect(filtersQuery(s({ trade: ["mechanic"] }), { lang: "no" }).toString()).toBe("trade=mechanic&lang=no");
@@ -253,7 +278,7 @@ describe("the whole list", () => {
     // Drammen sits in Buskerud through the market job there.
     expect(buildJobList(own, JOBS, s({ county: ["buskerud"] }), "en").shown).toBe(3);
     expect(buildJobList(own, JOBS, s({ language: ["english"] }), "en").entries.every((e) => e.kind === "market")).toBe(true);
-    expect(buildJobList(own, JOBS, s({ experience: true }), "en").entries.every((e) => e.kind === "market")).toBe(true);
+    expect(buildJobList(own, JOBS, s({ qual: ["experience"] }), "en").entries.every((e) => e.kind === "market")).toBe(true);
     // 260 NOK an hour is 507 000 a year.
     expect(buildJobList(own, JOBS, s({ unit: "year", from: 500000, to: 520000, agreed: false }), "en").entries.map((e) => (e.kind === "own" ? e.job.id : e.card.id))).toEqual(["o1"]);
   });
