@@ -504,7 +504,7 @@ function AlertsModal({ ctx, close }: { ctx: Ctx; close: () => void }) {
             </fieldset>
             <fieldset>
               <legend>Employer</legend>
-              <Chips name="jd-er" options={["Employed by ArbeidMatch", "Employed by our network partner", "Local employer"]} initial={["Employed by ArbeidMatch", "Employed by our network partner", "Local employer"]} />
+              <Chips name="jd-er" options={["Employed by ArbeidMatch", "Employed by network partner", "Local employer"]} initial={["Employed by ArbeidMatch", "Employed by network partner", "Local employer"]} />
             </fieldset>
             <fieldset>
               <legend>

@@ -212,7 +212,7 @@ describe("the Recommended order and the Sponsored box", () => {
 });
 
 describe("the employer and the row", () => {
-  it("our staffing is ArbeidMatch, our recruitment our network partner, a market advert a local employer", () => {
+  it("our staffing is ArbeidMatch, our recruitment a network partner, a market advert a local employer", () => {
     expect(ownFacts(own({ engagement: "staffing" }), new Map()).facts.employer).toBe("arbeidmatch");
     expect(ownFacts(own({ engagement: "recruitment" }), new Map()).facts.employer).toBe("partner");
     expect(ownFacts(own({ engagement: null }), new Map()).facts.employer).toBeNull();

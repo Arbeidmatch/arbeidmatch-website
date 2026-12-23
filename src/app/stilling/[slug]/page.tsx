@@ -213,7 +213,7 @@ export default async function StillingPage({ params }: Props) {
   const title = roleWithoutCity((job.title_en ?? "").trim() || job.title, location);
   const tradeNo = roleWithoutCity((job.trade_no ?? "").trim(), location);
   const sector = (job.category ?? "").trim();
-  const employedBy = model === "staffing" ? "Employed by ArbeidMatch" : model === "recruitment" ? "Employed by our network partner" : null;
+  const employedBy = model === "staffing" ? "Employed by ArbeidMatch" : model === "recruitment" ? "Employed by network partner" : null;
   const kicker = [company ?? (sector ? sector.charAt(0).toUpperCase() + sector.slice(1) : null), employedBy].filter(Boolean).join(" · ");
 
   // DO 3: the facts as drawn; a fact the advert does not hold says so, never a guess.

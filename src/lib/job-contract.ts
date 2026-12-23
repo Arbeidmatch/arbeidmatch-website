@@ -28,14 +28,14 @@ export function contractLabel(value: unknown): string | null {
  */
 export function hiringModelLabel(model: HiringModel): string | null {
   if (model === "staffing") return "ArbeidMatch employs you directly (Bemanning)";
-  if (model === "recruitment") return "Employed by our network partner";
+  if (model === "recruitment") return "Employed by network partner";
   return null;
 }
 
 /** The same, in the Norwegian block. */
 export function hiringModelLabelNo(model: HiringModel): string | null {
   if (model === "staffing") return "Ansatt hos ArbeidMatch (Bemanning)";
-  if (model === "recruitment") return "Ansatt hos vår nettverkspartner";
+  if (model === "recruitment") return "Ansatt hos nettverkspartner";
   return null;
 }
 
@@ -54,7 +54,7 @@ export function glimtEmployerLine(job: { engagement?: HiringModel; employer_kind
   const label = (job.employer_label ?? "").trim();
   if (job.engagement === "staffing") return "ArbeidMatch";
   if (job.employer_kind === "client_named" && label) return label;
-  if (job.engagement === "recruitment") return "Employed by our network partner";
+  if (job.engagement === "recruitment") return "Employed by network partner";
   return label || fallback;
 }
 

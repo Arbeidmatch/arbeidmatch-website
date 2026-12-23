@@ -125,7 +125,7 @@ export type JobFacts = {
   country: JobCountry;
   /** Published or first seen since midnight, Oslo time, when the facts were read. */
   newToday: boolean;
-  /** Who employs: us (staffing), our network partner (our recruitment), a local employer (market adverts). Null when nobody said. */
+  /** Who employs: us (staffing), a network partner (our recruitment), a local employer (market adverts). Null when nobody said. */
   employer: EmployerOption | null;
   /** Our staffing 0, our recruitment 1, our other adverts 2, market adverts 3: the Recommended order. */
   rank: number;

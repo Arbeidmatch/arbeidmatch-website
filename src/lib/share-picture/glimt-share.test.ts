@@ -54,7 +54,7 @@ describe("the share picture's words", () => {
 
   it("the recruitment sign and its employer line follow Glimt", () => {
     const j = job({ engagement: "recruitment", employer_kind: "client_unnamed", employer_label: "ArbeidMatch" });
-    expect(shareInputs(j, j)).toMatchObject({ sign: "recruitment", employer: "Employed by our network partner" });
+    expect(shareInputs(j, j)).toMatchObject({ sign: "recruitment", employer: "Employed by network partner" });
   });
 
   it("the board's photo is used when the board has the job, the page's picture otherwise", () => {

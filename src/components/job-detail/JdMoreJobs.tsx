@@ -49,7 +49,7 @@ export function moreJobRows({
     key: `o-${j.id}`,
     href: jobUrl(j) ?? "/jobs",
     title: roleWithoutCity((j.title_en ?? "").trim() || j.title, j.location),
-    employer: j.engagement === "recruitment" ? "Employed by our network partner" : "Employed by ArbeidMatch",
+    employer: j.engagement === "recruitment" ? "Employed by network partner" : "Employed by ArbeidMatch",
     place: (j.location ?? "").trim(),
     pay: rateLine(j),
     photo: jobCardImage(j),

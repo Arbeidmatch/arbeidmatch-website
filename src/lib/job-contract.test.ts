@@ -8,7 +8,7 @@ import { applyNextStep, contractLabel, glimtEmployerLine, hiringModelLabel, hiri
  */
 describe("Glimt's Employer line", () => {
   it("never names ArbeidMatch as the employer of a recruitment job", () => {
-    expect(glimtEmployerLine({ engagement: "recruitment", employer_kind: "client_unnamed", employer_label: "ArbeidMatch" }, "x")).toBe("Employed by our network partner");
+    expect(glimtEmployerLine({ engagement: "recruitment", employer_kind: "client_unnamed", employer_label: "ArbeidMatch" }, "x")).toBe("Employed by network partner");
   });
   it("names us on staffing, a client only when the client agreed, and the label when nobody said", () => {
     expect(glimtEmployerLine({ engagement: "staffing", employer_kind: "client_unnamed", employer_label: "ArbeidMatch" }, "x")).toBe("ArbeidMatch");
@@ -38,9 +38,9 @@ describe("job contract copy", () => {
    */
   it("keeps contract type separate from who employs", () => {
     expect(hiringModelLabel("staffing")).toBe("ArbeidMatch employs you directly (Bemanning)");
-    expect(hiringModelLabel("recruitment")).toBe("Employed by our network partner");
+    expect(hiringModelLabel("recruitment")).toBe("Employed by network partner");
     expect(hiringModelLabelNo("staffing")).toBe("Ansatt hos ArbeidMatch (Bemanning)");
-    expect(hiringModelLabelNo("recruitment")).toBe("Ansatt hos vår nettverkspartner");
+    expect(hiringModelLabelNo("recruitment")).toBe("Ansatt hos nettverkspartner");
   });
 
   it("never names the client, in either language", () => {
