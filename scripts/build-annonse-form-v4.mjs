@@ -163,13 +163,19 @@ patch("place hits while typing", "const g=$('sg');if(g)g.innerHTML=sugg();", "co
 patch(
   "load the lists",
   "show();draw();fromLink();",
-  "show();draw();fromLink();fetch('/annonse-form/ny/lists.json').then(r=>r.ok?r.json():null).then(d=>{if(!d)return;d.pl=d.pl.map(s=>{const a=s.split('|');return [a[0],a[1],+a[2]||0]});window.__amL=d;live()}).catch(()=>{});",
+  "show();window.__v4keeper&&window.__v4keeper();draw();fromLink();fetch('/annonse-form/ny/lists.json').then(r=>r.ok?r.json():null).then(d=>{if(!d)return;d.pl=d.pl.map(s=>{const a=s.split('|');return [a[0],a[1],+a[2]||0]});window.__amL=d;live()}).catch(()=>{});",
 );
+
+// Increment 3: the answers are kept in this browser and as a server draft, ?kopi= and the
+// request wizard's query (scripts/annonse-form-v4-keeper.js, run before the first drawing).
+patch("hooks for the keeper", "window.__v4={pak:", "window.__v4={step:()=>i,at:n=>{i=n},pak:");
+patch("no invented save time", '<span class="sv">Utkast lagret 12:41</span>', '<span class="sv"></span>');
 
 // The live form's content keys, for drafts and sending (scripts/annonse-form-v4-map.mjs).
 {
   const map = readFileSync(join(ROOT, "scripts", "annonse-form-v4-map.mjs"), "utf8").replace(/\r\n/g, "\n").replace(/^export /gm, "");
-  patch("content map", "</head>", `<script>\n{\n${map}\nwindow.__amMap = { toContent, fromContent };\n}\n</script>\n</head>`);
+  const keeper = readFileSync(join(ROOT, "scripts", "annonse-form-v4-keeper.js"), "utf8").replace(/\r\n/g, "\n");
+  patch("content map", "</head>", `<script>\n{\n${map}\nwindow.__amMap = { toContent, fromContent };\n}\n</script>\n<script>\n${keeper}\n</script>\n</head>`);
 }
 
 for (const [from, to] of [

@@ -52,8 +52,9 @@ fromContent(c) for loading. Nothing on the server changes.
    aliases (every code, dept by depOf, "Annet" when nothing matches), places and postcodes
    (up to six; free text outside Norway), Stillingsprosent under Deltid, date fields under
    "Velg dato" and "Fra en dato". Lists load from public/annonse-form/ny/lists.json.
-3. Keeper: S kept in the browser and as a server draft (/api/annonse/utkast), advert
-   number, ?kopi= and the request-wizard query. Done already: toContent/fromContent
+3. Done: keeper (scripts/annonse-form-v4-keeper.js): S kept in the browser and as a server
+   draft (/api/annonse/utkast) with the advert number, ?kopi=, the request-wizard query,
+   the live form's browser answers taken over once, "Utkast lagret" with the real time. Done already: toContent/fromContent
    (scripts/annonse-form-v4-map.mjs, inlined as window.__amMap; src/lib/annonse/ai/v4Map.test.ts).
 4. Firm: sign-in and registration with the 6-digit code (/api/annonse/kode, logg-inn,
    registrer), register search, passkey offer, signed-in state from /api/annonse/meg.
