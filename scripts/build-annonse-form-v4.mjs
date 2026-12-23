@@ -163,7 +163,7 @@ patch("place hits while typing", "const g=$('sg');if(g)g.innerHTML=sugg();", "co
 patch(
   "load the lists",
   "show();draw();fromLink();",
-  "show();window.__v4keeper&&window.__v4keeper();draw();fromLink();fetch('/annonse-form/ny/lists.json').then(r=>r.ok?r.json():null).then(d=>{if(!d)return;d.pl=d.pl.map(s=>{const a=s.split('|');return [a[0],a[1],+a[2]||0]});window.__amL=d;live()}).catch(()=>{});",
+  "show();window.__v4keeper&&window.__v4keeper();window.__v4aiApi=window.__v4ai&&window.__v4ai();draw();fetch('/annonse-form/ny/lists.json').then(r=>r.ok?r.json():null).then(d=>{if(!d)return;d.pl=d.pl.map(s=>{const a=s.split('|');return [a[0],a[1],+a[2]||0]});window.__amL=d;live()}).catch(()=>{}).finally(()=>fromLink());",
 );
 
 // Increment 3: the answers are kept in this browser and as a server draft, ?kopi= and the
@@ -290,11 +290,42 @@ patch(
   "window.__v4={prices:(p,d)=>{if(p&&typeof p==='object')for(const k of Object.keys(p))PR[k]=p[k];if(d&&typeof d==='object'){for(const k of Object.keys(TIER))delete TIER[k];Object.assign(TIER,d)}draw()},price:()=>{const k=BUND[S.pk]?'synlig':S.pk;const d=BUND[S.pk]?30:S.ddays;return PR[tier()]&&PR[tier()][k]?PR[tier()][k][d]:0},bundle:()=>BUND[S.pk]?{size:BUND[S.pk][0],price:pkPrice(S.pk)}:null,dept:()=>S.dept||'Bygg og anlegg',sent:()=>{i=GR.length-1;draw()},live:()=>live(),",
 );
 
+// Increment 6: the assistant window (scripts/annonse-form-v4-ai.js). The link and "Lim inn"
+// go through the live parser; a signed-in firm sees its assistant's connection steps (the
+// mockup's own HOW texts), the address and "Tilkoblet" from our server; the mockup's
+// pretend "Sjekk tilkoblingen" asks our server instead.
+patch("drafts through the live parser", "function parseDraft(txt){", "function parseDraft(txt){if(window.__v4parse)return window.__v4parse(txt);");
+patch(
+  "the link on the address bar of the page",
+  "function fromLink(){const h=location.hash||'';const m=h.match(/^#utkast=([\\s\\S]*)$/);if(!m)return;let t=m[1]",
+  "function fromLink(){let h='';try{h=top.location.hash||''}catch(_){h=location.hash||''}const m=h.match(/(?:^#|&)utkast=([\\s\\S]*)$/);if(!m)return;let t=window.__draftParse?encodeURIComponent(window.__draftParse.decodeDraftHash(h)):m[1]",
+);
+patch("the link is cleared on the page", "try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}", "try{top.history.replaceState(null,'',top.location.pathname+top.location.search)}catch(_){try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}}");
+patch("connection checked by our server", "if(a==='chk'){S.conn=Object.assign({},S.conn,{[S.aiWho]:1});draw();return}", "if(a==='chk'){if(window.__v4aiApi)window.__v4aiApi.check();return}");
+patch(
+  "connection steps in the how-to",
+  " <details ${S.xm?'open':''} data-x=\"xm\">",
+  " ${S.aiWho&&S.aiWho!=='Annen assistent'?(S.logged?conHow():'<p class=\"hint\"><a href=\"#\" data-ai=\"v4login\">Logg inn for å koble til assistenten</a></p>'):''}<details ${S.xm?'open':''} data-x=\"xm\">",
+);
+patch(
+  "connection how-to",
+  "const AIK={'Claude':'claude',",
+  "const conHow=()=>{const on=(S.conn||{})[S.aiWho];const st=HOW[S.aiWho]||HOW._;return `<div class=\"howto\"><div class=\"lab\">Koble til ArbeidMatch</div>${on?`<p class=\"cst ok\"><i aria-hidden=\"true\"></i><span><b>${esc(S.aiWho)}</b> <span>er koblet til ArbeidMatch.</span></span></p>`:`<ol>${st.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}</ol><div class=\"mcpu\"><span>Adressen til tilkoblingen</span><code>https://www.arbeidmatch.no/mcp</code><button class=\"b sm\" data-copy=\"1\">${S.copied?'Kopiert':'Kopier'}</button></div><p class=\"cst\"><i aria-hidden=\"true\"></i><span><b>${esc(S.aiWho)}</b> <span>er ikke koblet til ArbeidMatch ennå. Gjør steg 1 til 3, og trykk «Sjekk tilkoblingen».</span></span></p><button class=\"b sm\" data-ai=\"chk\">Sjekk tilkoblingen</button>`}</div>`};const AIK={'Claude':'claude',",
+);
+patch(
+  "the message for a connected assistant",
+  "<p>Vis utkastet. Når jeg godkjenner det, gi meg to ting:</p>",
+  "${(S.conn||{})[S.aiWho]?'<p>Er ArbeidMatch-tilkoblingen koblet til, lagre utkastet med den når jeg godkjenner det, så vises det i skjemaet av seg selv. Gi meg likevel lenken og kodeblokken under.</p>':''}<p>Vis utkastet. Når jeg godkjenner det, gi meg to ting:</p>",
+);
+patch("hooks for the assistant", "window.__v4={prices:", "window.__v4={depOf:c=>depOf(c),fromLink:()=>fromLink(),toPakke:()=>{i=GR.findIndex(g=>g.t==='Pakke');S.pkOpen=1;S.pkStage=1;draw();$('frame').scrollTop=0},prices:");
+
 // The live form's content keys, for drafts and sending (scripts/annonse-form-v4-map.mjs).
 {
   const map = readFileSync(join(ROOT, "scripts", "annonse-form-v4-map.mjs"), "utf8").replace(/\r\n/g, "\n").replace(/^export /gm, "");
   const keeper = readFileSync(join(ROOT, "scripts", "annonse-form-v4-keeper.js"), "utf8").replace(/\r\n/g, "\n");
-  patch("content map", "</head>", `<script>\n{\n${map}\nwindow.__amMap = { toContent, fromContent };\n}\n</script>\n<script>\n${keeper}\n</script>\n</head>`);
+  const parser = `window.__draftParse=(()=>{\n${readFileSync(join(ROOT, "scripts", "annonse-form-draft.mjs"), "utf8").replace(/\r\n/g, "\n").replace(/^export /gm, "")}\nreturn { parseDraftBlock, decodeDraftHash };\n})();`;
+  const ai = readFileSync(join(ROOT, "scripts", "annonse-form-v4-ai.js"), "utf8").replace(/\r\n/g, "\n");
+  patch("content map", "</head>", `<script>\n{\n${map}\nwindow.__amMap = { toContent, fromContent };\n}\n</script>\n<script>\n${keeper}\n${parser}\n${ai}\n</script>\n</head>`);
 }
 
 for (const [from, to] of [

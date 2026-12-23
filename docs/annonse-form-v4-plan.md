@@ -67,8 +67,12 @@ fromContent(c) for loading. Nothing on the server changes.
    /api/annonse/send; a bundle of 5 or 10 is bought first (/api/annonse/pakke) and the
    advert goes as Synlig 30 days, which the bundle pays at approval; Sendt shows the real
    number and time. Left: the "bundles left" line for a firm that already has one.
-6. Assistant: the AI window with the connection in its numbered how-to block (HOW,
-   DO 3), Tilkoblet from the server, the 4-second poll, #utkast= and Lim inn through
-   the existing parser, the brief of DO 5.
+6. Done: assistant (scripts/annonse-form-v4-ai.js). #utkast= (read from the top page) and
+   Lim inn through the live parser in the browser; a signed-in firm gets its assistant's
+   connection steps (the mockup's HOW texts), the /mcp address and Tilkoblet from
+   /api/annonse/ai?grants=1; a signed-out firm gets "Logg inn for å koble til
+   assistenten"; after Åpne the page polls every 4 s and fills itself, then opens Pakke.
+   The message is the mockup's, plus one line for a connected assistant. Left: a button
+   to the assistant's add-connector page (its address not confirmed from the docs).
 7. Languages NO/SE/DK/EN through the mockup's own TR, paired pictures mockup/live at
    1440 and 390 for every screen and popup, check:screens, then the switch.
