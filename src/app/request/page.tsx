@@ -32,6 +32,7 @@ import { REQUEST_INDUSTRY_ROLE_GROUPS } from "@/lib/industry-roles";
 import { clearPartnerRequestContext, writePartnerRequestContext } from "@/lib/partnerRequestContext";
 import {
   isServiceAllowedFor,
+  isSelectableRequestService,
   presentationRequesterKind,
   keepServiceIfAllowed,
   REQUEST_SERVICE_CARDS_NB,
@@ -1412,7 +1413,7 @@ export default function RequestPage() {
                                 router.push(ADVERT_FORM_PATH);
                                 return;
                               }
-                              handleServiceSelect(card.key);
+                              if (isSelectableRequestService(card.key)) handleServiceSelect(card.key);
                             }}
                           />
                         ))}

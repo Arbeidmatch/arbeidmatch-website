@@ -21,8 +21,13 @@
 export const REQUEST_SERVICE_KEYS = ["staffing", "recruitment", "sourcing", "advertising"] as const;
 export type RequestServiceKey = (typeof REQUEST_SERVICE_KEYS)[number];
 
-/** The services a request can be sent for today. */
-export const SELECTABLE_REQUEST_SERVICES = ["staffing", "recruitment", "sourcing"] as const;
+/**
+ * The services a request can be sent for today. Sourcing is no longer offered
+ * (the owner, 23 December 2026: "anunturile au luat locul sourcingului deci nu
+ * mai promovam sourcing"); its key stays in REQUEST_SERVICE_KEYS and its card
+ * label stays below, so a request stored with it still reads and displays.
+ */
+export const SELECTABLE_REQUEST_SERVICES = ["staffing", "recruitment"] as const;
 export type SelectableRequestService = (typeof SELECTABLE_REQUEST_SERVICES)[number];
 
 /** Which of the two kinds of firm is asking, in the ATS's own words. */
@@ -49,7 +54,8 @@ export function isSelectableRequestService(value: unknown): value is SelectableR
  */
 export const SERVICES_FOR_KIND: Record<RequesterKind, readonly SelectableRequestService[]> = {
   own_operation: ["staffing", "recruitment"],
-  agency: ["recruitment", "sourcing"],
+  // ORDER 1310: the job ad took sourcing's place; an agency asks for recruitment.
+  agency: ["recruitment"],
 };
 
 export function isServiceAllowedFor(service: unknown, kind: RequesterKind | null | undefined): boolean {
@@ -84,11 +90,11 @@ export const REQUEST_SERVICE_CARDS_NB: readonly ServiceCard[] = [
 
 /**
  * The cards this kind of firm sees: a client Bemanning and Rekruttering, an
- * agency Rekruttering and Sourcing, and both Stillingsannonser, which leads to
+ * agency Rekruttering, and both Stillingsannonser, which leads to
  * the advert form instead of a request.
  */
 export function serviceCardsFor<T extends { key: RequestServiceKey }>(cards: readonly T[], kind: RequesterKind | null | undefined): T[] {
-  if (!kind) return cards.filter((card) => card.key !== "advertising");
+  if (!kind) return cards.filter((card) => isSelectableRequestService(card.key));
   return cards.filter((card) => card.key === "advertising" || isServiceAllowedFor(card.key, kind));
 }
 

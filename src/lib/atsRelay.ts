@@ -22,7 +22,10 @@ export type RelayKind =
   // ORDER 1285: the anonymous View more total per job (kind, job). RecOS has no sink for it yet.
   | "job_view_more"
   // ORDER 1287: the Help chat's anonymous daily outcome count (day, outcome, job kind, language). RecOS has no sink for it yet.
-  | "help_chat_count";
+  | "help_chat_count"
+  // ORDER 1310: the agency step's anonymous count per assistant (assistant, language), and the assistants the weekly check hid.
+  | "ai_assistant_click"
+  | "ai_assistants_hidden";
 
 export async function atsRelay<T = Record<string, unknown>>(
   kind: RelayKind,

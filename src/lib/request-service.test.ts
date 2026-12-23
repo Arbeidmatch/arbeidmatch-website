@@ -26,14 +26,14 @@ describe("known company type from a presentation", () => {
     }
   });
   it("carries the known kind through the normal verified-email redirect", () => {
-    const url = withServiceChoice("/request/test", { service: "sourcing", kind: "agency", fromPresentation: true });
+    const url = withServiceChoice("/request/test", { service: "recruitment", kind: "agency", fromPresentation: true });
     expect(presentationRequesterKind(new URL(url, "https://example.com").searchParams)).toBe("agency");
     expect(serviceCardsFor(REQUEST_SERVICE_CARDS_NB, "agency").map(card => card.key)).not.toContain("staffing");
   });
 });
 
 describe("which services a firm may ask for", () => {
-  // His rule, 28 September 2026: a client chooses staffing or recruitment, an agency recruitment or sourcing.
+  // His rule, 28 September 2026, changed 23 December 2026 (ORDER 1310): sourcing is no longer offered.
   it("offers a firm hiring for its own work staffing or recruitment, never sourcing", () => {
     for (const s of ["staffing", "recruitment"]) expect(isServiceAllowedFor(s, "own_operation")).toBe(true);
     expect(isServiceAllowedFor("sourcing", "own_operation")).toBe(false);
@@ -42,7 +42,8 @@ describe("which services a firm may ask for", () => {
   it("never offers staffing to an agency", () => {
     expect(isServiceAllowedFor("staffing", "agency")).toBe(false);
     expect(isServiceAllowedFor("recruitment", "agency")).toBe(true);
-    expect(isServiceAllowedFor("sourcing", "agency")).toBe(true);
+    expect(isServiceAllowedFor("sourcing", "agency")).toBe(false);
+    expect(isServiceAllowedFor("sourcing", null)).toBe(false);
   });
 
   it("refuses advertising and anything unknown, whoever asks", () => {
@@ -55,7 +56,7 @@ describe("which services a firm may ask for", () => {
 
   it("clears a staffing choice when the firm turns out to be an agency", () => {
     expect(keepServiceIfAllowed("staffing", "agency")).toBe("");
-    expect(keepServiceIfAllowed("sourcing", "agency")).toBe("sourcing");
+    expect(keepServiceIfAllowed("sourcing", "agency")).toBe("");
     expect(keepServiceIfAllowed("staffing", "own_operation")).toBe("staffing");
   });
 });
@@ -66,9 +67,14 @@ describe("the cards", () => {
     expect(cards.map((c) => c.label)).toEqual(["Bemanning", "Rekruttering", "Stillingsannonser"]);
   });
 
-  it("shows an agency Rekruttering and Sourcing", () => {
+  it("shows an agency Rekruttering and Stillingsannonser, never Sourcing", () => {
     const cards = serviceCardsFor(REQUEST_SERVICE_CARDS_NB, "agency");
-    expect(cards.map((c) => c.label)).toEqual(["Rekruttering", "Sourcing", "Stillingsannonser"]);
+    expect(cards.map((c) => c.label)).toEqual(["Rekruttering", "Stillingsannonser"]);
+    expect(serviceCardsFor(REQUEST_SERVICE_CARDS_NB, null).map((c) => c.key)).toEqual(["staffing", "recruitment"]);
+  });
+
+  it("still names a request stored with sourcing", () => {
+    expect(REQUEST_SERVICE_CARDS_NB.find((c) => c.key === "sourcing")?.label).toBe("Sourcing");
   });
 
   it("lets every firm choose Stillingsannonser, which is never a request", () => {
@@ -88,8 +94,8 @@ describe("the cards", () => {
 
 describe("carrying the choice into the wizard", () => {
   it("puts it on the wizard's address", () => {
-    expect(withServiceChoice("/request/abc", { service: "sourcing", kind: "agency" })).toBe(
-      "/request/abc?service=sourcing&kind=agency",
+    expect(withServiceChoice("/request/abc", { service: "recruitment", kind: "agency" })).toBe(
+      "/request/abc?service=recruitment&kind=agency",
     );
     expect(withServiceChoice("/request/abc", { service: "", kind: "" })).toBe("/request/abc");
   });

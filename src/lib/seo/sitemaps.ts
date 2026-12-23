@@ -117,6 +117,8 @@ export function pageEntries(boardNewest?: Date): SitemapEntry[] {
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),
+    // ORDER 1310: the source pages an agency's AI assistant reads, Norwegian and English.
+    ...["/ai/agencies", "/ai/agencies/en"].map((path) => ({ url: `${SITE}${path}`, lastModified: primaryLastMod, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: `${SITE}/welding-specialists`, lastModified: new Date("2026-04-19"), changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/electricians-norway`, lastModified: new Date("2026-04-19"), changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/blog/ansette-utenlandske-arbeidere-lovlig`, lastModified: primaryLastMod, changeFrequency: "monthly", priority: 0.68 },

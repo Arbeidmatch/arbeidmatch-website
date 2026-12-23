@@ -30,10 +30,6 @@ function facts(weeks: string | null) {
       title: "Primary certification",
       body: "ISO 9606-1 is the primary standard required for welding positions at Norwegian shipyards and offshore facilities.",
     },
-    {
-      title: "Candidate sourcing",
-      body: "We source certified welders from EU and EEA countries and ask candidates to provide current certification documents as part of screening.",
-    },
     ...(weeks
       ? [{ title: "Timeline", body: `Our goal is to present qualified candidate profiles within approximately ${weeks} of receiving a request, depending on role and availability.` }]
       : []),

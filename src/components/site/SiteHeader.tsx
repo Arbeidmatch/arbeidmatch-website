@@ -5,6 +5,7 @@ import { NavLink as Link } from "./NavLink";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 
+import HomeLangSwitch from "@/components/site/home/HomeLangSwitch";
 import { Icon } from "@/components/site/Icon";
 import { useSheets } from "@/components/site/sheet/SheetHost";
 import {
@@ -209,6 +210,8 @@ export default function SiteHeader() {
               {action ? <ActionButton action={action} style={{ height: 42 }} /> : null}
             </>
           )}
+          {/* ORDER 1310: the front page alone switches NO/EN in place. */}
+          {pathname === "/" ? <HomeLangSwitch /> : null}
           <button type="button" className="burger" aria-label={no ? "Meny" : "Menu"} onClick={() => open("menu")}>
             <Icon name="menu" />
           </button>

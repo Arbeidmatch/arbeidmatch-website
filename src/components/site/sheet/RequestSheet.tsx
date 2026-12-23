@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -661,10 +662,16 @@ export function RequestSheet({ open, close, preset, openSheet }: SheetProps) {
             {error}
           </p>
         ) : null}
-        <button type="button" className="btn gold" onClick={() => void onSend()} disabled={busy}>
-          <Icon name="send" />
-          {busy ? "Sender ..." : "Send forespørsel"}
-        </button>
+        {/* ORDER 1310: the front page opens this sheet in one press, so the way to read more sits beside Send. */}
+        <div className="sh-foot-row">
+          <Link className="sh-more" href={SITE_PATHS.firms} onClick={close}>
+            Les mer om hvordan vi jobber
+          </Link>
+          <button type="button" className="btn gold" onClick={() => void onSend()} disabled={busy}>
+            <Icon name="send" />
+            {busy ? "Sender ..." : "Send forespørsel"}
+          </button>
+        </div>
         <p>Gratis forespørsel. Vi sender en kode til e-posten for å bekrefte den{replyDays ? `, og svarer innen ${replyDays}` : ""}.</p>
       </>
     );

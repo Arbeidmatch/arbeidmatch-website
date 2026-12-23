@@ -32,6 +32,8 @@ export const NB_PATHS: readonly string[] = [
   "/prosjekter",
   "/prosjekt",
   "/blog/ansette-",
+  // ORDER 1310: the Norwegian source page for AI assistants; /ai/agencies/en is English.
+  "/ai/agencies",
 ];
 
 export function langForPath(rawPath: string | null | undefined): PageLang {
@@ -47,7 +49,7 @@ export function langForPath(rawPath: string | null | undefined): PageLang {
   for (const entry of NB_PATHS) {
     if (entry.endsWith("-") || entry === "/bemanningsbyr") {
       if (path.startsWith(entry)) return "nb";
-    } else if (entry === "/request") {
+    } else if (entry === "/request" || entry === "/ai/agencies") {
       // Only the landing page: the wizard under /request/<token> is still English.
       if (path === entry) return "nb";
     } else if (path === entry || path.startsWith(`${entry}/`)) {
@@ -73,7 +75,7 @@ export function langDetectSource(): string {
     `var n=${JSON.stringify(NB_PATHS)};`,
     "for(var i=0;i<n.length;i++){var e=n[i];",
     "if(e.charAt(e.length-1)==='-'||e==='/bemanningsbyr'){if(p.indexOf(e)===0)return'nb'}",
-    "else if(e==='/request'){if(p===e)return'nb'}",
+    "else if(e==='/request'||e==='/ai/agencies'){if(p===e)return'nb'}",
     "else if(p===e||p.indexOf(e+'/')===0)return'nb'}",
     "return'en'}",
   ].join("");
