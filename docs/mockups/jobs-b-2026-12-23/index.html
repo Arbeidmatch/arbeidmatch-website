@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>arbeidmatch.no - open jobs, industrial editorial</title>
+<meta name="claude:search" content="Mockup of a job adverts page for a Norwegian staffing company: search by trade and place, a filter rail, and a list of skilled trade jobs with photos, pay and deadlines. Navy and gold, warm white pages, desktop and phone views.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Archivo:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--navy:#0d1b2a;--navy2:#132539;--gold:#c9a84c;--gold2:#e0c46e;--goldt:#7a5e14;--paper:#f6f3ec;--ink:#14202c;--mut:#4f5b66;--line:#ddd6c6;--dline:#243649}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#e6e3dc,#080c11);color:light-dark(#14202c,#e8e4da);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.bar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 16px;background:light-dark(#fff,#111821);border-bottom:1px solid light-dark(#d8d4ca,#26313d)}
+.bar b{font-weight:700;margin-right:auto}
+.seg{display:flex;border:1px solid light-dark(#c9c4b8,#33404d);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;min-height:40px;padding:0 16px;border:0;background:none;color:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.stage{padding:20px 16px 56px;display:flex;justify-content:center}
+.frame{width:100%;max-width:1440px;container-type:inline-size;background:var(--paper);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.18);overflow:hidden;position:relative}
+.stage.phone .frame{max-width:410px;height:864px;overflow-y:auto;border-radius:28px;border:10px solid #0b0f14}
+
+.s ::selection{background:var(--gold);color:var(--navy)}
+.s a:focus-visible,.s button:focus-visible,.s input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 40px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:0 24px;border-radius:8px;font:600 17px/1 "Source Sans 3",sans-serif;text-decoration:none;border:0;cursor:pointer;transition:background .2s}
+.gold{background:var(--gold);color:var(--navy)}.gold:hover{background:var(--gold2)}
+.ghost{background:none;border:1px solid var(--line);color:var(--ink)}.ghost:hover{border-color:var(--ink)}
+h1,h2,.disp{font-family:Archivo,sans-serif;letter-spacing:-.02em;font-weight:600}
+svg.i{width:18px;height:18px;flex:none}
+
+header{background:var(--navy);color:#fff}
+header .top{display:flex;justify-content:space-between;align-items:center;height:72px;gap:24px}
+.logo{display:flex;align-items:center;gap:12px;font:600 21px/1 Archivo,sans-serif;text-decoration:none}
+.logo img{width:32px;height:32px}
+nav{display:flex;align-items:center;gap:32px}
+nav a{text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+nav a:hover,nav a[aria-current]{border-color:var(--gold)}
+.sub{border-top:1px solid var(--dline)}
+.sub .wrap{display:flex;gap:28px;overflow-x:auto;scrollbar-width:none}
+.sub a{flex:none;text-decoration:none;font-size:15px;color:#c9d1d9;padding:12px 0;border-bottom:2px solid transparent}
+.sub a[aria-current]{color:#fff;border-color:var(--gold)}
+.lang{display:inline-flex;border:1px solid #2f4560;border-radius:8px;overflow:hidden}.lang a{border:0;padding:8px 12px;font-size:14px;font-weight:600;color:#c9d1d9}.lang a[aria-current]{background:#fff;color:var(--navy)}
+.menu{display:none;width:44px;height:44px;border:1px solid #2c4058;border-radius:8px;background:none;color:#fff;align-items:center;justify-content:center}
+
+.hero{background:var(--navy);color:#fff;padding-block:48px 56px}
+.hero h1{font-size:48px;line-height:1.05;margin:0 0 12px}
+.hero p{margin:0 0 28px;color:#c9d1d9;font-size:18px;max-width:40em}
+.hero p b{color:#fff;font-weight:600}
+.search{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;max-width:1000px;gap:8px;max-width:880px;background:#fff;padding:8px;border-radius:12px}
+.field{display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:8px;background:var(--paper)}
+.field svg{color:var(--mut)}
+.field select{border:0;background:none;font:17px "Source Sans 3",sans-serif;color:var(--ink);height:48px;width:100%;outline:none;cursor:pointer}
+.field input{border:0;background:none;font:17px "Source Sans 3",sans-serif;color:var(--ink);height:48px;width:100%;outline:none}
+.field input::placeholder{color:#6b7580}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;font-size:15px;color:#c9d1d9;align-items:center}
+.chips a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid #2f4560;border-radius:999px;text-decoration:none;color:#fff}
+.chips a:hover{border-color:var(--gold)}
+
+.body{display:grid;grid-template-columns:260px minmax(0,1fr);gap:48px;padding-block:40px 80px}
+aside h2{font-size:15px;font-family:"Source Sans 3";letter-spacing:0;font-weight:600;margin:0 0 8px}
+aside section{padding:20px 0;border-top:1px solid var(--line)}
+aside section:first-child{border-top:1px solid var(--ink);padding-top:16px}
+.ck{display:flex;align-items:center;gap:12px;min-height:36px;font-size:16px;cursor:pointer}
+.ck input{width:18px;height:18px;accent-color:var(--navy);margin:0}
+.ck span{margin-right:auto}
+.ck em{font-style:normal;color:var(--mut);font-variant-numeric:tabular-nums;font-size:15px}
+.more{font-size:15px;color:var(--goldt);font-weight:600;text-underline-offset:4px;display:inline-block;margin-top:4px}
+.alert{margin-top:8px;padding:20px;background:var(--navy);color:#fff;border-radius:12px}
+.alert p{margin:0 0 16px;color:#c9d1d9;font-size:15px}
+.alert b{display:block;color:#fff;font-size:17px;margin-bottom:4px}
+
+.rhead{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid var(--ink)}
+.rhead h2{margin:0;font-size:24px}
+.rhead h2 span{font-family:"Source Sans 3";font-weight:400;font-size:17px;color:var(--mut);letter-spacing:0;margin-left:8px}
+.sort{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mut)}
+.sort select{font:inherit;font-size:16px;color:var(--ink);min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.active{display:flex;flex-wrap:wrap;gap:8px;padding:16px 0 0}
+.active button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font:15px "Source Sans 3",sans-serif;cursor:pointer;color:var(--ink)}
+.active button svg{width:14px;height:14px;color:var(--mut)}
+
+.job{display:grid;grid-template-columns:240px minmax(0,1fr) 200px;gap:28px;padding:24px 0;border-bottom:1px solid var(--line);text-decoration:none;align-items:start}
+.job .ph{aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--navy2)}
+.job .ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s cubic-bezier(.16,1,.3,1)}
+.job:hover .ph img{transform:scale(1.03)}
+.job:hover h3{color:var(--goldt)}
+.trade{font-size:14px;color:var(--mut);margin:0 0 4px}
+.job h3{font:600 23px/1.2 Archivo,sans-serif;letter-spacing:-.01em;margin:0 0 4px}
+.no{font-size:15px;color:var(--mut);margin:0 0 12px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:16px;margin:0 0 12px}
+.meta span{display:inline-flex;align-items:center;gap:6px}
+.meta svg{width:16px;height:16px;color:var(--mut)}
+.ours{color:var(--goldt);font-weight:600}
+.ours::before{content:"";width:8px;height:8px;background:var(--gold);display:inline-block;margin-right:2px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-size:14px;padding:2px 10px;border-radius:4px;background:#ebe6da;color:var(--ink)}
+.tag.nr{background:var(--navy);color:#fff}
+.side{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:24px}
+.pay{font:600 21px/1.2 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.pay small{display:block;font:400 14px "Source Sans 3",sans-serif;color:var(--mut);margin-top:2px}
+.due{font-size:16px;font-weight:600}
+.due small{display:block;font-weight:400;font-size:14px;color:var(--mut)}
+.go{margin-top:12px;display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--goldt)}
+.go svg{transition:transform .2s}.job:hover .go svg{transform:translateX(4px)}
+
+.pages{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:32px}
+.pg{display:flex;gap:4px}
+.pg a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;border-radius:8px;text-decoration:none;font-variant-numeric:tabular-nums}
+.pg a[aria-current]{background:var(--navy);color:#fff}
+.pg a:hover:not([aria-current]){background:#ebe6da}
+.pages p{margin:0;color:var(--mut);font-size:15px}
+
+.next{background:var(--navy2);color:#fff;padding-block:64px}
+.next .wrap{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:center;justify-content:space-between}
+.next h2{font-size:32px;margin:0 0 8px}
+.next p{margin:0;color:#c9d1d9;font-size:18px;max-width:36em}
+.next .acts{display:flex;flex-wrap:wrap;gap:12px}
+.next .ghost{color:#fff;border-color:#3a5370}
+footer{background:var(--navy);color:#a9b5c1;font-size:15px;padding-block:48px 32px;border-top:1px solid var(--dline)}
+footer .cols{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:32px}
+footer h4{color:#fff;font-size:15px;margin:0 0 12px;font-weight:600}
+footer a{display:block;text-decoration:none;padding:4px 0}
+footer .logo{color:#fff;margin-bottom:16px}
+.legal{margin-top:40px;padding-top:24px;border-top:1px solid var(--dline);font-size:14px}
+
+.s.other aside em{display:none}
+.soon{padding:48px 0;border-bottom:1px solid var(--line)}.soon h3{font:600 23px/1.2 Archivo,sans-serif;margin:0 0 8px}.soon p{margin:0 0 20px;color:var(--mut)}
+.fab{display:none}
+.sheet-h{display:none}
+
+@container (max-width:1000px){
+ nav .lk{display:none}.menu{display:inline-flex}nav{gap:12px}
+ .body{grid-template-columns:1fr}
+ aside{display:none}
+ .s.filters-open aside{display:block;position:sticky;top:0;z-index:30;background:var(--paper);padding:16px 20px 24px;margin:0 -20px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+ .s.filters-open .sheet-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+ .fab{display:inline-flex;position:sticky;bottom:16px;float:right;margin:0 16px 0 auto;z-index:20;box-shadow:0 6px 20px rgba(13,27,42,.35)}
+ .job{grid-template-columns:200px minmax(0,1fr);}
+ .side{grid-column:2;text-align:left;align-items:flex-start;padding-top:0;flex-direction:row;flex-wrap:wrap;gap:8px 16px}
+ .go{display:none}
+}
+@container (max-width:600px){
+ .wrap{padding:0 20px}
+ header .top{height:64px}nav .btn{display:none}
+ .hero{padding-block:28px 32px}.hero h1{font-size:32px}.hero p{font-size:16px;margin-bottom:20px}
+ .search{grid-template-columns:1fr;padding:8px}.search .btn{width:100%}
+ .chips{display:none}
+ .body{padding-block:24px 64px}
+ .sort span{display:none}
+ .job{grid-template-columns:104px minmax(0,1fr);gap:16px;padding:20px 0}
+ .job .ph{aspect-ratio:1/1}
+ .side{grid-column:2}
+ .no,.trade{font-size:14px}.meta{font-size:15px;gap:2px 12px}.pay{font-size:18px}
+ .rhead h2 span{display:block;margin:4px 0 0}
+ .job h3{font-size:19px}
+ .next h2{font-size:26px}
+ footer .cols{grid-template-columns:1fr 1fr}footer .cols>div:first-child{grid-column:1/-1}
+}
+.feedf{display:none}.stage.phone.feed .feedf{display:block;max-width:410px;width:100%;height:auto;aspect-ratio:410/684;border-radius:28px;border:10px solid #0b0f14;padding:0}.stage.phone.feed #site{display:none}
+.swipeb{display:none}.stage.phone .swipeb{display:inline-flex}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>arbeidmatch.no - open jobs, industrial editorial</b>
+  <div class="seg" id="vw" role="group" aria-label="Width">
+    <button data-w="desk" aria-pressed="true">Desktop 1440</button>
+    <button data-w="phone" aria-pressed="false">Phone 390</button>
+  </div>
+</div>
+<div class="stage" id="stage"><iframe class="frame feedf" id="feedf" src="jobs-feed.html" title="Jobs, one per screen"></iframe><div class="frame s" id="site">
+
+<header>
+  <div class="wrap top">
+    <a class="logo" href="#"><img src="img/emblem.png" alt="">ArbeidMatch</a>
+    <nav aria-label="Main">
+      <a class="lk" href="#">For employers</a>
+      <a class="lk" href="#" aria-current="page">For candidates</a>
+      <a class="lk" href="#">About</a>
+      <a class="lk" href="#">Contact</a>
+      <a class="lk" href="#">Log in</a>
+      <span class="lang" role="group" aria-label="Language"><a href="#" aria-current="true">EN</a><a href="#" lang="nb">NO</a></span>
+      <a class="btn gold" href="#" style="min-height:44px;font-size:16px;padding:0 20px">Create your profile</a>
+      <button class="menu" aria-label="Menu"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </nav>
+  </div>
+  <div class="sub"><div class="wrap"><a href="#">Overview</a><a href="#" aria-current="page">Open jobs</a><a class="life" href="#">Life in Norway</a><a href="#">Questions</a><a href="#">Support</a></div></div>
+</header>
+
+<section class="hero"><div class="wrap">
+  <h1 id="hh">Jobs in Norway for skilled trades</h1>
+  <p id="hp"><b id="hn">201 open today</b>, new ones every day. Open to EU and EEA citizens with a passport or national ID card.</p>
+  <form class="search" onsubmit="return false">
+    <label class="field"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Trade, e.g. welder" aria-label="Trade or word"></label>
+    <label class="field"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><input id="where" placeholder="City" aria-label="City"></label>
+    <label class="field"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><select id="country" aria-label="Country"><option value="All">All countries</option><option>Norway</option><option>Denmark</option><option>Sweden</option></select></label>
+    <button class="btn gold">Search</button>
+  </form>
+  <div class="chips">Popular: <a href="#">Driver</a><a href="#">Mechanic</a><a href="#">Electrician</a><a href="#">Carpenter</a><a class="city" href="#">Oslo</a><a class="city" href="#">Bergen</a></div>
+</div></section>
+
+<div class="wrap body">
+  <aside id="filters" aria-label="Filters">
+    <div class="sheet-h"><b style="font-size:18px">Filters</b><button class="btn ghost" id="closeF" style="min-height:40px;padding:0 16px;font-size:16px">Show 201 jobs</button></div>
+    <section><h2>Country</h2><div id="fCountry"></div></section>
+    <section><h2>Published</h2><div id="fPub"></div></section>
+    <section><h2>Trade</h2><div id="fTrade"></div><a class="more" href="#">Show all trades</a></section>
+    <section id="sCounty"><h2 id="cH">County</h2><div id="fCounty"></div><a class="more" id="cMore" href="#">Show all counties</a></section>
+    <section><h2>Distance from the city</h2><label class="sort" style="color:var(--ink)"><select aria-label="Distance from the city" style="width:100%"><option>Only the city</option><option>Within 10 km</option><option>Within 25 km</option><option>Within 50 km</option><option>Within 100 km</option></select></label></section>
+    <section><h2>Employer</h2><div id="fEmp"></div></section>
+    <section><h2>Employment</h2><div id="fType"></div></section>
+    <section><h2>Full or part time</h2><div id="fHours"></div></section>
+    <section><h2>Language</h2><div id="fLang"></div></section>
+    <section><h2>Experience</h2><div id="fExp"></div></section>
+    <section><h2>Qualification</h2><div id="fQual"></div></section>
+    <section><h2>Application deadline</h2><div id="fDue"></div></section>
+    <div class="alert"><b>New jobs by e-mail</b><p>We send one e-mail when a job in your trade opens.</p><a class="btn gold" href="#" style="min-height:44px;font-size:16px;width:100%">Choose your job alerts</a></div>
+  </aside>
+
+  <main>
+    <div class="rhead">
+      <h2>All jobs<button class="btn ghost swipeb" id="toFeed" style="min-height:40px;padding:0 14px;font-size:15px;margin-left:12px">One by one</button><span id="rn">201 results · salary as written in each advert</span></h2>
+      <label class="sort"><span>Sort</span><select aria-label="Sort"><option>Newest first</option><option>Closing soonest</option><option>Most positions</option></select></label>
+    </div>
+    <div id="list"></div>
+    <div class="pages" id="pages">
+      <div class="pg"><a href="#" aria-current="page">1</a><a href="#">2</a><a href="#">3</a><a href="#">4</a><a href="#" aria-label="Next page"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></a></div>
+      <p>Page 1 of 16</p>
+    </div>
+  </main>
+</div>
+
+<section class="next"><div class="wrap">
+  <div><h2>Ready for the next job?</h2><p>Create your profile with your trade, certificates and last supervisor. A complete profile is ready for every job that fits you.</p></div>
+  <div class="acts"><a class="btn ghost" href="#">Choose your job alerts</a><a class="btn gold" href="#">Create your profile</a></div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="cols">
+    <div><a class="logo" href="#"><img src="img/emblem.png" alt="">ArbeidMatch</a><address style="font-style:normal">ArbeidMatch Norge AS<br>Sverre Svendsens veg 38<br>7056 Ranheim</address></div>
+    <div><h4>For candidates</h4><a href="#">How it works</a><a href="#">Open jobs</a><a class="life" href="#">Life in Norway</a><a href="#">Support</a></div>
+    <div><h4>For employers</h4><a href="#">How we work</a><a href="#">Request candidates</a><a href="#">Forsprang</a></div>
+    <div><h4>Company</h4><a href="#">About</a><a href="#">Contact</a><a href="#">Privacy and terms</a></div>
+  </div>
+  <div class="legal">© 2026 ArbeidMatch Norge AS · Org.nr 935 667 089 MVA · Approved staffing agency, registered with the Norwegian Labour Inspection Authority</div>
+</div></footer>
+
+<button class="btn gold fab" id="openF"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters</button>
+</div></div>
+
+<script>
+{
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic={pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',bld:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5l8-3v19M12 9h8v12M8 9v.01M8 13v.01M8 17v.01M16 13v.01M16 17v.01"/></svg>',usr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',arr:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'};
+// Live adverts from arbeidmatch.no/jobs on 22.12.2026 (titles, places, pay and deadlines as published)
+const jobs=[
+ ["Construction","Tiler - Trondheim","Flislegger","Trondheim","ours","",["EU/EEA"],"297 NOK/hour","","tiler"],
+ ["Construction","Bricklayer - Trondheim","Murer","Trondheim","ours","",["EU/EEA"],"297 NOK/hour","","bricklayer"],
+ ["Construction","Plasterer - Trondheim","Pusser (murpuss)","Trondheim","ours","",["EU/EEA"],"297 NOK/hour","","plasterer"],
+ ["Plumbing","Plumbing foreman/project leader","","Oslo and the surrounding areas","Network partner","",["EU/EEA"],"340-370 NOK/hour","","plumber"],
+ ["Construction","Tiler","","Kjeller","Network partner","",["EU/EEA"],"320 NOK/hour","","tiler2"],
+ ["Plumbing","Plumbers","","Fyresdal, Telemark","Network partner","",["EU/EEA"],"300-310 NOK/hour","","plumber2"],
+ ["Automotive","Car mechanics (Norway - multiple locations)","","Strømmen","Network partner","",["EU/EEA"],"250-300 NOK/hour","","mechanic"],
+ ["Electrical","Electrician - Øvre Årdal","Elektriker","Øvre Årdal, Vestland","Local employer","1 position",["EU/EEA"],"","10.01.2027","electrician"],
+ ["Construction","Roofer - Skien","Taktekker","Skien, Vestfold and Telemark","Local employer","1 position",["EU/EEA"],"","20.01.2027","roofer"],
+ ["Construction","Carpenter - Tromsø","Tømrer","Tromsø, Troms","Local employer","1 position",["EU/EEA","Norwegian required"],"","18.01.2027","carpenter"],
+ ["Construction","Machine operator - Tana","Maskinfører","Tana, Finnmark","Local employer","2 positions",["EU/EEA","Norwegian required"],"","","machine-operator"],
+ ["Logistics","Driver - Loddefjord","Sjåfør","Loddefjord, Vestland","Local employer","1 position",["EU/EEA"],"498 500-567 700 NOK/year","","driver"],
+ ["Logistics","Warehouse worker - Nyborg","Lagermedarbeider","Nyborg, Vestland","Local employer","2 positions",["EU/EEA","Norwegian required"],"","05.01.2027","warehouse"]
+];
+const img={plumber:'img/plumbing-foreman.jpg',tiler:'img/tiler-live.webp',tiler2:'img/tiler-live.webp',plasterer:'img/painter.jpg',plumber2:'img/plumber-new.webp',carpenter:'img/carpenter.jpg'};
+const src=k=>img[k]||('gen/'+k+'.jpg');
+const listHTML=jobs.map(([tr,t,no,pl,emp,pos,tags,pay,due,k])=>`<a class="job" href="#">
+ <div class="ph"><img loading="lazy" src="${src(k)}" alt="${esc(t)}"></div>
+ <div><p class="trade">${esc(tr)}</p><h3>${esc(t)}</h3>${no?`<p class="no">Norwegian: ${esc(no)}</p>`:'<p class="no">&nbsp;</p>'}
+  <p class="meta"><span>${ic.pin}${esc(pl)}</span>${emp==='ours'?'<span class="ours">Employed by ArbeidMatch</span>':`<span>${ic.bld}${esc(emp)}</span>`}${pos?`<span>${ic.usr}${esc(pos)}</span>`:''}</p>
+  <div class="tags">${tags.map(x=>`<span class="tag${x==='Norwegian required'?' nr':''}">${esc(x)}</span>`).join('')}</div></div>
+ <div class="side">${pay?`<span class="pay">${esc(pay)}</span>`:''}${due?`<span class="due">Apply by ${esc(due)}<small>Deadline</small></span>`:''}${!pay&&!due?'<span class="due">Apply as soon as possible</span>':''}<span class="go">See the job ${ic.arr}</span></div>
+</a>`).join('');
+const listEl=document.getElementById('list');const hp=document.getElementById('hp'),hpNo=hp.innerHTML;
+function setCountry(c){
+ document.querySelectorAll('input[name=ctryR]').forEach(r=>r.checked=r.value===c);
+ document.getElementById('country').value=c;
+ const all=c==='All';
+ document.getElementById('hh').textContent='Jobs in '+(all?'Scandinavia':c)+' for skilled trades';
+ const no=all||c==='Norway';
+ hp.innerHTML=no?hpNo:'Jobs in '+esc(c)+' open soon. Open to EU and EEA citizens with a passport or national ID card.';
+ site.classList.toggle('other',!no);
+ document.getElementById('rn').textContent=no?'201 results · salary as written in each advert':'Opening soon';
+ const k=C[all?'Norway':c];
+ document.getElementById('sCounty').style.display=all?'none':'';
+ document.querySelectorAll('.life').forEach(a=>a.textContent='Life in '+(all?'Norway':c));
+ document.getElementById('cH').textContent=k.reg;
+ document.getElementById('cMore').textContent='Show all '+k.regs;
+ document.querySelectorAll('.chips .city').forEach((a,i)=>a.textContent=k.cities[i]);
+ ck('fCounty',k.rows);
+ document.getElementById('pages').style.display=no?'':'none';
+ listEl.innerHTML=no?listHTML:`<div class="soon"><h3>Jobs in ${esc(c)} are coming</h3><p>Be the first to hear: we send one e-mail when a job in your trade opens in ${esc(c)}.</p><a class="btn gold" href="#">Choose your job alerts</a></div>`;
+}
+document.getElementById('country').addEventListener('change',e=>setCountry(e.target.value));
+const ck=(id,rows)=>document.getElementById(id).innerHTML=rows.map(([l,n,c])=>`<label class="ck"><input type="checkbox"${c?' checked':''}><span>${esc(l)}</span><em>${n}</em></label>`).join('');
+ck('fTrade',[["Driver",46],["Mechanic",43],["Electrician",32],["Carpenter",20],["Tiler",9],["Plumber",7]]);
+const C={
+ Norway:{where:'City or county',reg:'County',regs:'counties',cities:['Oslo','Bergen'],rows:[["Vestland",27],["Oslo",26],["Akershus",24],["Nordland",22],["Trøndelag",14]]},
+ Denmark:{where:'City or region',reg:'Region',regs:'regions',cities:['Copenhagen','Aarhus'],rows:[["Hovedstaden",''],["Midtjylland",''],["Syddanmark",''],["Sjælland",''],["Nordjylland",'']]},
+ Sweden:{where:'City or county (län)',reg:'County (län)',regs:'counties',cities:['Stockholm','Gothenburg'],rows:[["Stockholm",''],["Västra Götaland",''],["Skåne",''],["Uppsala",''],["Östergötland",'']]}
+};
+ck('fLang',[["English works",38],["Norwegian required",56]]);
+ck('fQual',[["Trade certificate (fagbrev)",''],["Experience counts instead of a trade certificate",91],["Driving licence",''],["Safety courses (HMS)",'']]);
+ck('fPub',[["New today",'']]);
+ck('fEmp',[["Employed by ArbeidMatch",''],["Network partner",''],["Local employer",'']]);
+ck('fType',[["Permanent",''],["Temporary",''],["Project",''],["Seasonal",''],["Apprentice",'']]);
+ck('fHours',[["Full time",''],["Part time",'']]);
+ck('fExp',[["No experience needed",''],["Some experience",''],["Experienced",''],["Foreman or team lead",'']]);
+ck('fDue',[["Closes within 3 days",''],["Closes within a week",'']]);
+const cBox=document.getElementById('fCountry');
+cBox.innerHTML=['All','Norway','Denmark','Sweden'].map(c=>`<label class="ck"><input type="radio" name="ctryR" value="${c}"${c==='All'?' checked':''}><span>${c==='All'?'All countries':c}</span></label>`).join('');
+cBox.addEventListener('change',e=>{document.getElementById('country').value=e.target.value;setCountry(e.target.value)});
+const site=document.getElementById('site');
+document.getElementById('openF').onclick=()=>{site.classList.add('filters-open');document.getElementById('filters').scrollIntoView({block:'start'})};
+document.getElementById('closeF').onclick=()=>site.classList.remove('filters-open');
+const stage=document.getElementById('stage');let w='desk';let v='feed';
+try{w=localStorage.getItem('amj-w')||w}catch(e){}
+function show(){stage.classList.toggle('phone',w==='phone');stage.classList.toggle('feed',v==='feed');document.querySelectorAll('#vw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===w));try{localStorage.setItem('amj-w',w)}catch(e){}}
+document.getElementById('vw').addEventListener('click',e=>{const b=e.target.closest('button');if(b){w=b.dataset.w;show()}});
+window.addEventListener('message',e=>{if(e.data==='amj-list'){v='list';show()}});document.getElementById('toFeed').onclick=()=>{v='feed';show()};
+setCountry('All');
+show();
+}
+</script>
+</body>
+</html>
