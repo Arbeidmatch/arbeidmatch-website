@@ -48,8 +48,10 @@ fromContent(c) for loading. Nothing on the server changes.
 ## Increments
 
 1. Done: frozen page, layout by width, chrome and captions hidden, fonts from this site.
-2. Lists: occupations (find by title, all codes), places with postcodes and several
-   places, Stillingsprosent, the date fields.
+2. Done: lists. Occupations found by title in the page language with the live ranking and
+   aliases (every code, dept by depOf, "Annet" when nothing matches), places and postcodes
+   (up to six; free text outside Norway), Stillingsprosent under Deltid, date fields under
+   "Velg dato" and "Fra en dato". Lists load from public/annonse-form/ny/lists.json.
 3. Keeper: S kept in the browser and as a server draft (/api/annonse/utkast), advert
    number, ?kopi= and the request-wizard query. Done already: toContent/fromContent
    (scripts/annonse-form-v4-map.mjs, inlined as window.__amMap; src/lib/annonse/ai/v4Map.test.ts).

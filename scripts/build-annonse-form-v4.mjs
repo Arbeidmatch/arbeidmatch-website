@@ -86,6 +86,86 @@ patch(
   "",
 );
 
+// Increment 2: the real lists. Occupations (every ISCO code, found by title in the page's
+// language, with the live form's ranking and its aliases), places with postcodes and up to
+// six places per advert (Norway; elsewhere the firm writes the place), Stillingsprosent
+// under Deltid, and a date field under "Velg dato" and "Fra en dato". The lists come from
+// the live form's frozen page (docs/mockups/firm-advert-2026-12-18.html) into
+// public/annonse-form/ny/lists.json, which the page loads once.
+patch("state for the lists", "place:'',street:''", "place:'',places:[],postcode:'',street:'',pct:'',occCode:'',startDate:'',dueDate:'',fromDate:''");
+patch(
+  "date field style",
+  "input[type=text],input[type=search],textarea{",
+  "input[type=text],input[type=search],input[type=date],textarea{",
+);
+patch(
+  "lists: helpers and occupations from the real list",
+  "const sugg=()=>(S.title?",
+  `const amL=()=>window.__amL;const LI=()=>({SE:2,DK:3,EN:4})[S.lang]||1;
+const fmtD=d=>String(d||'').split('-').reverse().join('.');const today=new Date().toISOString().slice(0,10);
+const dt=(k,t)=>\`<div class="f"><label for="i-\${k}">\${t}<span class="req" aria-label="må fylles inn">*</span></label><input type="date" id="i-\${k}" data-in="\${k}" value="\${esc(S[k])}" min="\${today}" style="max-width:240px"></div>\`;
+const rankN=(name,q)=>{const n=name.toLowerCase();if(n===q)return -1;if(n.startsWith(q))return 0;if(n.split(/[\\s,/()-]+/).some(w=>w.startsWith(q)))return 1;return n.includes(q)?2:9};
+const depOf=u=>{if(!u||u==='Annet')return '';if(u==='8342'||u.startsWith('931'))return 'Bygg og anlegg';if(u.startsWith('932'))return 'Industri og produksjon';if(u.startsWith('933'))return 'Transport og logistikk';return ({"51":"Hotell, restaurant og service","94":"Hotell, restaurant og service","53":"Helse og omsorg","61":"Landbruk, skog og fiske","62":"Landbruk, skog og fiske","92":"Landbruk, skog og fiske","71":"Bygg og anlegg","72":"Metall og mekanisk","73":"Håndverk","75":"Håndverk","74":"Elektro","81":"Industri og produksjon","82":"Industri og produksjon","83":"Transport og logistikk","91":"Renhold og avfall","96":"Renhold og avfall"})[u.slice(0,2)]||''};
+const occHits=q=>{const d=amL();q=q.trim().toLowerCase();if(!d||!q)return [];const li=LI();const best={};d.alias.forEach(([n,s])=>{const r=rankN(s,q);if(r<9&&(best[n]===undefined||r+1<best[n]))best[n]=r+1});return d.roles.map((x,n)=>{const nm=x[li]||x[1];return [n,Math.min(rankN(nm,q),best[n]===undefined?9:best[n]),nm]}).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]||a[2].length-b[2].length||a[2].localeCompare(b[2])).slice(0,4)};
+const occBtn=(nm,code)=>{const d=amL();const on=S.occ===nm&&S.occCode===code;const dep=depOf(code);return \`<button data-occ="\${esc(nm)}" data-code="\${esc(code)}" data-dep="\${esc(dep)}"><b style="font-weight:\${on?600:400}">\${on?'&#10003; ':''}\${esc(nm)}</b><span>\${esc(dep||(code==='Annet'?'Annet':d&&d.groups[code.slice(0,2)])||'')}</span></button>\`};
+const plFree=()=>!amL()||(S.cty&&S.cty!=='Norge');
+const plHits=q=>{const d=amL();q=q.trim().toLowerCase();if(!q||plFree())return [];if(/^\\d+$/.test(q))return Object.keys(d.pcm).filter(c=>c.startsWith(q)).slice(0,6).map(c=>[c+' '+d.pl[d.pcm[c]][0],d.pl[d.pcm[c]][1]+' kommune',d.pcm[c],c]);const seen=new Set();return d.pl.map((p,n)=>[p,n]).filter(([p])=>rankN(p[0],q)<9).sort((a,b)=>rankN(a[0][0],q)-rankN(b[0][0],q)||b[0][2]-a[0][2]).filter(([p])=>!seen.has(p[0])&&seen.add(p[0])).slice(0,6).map(([p,n])=>[p[0],p[1]+' kommune',n,''])};
+const plTxt=()=>(S.places.length?S.places:[S.place.trim()]).filter(Boolean).join(', ');
+const plBox=()=>{const h=plHits(S.place);return (S.places.length?\`<div class="chips" style="--c:3;margin:0 0 12px">\${S.places.map((p,k)=>\`<button class="chip" data-plr="\${k}" aria-pressed="true" aria-label="Fjern \${esc(p)}">\${esc(p)} &times;</button>\`).join('')}</div>\`:'')+(h.length?\`<div class="sugg" style="margin:-8px 0 16px">\${h.map(x=>\`<button data-plp="\${x[2]}" data-pc="\${x[3]}"><b>\${esc(x[0])}</b><span>\${esc(x[1])}</span></button>\`).join('')}</div>\`:'')};
+const sugg=()=>{if(!S.title)return '';const d=amL();const hits=occHits(S.title).map(([n,,nm])=>[nm,d.roles[n][0]]);if(S.occ&&!hits.some(h=>h[0]===S.occ&&h[1]===S.occCode))hits.unshift([S.occ,S.occCode||'Annet']);if(d&&!hits.length)hits.push([S.title.trim(),'Annet']);return \`<div class="lab">Velg yrket som passer best</div><p class="hint" style="margin:0 0 8px">Yrket bestemmer bransjen og prisen.</p><div class="sugg">\${hits.map(h=>occBtn(h[0],h[1])).join('')||'<button disabled><span>Ingen forslag ennå</span></button>'}</div>\`};
+const suggMock=()=>(S.title?`,
+);
+patch(
+  "Stillingsprosent under Deltid",
+  "${chips('ext',['Heltid','Deltid'])}",
+  "${chips('ext',['Heltid','Deltid'])}${S.ext==='Deltid'?inp('pct','For eksempel 60 %','Stillingsprosent',2,'inputmode=\"numeric\"'):''}",
+);
+patch(
+  "start date",
+  "${chips('start',['Snarest','Om 2 uker','Neste måned','Etter avtale','Velg dato'])}",
+  "${chips('start',['Snarest','Om 2 uker','Neste måned','Etter avtale','Velg dato'])}${S.start==='Velg dato'?dt('startDate','Dato for oppstart'):''}",
+);
+patch("start date needed", "need:()=>!S.start&&'Oppstart'", "need:()=>!S.start?'Oppstart':S.start==='Velg dato'&&!S.startDate&&'Dato for oppstart'");
+patch(
+  "places from the real list",
+  "${inp('place','Postnummer eller sted','Arbeidssted',1)}${inp('street','Gate og nummer','Gateadresse',2)}<button class=\"b sm\">Legg til et sted til</button>`,need:()=>!S.place.trim()&&'Arbeidssted'}",
+  "${inp('place','Postnummer eller sted',S.places.length>1?'Arbeidssteder':'Arbeidssted',1,'autocomplete=\"off\"')}<div id=\"plsg\">${plBox()}</div>${inp('street','Gate og nummer','Gateadresse',2)}<button class=\"b sm\" data-pla=\"1\">Legg til et sted til</button>`,need:()=>!(S.places.length||plFree()&&S.place.trim())&&'Arbeidssted'}",
+);
+patch(
+  "deadline date",
+  "${chips('due',['Snarest','2 uker','4 uker','Velg dato'])}",
+  "${chips('due',['Snarest','2 uker','4 uker','Velg dato'])}${S.due==='Velg dato'?dt('dueDate','Siste dag'):''}",
+);
+patch("deadline date needed", "!S.due&&'Siste dag'", "(!S.due||S.due==='Velg dato'&&!S.dueDate)&&'Siste dag'");
+patch(
+  "visible-from date",
+  "${chips('from',['Så snart den er godkjent','Fra en dato'])}",
+  "${chips('from',['Så snart den er godkjent','Fra en dato'])}${S.from==='Fra en dato'?dt('fromDate','Dato'):''}",
+);
+patch("visible-from date left", "if(!S.from)left.push", "if(!S.from||S.from==='Fra en dato'&&!S.fromDate)left.push");
+patch("visible-from date needed", "!S.pk?'Pakke':!S.from?'Synlig fra'", "!S.pk?'Pakke':(!S.from||S.from==='Fra en dato'&&!S.fromDate)?'Synlig fra'");
+patch("visible-from change", "if(t.dataset.goto){e.preventDefault();go(t.dataset.goto);return}", "if(t.dataset.goto){e.preventDefault();if(t.dataset.goto==='Sjekk og send'){S.from='';S.fromDate=''}go(t.dataset.goto);return}");
+patch("summary: places", "['Sted',[S.place,S.street]", "['Sted',[plTxt(),S.street]");
+patch("summary: start date", "['Oppstart',S.start]", "['Oppstart',S.start==='Velg dato'&&S.startDate?fmtD(S.startDate):S.start]");
+patch("summary: deadline date", "['Siste dag for å søke',S.due]", "['Siste dag for å søke',S.due==='Velg dato'&&S.dueDate?fmtD(S.dueDate):S.due]");
+patch("summary: visible-from date", "['Synlig fra',S.from]", "['Synlig fra',S.from==='Fra en dato'&&S.fromDate?fmtD(S.fromDate):S.from]");
+patch("summary: Stillingsprosent", "['Ansettelse',[S.type,S.ext,", "['Ansettelse',[S.type,S.ext==='Deltid'&&S.pct?'Deltid '+S.pct.replace(/\\s*%?$/,'')+' %':S.ext,");
+patch("card: places", "esc(S.place||'Sted')", "esc(plTxt()||'Sted')");
+patch(
+  "occupation and place clicks",
+  "if(t.dataset.occ){S.occ=t.dataset.occ;S.dept=t.dataset.dep;live();return}",
+  "if(t.dataset.occ){S.occ=t.dataset.occ;S.occCode=t.dataset.code||'';S.dept=t.dataset.dep||'';live();return}" +
+    "if(t.dataset.plp){const p=amL().pl[+t.dataset.plp][0];if(!S.places.includes(p)&&S.places.length<6)S.places.push(p);if(t.dataset.pc&&!S.postcode)S.postcode=t.dataset.pc;S.place='';draw();setTimeout(()=>{const x=$('i-place');if(x)x.focus()},0);return}" +
+    "if(t.dataset.plr){S.places.splice(+t.dataset.plr,1);if(!S.places.length)S.postcode='';draw();return}" +
+    "if(t.dataset.pla){const q=S.place.trim();if(q){let p='';if(plFree())p=q;else{const h=plHits(q);if(h.length)p=amL().pl[h[0][2]][0]}if(p&&!S.places.includes(p)&&S.places.length<6)S.places.push(p);if(p)S.place=''}draw();setTimeout(()=>{const x=$('i-place');if(x)x.focus()},0);return}",
+);
+patch("place hits while typing", "const g=$('sg');if(g)g.innerHTML=sugg();", "const g=$('sg');if(g)g.innerHTML=sugg();const pg=$('plsg');if(pg)pg.innerHTML=plBox();");
+patch(
+  "load the lists",
+  "show();draw();fromLink();",
+  "show();draw();fromLink();fetch('/annonse-form/ny/lists.json').then(r=>r.ok?r.json():null).then(d=>{if(!d)return;d.pl=d.pl.map(s=>{const a=s.split('|');return [a[0],a[1],+a[2]||0]});window.__amL=d;live()}).catch(()=>{});",
+);
+
 // The live form's content keys, for drafts and sending (scripts/annonse-form-v4-map.mjs).
 {
   const map = readFileSync(join(ROOT, "scripts", "annonse-form-v4-map.mjs"), "utf8").replace(/\r\n/g, "\n").replace(/^export /gm, "");
@@ -99,6 +179,38 @@ for (const [from, to] of [
   const n = html.split(from).length - 1;
   if (n < 1) throw new Error(`patch "picture ${from}": not found`);
   html = html.split(from).join(to);
+}
+
+// The lists the page loads (increment 2), read out of the live form's frozen page so the
+// two forms search the same occupations and places.
+{
+  const live = readFileSync(join(ROOT, "docs", "mockups", "firm-advert-2026-12-18.html"), "utf8");
+  const literal = (name) => {
+    const at = live.indexOf(`const ${name}=`);
+    if (at < 0) throw new Error(`lists: ${name} not found`);
+    const i = at + name.length + 7;
+    const open = live[i];
+    const close = open === "[" ? "]" : "}";
+    let depth = 0;
+    let quote = null;
+    for (let j = i; j < live.length; j++) {
+      const c = live[j];
+      if (quote) {
+        if (c === "\\") j++;
+        else if (c === quote) quote = null;
+        continue;
+      }
+      if (c === '"' || c === "'") quote = c;
+      else if (c === open) depth++;
+      else if (c === close && --depth === 0) return JSON.parse(live.slice(i, j + 1));
+    }
+    throw new Error(`lists: ${name} not closed`);
+  };
+  const data = JSON.parse(readFileSync(join(ROOT, "src", "lib", "annonse", "ai", "form-data.json"), "utf8"));
+  const lists = { roles: literal("ROLE"), alias: literal("ALIAS"), pl: literal("PL"), pcm: data.postcodes, groups: data.groups };
+  if (lists.roles.length < 2000 || lists.pl.length < 1000) throw new Error("lists: too short");
+  mkdirSync(OUT_DIR, { recursive: true });
+  writeFileSync(join(OUT_DIR, "lists.json"), JSON.stringify(lists));
 }
 
 mkdirSync(join(OUT_DIR, "img"), { recursive: true });
