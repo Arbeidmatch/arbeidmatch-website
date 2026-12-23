@@ -1,0 +1,5 @@
+# Reviewed false positives, by fingerprint (ORDER 1294, 23.12.2026). Each line: why it is not a secret.
+# Test fixture: a fake partner-session token in a unit test whose database is mocked.
+b1487a73f6d37581419661d61bd63e0e9884aacd:src/lib/partnerSession.test.ts:generic-api-key:32
+# Test fixture: a fake order token (a short string repeated four times) in the checkout unit test.
+18fcdf5fb789b795f8a47fa16e2af138095e2375:src/lib/job-ads/stripe.test.ts:generic-api-key:6

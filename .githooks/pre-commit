@@ -1,0 +1,13 @@
+#!/bin/sh
+# gitleaks on the staged changes (ORDER 1294): a commit holding a password, key or token is
+# refused, with the file, line and rule named and the value REDACTED. A pinned, checksummed
+# binary with no network of its own; see scripts/gitleaks.mjs. A false positive gets a
+# reasoned line in scripts/gitleaks/gitleaks.toml or .gitleaksignore, never --no-verify.
+#
+# A fresh clone is unprotected until somebody runs:
+#
+#   git config core.hooksPath .githooks
+
+set -e
+dir=$(dirname "$0")
+node "$dir/../scripts/gitleaks.mjs" --staged

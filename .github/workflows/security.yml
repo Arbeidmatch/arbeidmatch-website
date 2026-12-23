@@ -1,0 +1,37 @@
+name: Security
+
+# ORDER 1294: gitleaks on the commits of every push and pull request, with no secrets and no
+# npm install: scripts/gitleaks.mjs fetches its pinned, checksummed binary itself and prints
+# findings with the value REDACTED. No report is uploaded. The libraries of this site are
+# scanned every night from the desktop (OSV, offline), in RecOS scripts/security-nightly.mjs.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Gitleaks on the commits of this run
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then base="${{ github.event.pull_request.base.sha }}";
+          else base="${{ github.event.before }}"; fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base="$(git rev-parse HEAD~1)"; fi
+          node scripts/gitleaks.mjs --range "$base"

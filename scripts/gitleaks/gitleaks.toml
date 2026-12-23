@@ -1,0 +1,11 @@
+# gitleaks configuration for arbeidmatch.no (ORDER 1294). The default rule set, plus the
+# reasoned exceptions below. A false positive is silenced here with one line saying why,
+# never by skipping the hook. Run through scripts/gitleaks.mjs, which pins the binary.
+title = "arbeidmatch.no"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Example env files hold placeholder names, not values: the real values live only in .env.local, which git ignores"
+paths = ['''(^|/)\.env(\.local)?\.example$''']
