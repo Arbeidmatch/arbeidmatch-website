@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>arbeidmatch.no - job details, industrial editorial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Archivo:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--navy:#0d1b2a;--navy2:#132539;--gold:#c9a84c;--gold2:#e0c46e;--goldt:#7a5e14;--paper:#f6f3ec;--ink:#14202c;--mut:#4f5b66;--line:#ddd6c6;--dline:#243649}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#e6e3dc,#080c11);color:light-dark(#14202c,#e8e4da);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.bar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 16px;background:light-dark(#fff,#111821);border-bottom:1px solid light-dark(#d8d4ca,#26313d)}
+.bar b{font-weight:700;margin-right:auto}
+.seg{display:flex;border:1px solid light-dark(#c9c4b8,#33404d);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;min-height:40px;padding:0 16px;border:0;background:none;color:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.stage{padding:20px 16px 56px;display:flex;justify-content:center}
+.frame{width:100%;max-width:1440px;container-type:inline-size;background:var(--paper);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.18);overflow:clip;position:relative}
+.stage.phone .frame{max-width:410px;height:864px;overflow-y:auto;border-radius:28px;border:10px solid #0b0f14}
+
+.s a:focus-visible,.s button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 40px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;border-radius:8px;font:600 17px/1 "Source Sans 3",sans-serif;text-decoration:none;border:0;cursor:pointer}
+.gold{background:var(--gold);color:var(--navy)}.gold:hover{background:var(--gold2)}
+.ghost{background:none;border:1px solid var(--line);color:var(--ink)}.ghost:hover{border-color:var(--ink)}
+h1,h2,h3{font-family:Archivo,sans-serif;letter-spacing:-.02em;font-weight:600}
+svg.i{width:18px;height:18px;flex:none}
+svg.flag{width:21px;height:15px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.2);flex:none}
+
+header{background:var(--navy);color:#fff}
+header .top{display:flex;justify-content:space-between;align-items:center;height:72px;gap:24px}
+.logo{display:flex;align-items:center;gap:12px;font:600 21px/1 Archivo,sans-serif;text-decoration:none}
+.logo img{width:32px;height:32px}
+nav{display:flex;align-items:center;gap:32px}
+nav a{text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+nav a[aria-current]{border-color:var(--gold)}
+.sub{border-top:1px solid var(--dline)}
+.sub .wrap{display:flex;gap:28px;overflow-x:auto;scrollbar-width:none}
+.sub a{flex:none;text-decoration:none;font-size:15px;color:#c9d1d9;padding:12px 0;border-bottom:2px solid transparent}
+.sub a[aria-current]{color:#fff;border-color:var(--gold)}
+.lang{display:inline-flex;border:1px solid #2f4560;border-radius:8px;overflow:hidden}.lang a{border:0;padding:8px 12px;font-size:14px;font-weight:600;color:#c9d1d9}.lang a[aria-current]{background:#fff;color:var(--navy)}
+.menu{display:none;width:44px;height:44px;border:1px solid #2c4058;border-radius:8px;background:none;color:#fff;align-items:center;justify-content:center}
+
+.hero{background:var(--navy);color:#fff;padding-block:28px 48px}
+.back{display:inline-flex;align-items:center;gap:6px;color:#c9d1d9;text-decoration:none;font-size:15px;margin-bottom:20px}
+.hgrid{display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);gap:48px;align-items:center}
+.kicker{font-size:14px;font-weight:600;color:var(--gold);letter-spacing:.02em;margin:0 0 8px}
+.hero h1{font-size:48px;line-height:1.05;margin:0 0 6px}
+.hero .no{color:#c9d1d9;margin:0 0 20px;font-size:17px}
+.place{display:flex;align-items:center;gap:10px;font-size:18px;margin:0 0 14px}
+.sal{font:600 30px/1.15 Archivo,sans-serif;color:var(--gold2);margin:0}
+.sal small{display:block;font:400 15px/1.45 "Source Sans 3",sans-serif;color:#c9d1d9;margin-top:6px;max-width:34em}
+.salq{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.salq a{font-size:14px;color:#fff;border:1px solid #2f4560;border-radius:999px;padding:6px 12px;text-decoration:none}
+.views{display:inline-flex;align-items:center;gap:6px;color:#c9d1d9;font-size:14px;margin-top:16px}
+.photo{border-radius:10px;overflow:hidden;background:var(--navy2);width:100%;max-width:440px;justify-self:end;align-self:center}
+.photo img{width:100%;height:auto;display:block}
+
+.body{display:block;max-width:900px;margin:0 auto;padding-block:44px 64px}
+.sec{padding-bottom:28px;margin-bottom:28px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h2{font-size:26px;margin:0 0 14px}
+.sec h3{font-size:19px;margin:20px 0 8px}
+.dl{display:grid;grid-template-columns:200px minmax(0,1fr);border-top:1px solid var(--ink)}
+.dl dt,.dl dd{padding:12px 0;border-bottom:1px solid var(--line);margin:0}
+.dl dt{color:var(--mut);font-size:15px}
+.dl dd{font-weight:600}
+.dl dd small{display:block;font-weight:400;color:var(--mut);font-size:15px}
+.prose{max-width:68ch;font-size:17.5px}
+.prose p{margin:0 0 12px}
+.prose ul,.prose ol{margin:0 0 12px;padding-left:22px}
+.prose li{margin:4px 0}
+.prose li::marker{color:var(--goldt)}
+.lsw{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:16px}
+.lsw button{font:600 14px "Source Sans 3",sans-serif;min-height:36px;padding:0 14px;border:0;background:#fff;color:var(--ink);cursor:pointer}
+.lsw button[aria-pressed=true]{background:var(--navy);color:#fff}
+.meta-line{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;color:var(--mut);font-size:15px}
+.meta-line a{color:var(--mut)}
+.box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px 22px}
+.box p{margin:0 0 14px}
+.steps{list-style:none;padding:0;margin:12px 0 0;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;margin:10px 0}
+.steps li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font:600 14px/26px "Source Sans 3";text-align:center}
+.acc summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font:600 19px Archivo,sans-serif;padding:6px 0}
+.acc summary::after{content:"+";color:var(--goldt);font-size:22px}
+.acc[open] summary::after{content:"-"}
+.acc.how{border-top:1px solid var(--line,#ddd);margin-top:14px}
+.acc.how summary{font-size:17px}
+.acc.how ol{margin-top:6px}
+.mhow{max-width:68ch;font-size:17.5px}
+.hsub{margin:10px 0 2px;font:600 16px "Source Sans 3",sans-serif}
+
+.fold{position:relative;max-height:380px;overflow:hidden}
+.fold::after{content:"";position:absolute;left:0;right:0;bottom:0;height:96px;background:linear-gradient(rgba(246,243,236,0),var(--paper))}
+.clip.open .fold{max-height:none}.clip.open .fold::after{display:none}
+.more{display:inline-flex;width:auto;min-width:180px;justify-content:center;align-items:center;gap:10px;margin-top:14px;min-height:48px;padding:0 28px;border:0;border-radius:10px;background:var(--navy);color:#fff;font:700 17px "Source Sans 3",sans-serif;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--gold)}
+.more:hover{background:#1a2f47}
+.clip.open .more{background:transparent;color:var(--mut);box-shadow:inset 0 0 0 1px var(--line);font-weight:600;font-size:15px;min-height:40px;min-width:0;padding:0 16px}
+.clip.open .more:hover{background:#fff;color:var(--ink)}
+.clip.open .more svg{width:16px;height:16px}.more:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.more svg{width:20px;height:20px}
+.more svg{transition:transform .2s}.clip.open .more svg{transform:rotate(180deg)}
+.map{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#e8e4da}
+.map img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.split .rest{display:none;margin-top:20px}.split.open .rest{display:block}.split.open .teaser{display:none}
+.teaser{position:relative}.teaser::after{content:"";position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(rgba(246,243,236,0),var(--paper))}
+.where{margin-top:24px}.where.how{max-width:68ch;font-size:17.5px}.where h3{margin-top:0}
+.where-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;margin:0 0 12px;font-weight:600}
+.where-line a{font-weight:600;color:var(--navy)}
+.map-note{color:var(--mut);font-size:15px;margin:10px 0 0}
+.rail-wrap{position:sticky;top:38%;height:0;z-index:40}
+.stage.phone [data-kind=market] .rail-wrap{top:26%}
+.rail{position:absolute;right:24px;top:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.rb{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.rb i{width:44px;height:44px;border-radius:50%;background:rgba(47,59,72,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1.5px var(--gold),0 2px 8px rgba(13,27,42,.25);display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.rb:active i{transform:scale(.92)}
+.rb:focus-visible i{outline:2px solid var(--gold);outline-offset:2px}
+.rb.ask{margin-top:10px}
+.rb.ask i{width:54px;height:54px;background:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,.28),0 4px 14px rgba(13,27,42,.35)}
+.rb.ask b{background:var(--gold);color:var(--navy);font-size:12px;padding:2px 9px}
+.rb.ask:hover i{background:#d8b85c}
+.rb.ask i{position:relative}
+.rb.ask i::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--gold);opacity:0;animation:askRing 3.2s ease-out infinite}
+.rb.ask i::before{content:"";position:absolute;top:1px;right:1px;width:12px;height:12px;border-radius:50%;background:#2f9e5b;border:2px solid #fff;box-shadow:0 0 0 0 rgba(47,158,91,.6);animation:askDot 3.2s ease-out infinite}
+@keyframes askRing{0%{transform:scale(1);opacity:.7}70%{transform:scale(1.45);opacity:0}100%{opacity:0}}
+@keyframes askDot{0%{box-shadow:0 0 0 0 rgba(47,158,91,.55)}60%{box-shadow:0 0 0 7px rgba(47,158,91,0)}100%{box-shadow:0 0 0 0 rgba(47,158,91,0)}}
+@media (prefers-reduced-motion:reduce){.rb.ask i::after,.rb.ask i::before{animation:none}}
+.rb b{font:700 12px "Source Sans 3",sans-serif;color:#fff;background:rgba(13,27,42,.82);border-radius:999px;padding:1px 7px;line-height:16px}
+.navy{background:var(--navy);color:#fff}.navy:hover{background:#1a2f47}
+.alertbox{display:flex;align-items:center;gap:18px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.ab-ic{flex:none;width:48px;height:48px;border-radius:50%;background:var(--paper);color:var(--navy);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1.5px var(--gold)}
+.ab-t{flex:1;min-width:0}.ab-t h2{font-size:20px!important;margin:0 0 2px!important}.ab-t p{margin:0;color:var(--mut);font-size:15px}
+.alertbox .btn{flex:none;min-height:48px;padding:0 22px;font-size:16px}
+.modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.mback{position:absolute;inset:0;background:rgba(13,27,42,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.mcard{position:relative;width:100%;max-width:560px;max-height:calc(100% - 32px);overflow:auto;background:#fff;border-radius:16px;padding:26px 26px 0;box-shadow:0 20px 60px rgba(13,27,42,.3)}
+.mx{all:unset;cursor:pointer;position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.mx:hover{background:var(--paper)}.mx:focus-visible{outline:2px solid var(--gold)}
+.mcard h2{font-size:24px;margin:0 0 4px}.msub{margin:0 0 14px;color:var(--mut)}
+.mcard fieldset{border:0;margin:0;padding:12px 0;border-top:1px solid var(--line)}
+.mcard legend{font:600 15px "Source Sans 3",sans-serif;padding:0;margin-bottom:8px;float:left;width:100%}
+.opts{display:flex;flex-wrap:wrap;gap:8px;clear:both}
+.opt{cursor:pointer}.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:15px;background:#fff}
+.opt input:checked+span{background:var(--navy);border-color:var(--navy);color:#fff}
+.opt input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+.combo{position:relative;clear:both}
+.cbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:48px;padding:6px 40px 6px 8px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:text}
+.combo.open .cbox,.cbox:focus-within{border-color:var(--navy);box-shadow:0 0 0 3px rgba(201,168,76,.25)}
+.cbox input{flex:1;min-width:120px;border:0;outline:0;font:inherit;font-size:16px;padding:6px 4px;background:none}
+.cchev{position:absolute;right:12px;top:15px;color:var(--mut);transition:transform .2s;pointer-events:none}.combo.open .cchev{transform:rotate(180deg)}
+.tokens{display:contents}
+.tok{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 6px 0 12px;border-radius:999px;background:var(--navy);color:#fff;font-size:14px;font-weight:600}
+.tok button{all:unset;cursor:pointer;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center}.tok button:hover{background:rgba(255,255,255,.18)}
+.cpanel{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 40px rgba(13,27,42,.18);max-height:260px;overflow:auto;padding:6px;animation:drop .16s ease-out}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.copt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:15px}
+.copt:hover,.copt.act{background:var(--paper)}.copt[aria-selected=true]{font-weight:700;color:var(--navy)}
+.copt svg{visibility:hidden;color:var(--goldt)}.copt[aria-selected=true] svg{visibility:visible}
+.cgrp{padding:8px 12px 4px;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--mut)}
+.copt .cc{margin-left:10px;font-size:13px;font-weight:400;color:var(--mut)}
+.cempty{padding:12px;color:var(--mut);font-size:14px}
+.salrow{display:flex;gap:8px;clear:both}.salrow input{flex:1;min-width:0;box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px}.salrow select{font:inherit;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.mcard legend small{font-weight:400;color:var(--mut)}
+.sel{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;color:var(--mut)}
+.sel select{font:inherit;color:var(--ink);min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.em{display:block;padding:12px 0 6px;border-top:1px solid var(--line)}.em span{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.em input{box-sizing:border-box;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px}
+.cons{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--mut);padding:8px 0 14px}.cons input{margin-top:3px;width:18px;height:18px;flex:none}
+.nohear{margin:16px 0 4px;max-width:100%;width:fit-content;padding:10px 12px;border-left:3px solid var(--gold,#C9A84C);background:color-mix(in srgb,var(--line) 35%,transparent);font-size:16px}
+.lnk{all:unset;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.lnk:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.helpbar{background:var(--navy);color:#fff;padding:36px 0 0;margin-top:28px}
+.helpbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:28px;border-bottom:1px solid rgba(255,255,255,.14)}
+.helpbar b{display:block;font:600 20px/1.3 Archivo,sans-serif;color:#fff}.helpbar span{color:#a9b5c1}
+.helpbar .btn{background:transparent;color:#fff;border:1.5px solid var(--gold)}.helpbar .btn:hover{background:var(--gold);color:var(--navy)}
+.helpbar .btn span{color:inherit}
+.helpbar+footer{padding-top:28px}
+.em textarea{box-sizing:border-box;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;resize:vertical}
+.topics{display:grid;grid-template-columns:minmax(0,1fr)}
+.topics .opt span{display:flex;justify-content:flex-start;text-align:left;border-radius:10px;padding:9px 14px;min-height:44px;box-sizing:border-box;width:100%}
+.ctx{margin:4px 0 0;color:var(--mut);font-size:15px}
+.mnote{margin:6px 0 0;color:var(--mut);font-size:14px}
+.mcard.ct{max-width:480px;background:#f6f3ec;padding:32px;border-radius:12px}
+.ct h2{font:700 26px Archivo,sans-serif;color:var(--navy);margin:0 0 2px}
+.ct .msub{margin:0 0 22px}
+.cf{display:block;margin:0 0 20px}
+.cf>span:first-child{display:block;font:600 15px "Source Sans 3",sans-serif;margin-bottom:6px;color:var(--navy)}
+.cf input,.cf textarea,.cf select{box-sizing:border-box;width:100%;background:#fff;border:1px solid #d8d3c8;border-radius:6px;font:400 16px "Source Sans 3",sans-serif;color:var(--ink)}
+.cf input,.cf select{height:48px;padding:0 14px}
+.cf textarea{min-height:112px;padding:12px 14px;resize:vertical;display:block}
+.cf input:focus,.cf textarea:focus,.cf select:focus{outline:2px solid var(--navy);outline-offset:1px;border-color:var(--navy)}
+.selw{position:relative;display:block}
+.selw select{appearance:none;-webkit-appearance:none;padding-right:42px;cursor:pointer}
+.selw select:invalid{color:#7b8590}
+.selw::after{content:"";position:absolute;right:17px;top:50%;width:8px;height:8px;border-right:1.6px solid var(--navy);border-bottom:1.6px solid var(--navy);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.ct .ctx{margin:-12px 0 18px;color:var(--mut);font-size:15px}
+.ct .mnote{margin:-6px 0 0;color:var(--mut);font-size:14px}
+.ct .mnote a{color:var(--navy)}
+.cfoot{display:flex;justify-content:flex-end;align-items:center;gap:18px;margin-top:22px}
+.tbtn{all:unset;cursor:pointer;font:600 16px "Source Sans 3",sans-serif;color:var(--navy);padding:12px 6px}
+.tbtn:hover{text-decoration:underline;text-underline-offset:3px}
+.tbtn:focus-visible{outline:2px solid var(--navy);outline-offset:2px;border-radius:4px}
+.cfoot .btn{min-height:48px}
+@media (max-width:600px){.mcard.ct{padding:20px;max-height:90dvh}}
+.stage.phone .mcard.ct{padding:20px}
+.askp{position:fixed;right:24px;bottom:96px;width:380px;max-height:min(600px,calc(100vh - 140px));background:#f6f3ec;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(13,27,42,.28);display:flex;flex-direction:column;z-index:60;font-family:"Source Sans 3",sans-serif}
+.askp[hidden]{display:none}
+.ah{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.botb{font:700 11px "Source Sans 3",sans-serif;font-style:normal;letter-spacing:.02em;color:var(--navy);background:#e9dcb2;border-radius:999px;padding:2px 8px;vertical-align:3px;margin-left:6px}
+.ah b{display:block;font:700 18px Archivo,sans-serif;color:var(--navy)}.ah span{color:var(--mut);font-size:14px}
+.ah .mx{position:static;width:36px;height:36px}
+.ab{padding:12px 16px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;flex:1}
+.sug{display:flex;flex-wrap:wrap;gap:6px}
+.sug button{all:unset;cursor:pointer;font-size:15px;padding:7px 12px;border:1px solid #d8d3c8;border-radius:999px;background:#fff;color:var(--navy)}
+.sug button:hover{border-color:var(--navy)}
+.askp .who{align-self:flex-end;font:600 12px "Source Sans 3",sans-serif;color:#4f5b66;margin:10px 2px -4px 0}
+.ab>.own,.ab>.mkt{display:flex;flex-direction:column;gap:10px}
+.askp .who{text-align:right}
+.askp .bwho{align-self:flex-start;font:600 12px "Source Sans 3",sans-serif;color:#4f5b66;margin:4px 0 -4px 2px}
+.askp.signed .bwho .user{display:inline}
+.askp[data-k=own] .mkt,.askp[data-k=market] .own,.askp[data-f=stf] .rec,.askp[data-f=rec] .stf{display:none!important}
+.askp .user{display:none}.askp.signed .guest{display:none}.askp.signed .user{display:inline}
+.q{align-self:flex-end;max-width:85%;background:var(--navy);color:#fff;border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:16px}
+.a{align-self:flex-start;max-width:90%;background:#fff;border:1px solid #e4ded1;border-radius:12px 12px 12px 2px;padding:10px 12px;font-size:16px;line-height:1.45}
+.a a{display:block;margin-top:6px;font-weight:700;color:var(--navy)}
+.anote{margin:4px 0 0;color:var(--mut);font-size:14px}
+.af{display:flex;gap:8px;padding:12px 16px 16px;border-top:1px solid var(--line)}
+.af input{flex:1;min-width:0;height:48px;border:1px solid #d8d3c8;border-radius:6px;padding:0 12px;font:16px "Source Sans 3",sans-serif;background:#fff}
+.af .btn{width:48px;padding:0;flex:none}
+.askp .a .askct{display:block;margin-top:6px;font-weight:700;text-decoration:underline}
+.askp .srcs{margin:10px 0 0;font-size:12px;color:#5b6573}
+.askp .a a+a{margin-left:12px}
+.askp .lang-rule{margin:10px 0 0;padding:8px 10px;border-left:3px solid var(--gold);background:#fff;font-size:13px;color:#3d4756}
+.stage.phone .askp{left:0;right:0;width:auto;max-height:620px;border-radius:16px 16px 0 0}
+.mfoot{position:sticky;bottom:0;background:#fff;display:flex;justify-content:flex-end;gap:10px;padding:14px 0 20px;border-top:1px solid var(--line)}
+.mfoot .btn{min-height:48px;min-width:120px}
+aside.act{position:sticky;top:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px}
+.card .btn{width:100%}
+.card .btn+.btn{margin-top:10px}
+.card p{margin:12px 0 0;color:var(--mut);font-size:15px}
+.icons{display:flex;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.icons button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;font:600 13px "Source Sans 3",sans-serif;color:var(--ink)}
+.icons .bi{color:var(--navy);margin-bottom:2px}
+.mrow button{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px!important;font-size:14px!important;padding:4px 2px}
+.mrow .bi{width:18px;height:18px;flex:none}
+.icons button span{color:var(--mut);font-weight:400}
+
+.rel{padding-block:40px 64px;border-top:1px solid var(--line)}
+.rel h2{font-size:26px;margin:0 0 6px}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:20px;padding:16px 0;border-bottom:1px solid var(--line);text-decoration:none;align-items:center}
+.row .ph{aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:var(--navy2)}
+.row .ph img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+.row h3{font-size:19px;margin:0 0 2px}
+.row p{margin:0;color:var(--mut);font-size:15px}
+.row b{font:600 17px Archivo,sans-serif}
+.tag{display:inline-block;font:700 12px "Source Sans 3",sans-serif;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:3px}
+.tag.pr{background:var(--gold);color:var(--navy)}.tag.am{background:var(--navy);color:#fff}
+.spons{background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 18px 0;margin:8px 0 10px}
+.sph{display:flex;align-items:baseline;gap:10px;padding:10px 0 4px;border-bottom:1px solid var(--line)}
+.sph h3{margin:0;font:700 13px "Source Sans 3",sans-serif;color:var(--navy);background:var(--gold);padding:2px 10px;border-radius:999px}
+.sph span{color:var(--mut);font-size:14px}
+.spons .row:last-child{border-bottom:0}
+.row.ph-row .ph{display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;border:1px dashed var(--line);background:#fff}
+.row{grid-template-columns:112px minmax(0,1fr);gap:18px;padding:16px 0;border-bottom:1px solid #ddd6c6}
+.row .ph{width:112px;height:84px;aspect-ratio:auto;border-radius:3px}
+.row h3{font:600 19px/24px Archivo,sans-serif;color:#0d1b2a;margin:0 0 2px}
+.row p.emp,.row p.plc{display:flex;align-items:baseline;white-space:nowrap;min-width:0;margin:0}
+.row p.emp{font:600 15px/20px "Source Sans 3",sans-serif;color:#0d1b2a}
+.row p.emp span,.row p.plc span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.row p.plc{font:400 15px/20px "Source Sans 3",sans-serif;color:#4f5b66}
+.row p.plc b{margin-left:auto;padding-left:12px;font:600 16px/20px Archivo,sans-serif;color:#0d1b2a;flex:none}
+.spons{background:#fff;border:1px solid #c9a84c;border-radius:4px;box-shadow:none;padding:0 16px;margin:12px 0 20px}
+.spons .sph{font:700 14px/20px "Source Sans 3",sans-serif;color:#7a5e14;padding:10px 0;border-bottom:1px solid #ddd6c6;display:block;background:none}
+.spons .row:last-child{border-bottom:0}
+.trial{font:400 13px "Source Sans 3",sans-serif;color:#4f5b66;margin-left:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chips a{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:#fff}
+
+footer{background:var(--navy);color:#a9b5c1;font-size:15px;padding-block:40px 28px}
+footer .cols{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:32px}
+footer h4{color:#fff;font-size:15px;margin:0 0 12px;font-weight:600}
+footer a{display:block;text-decoration:none;padding:4px 0}
+.legal{margin-top:32px;padding-top:20px;border-top:1px solid var(--dline);font-size:14px}
+
+.pbar{position:sticky;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(13,27,42,.08);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+.pin{max-width:1240px;margin:0 auto;padding:0 40px;display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.pin .pt{margin:0 auto 0 6px;color:var(--mut);font-size:15px}
+.pin .al{min-width:0;gap:8px;padding:0 18px;background:#fff;color:var(--navy);border:1.5px solid var(--navy);font-weight:700}
+.pin .al:hover{background:var(--navy);color:#fff}
+.pbar.mkt .pin .al{margin-right:auto}
+.pin .btn{min-width:170px;white-space:nowrap}
+.pin .bk{min-width:0;gap:6px;padding:0 18px;background:#fff;color:var(--navy);border:1.5px solid var(--navy);font-weight:700}
+.pin .bk svg{stroke-width:2.5}
+.pin .bk:hover{background:var(--navy);color:#fff}
+
+[data-kind=market] .own,[data-kind=own] .mkt{display:none!important}
+[data-flow=rec] .stf,[data-flow=stf] .rec{display:none!important}
+[data-kind=market]~* #flow,.bar.mk #flow{display:none}
+[data-l=no] .en,[data-l=en] .nb{display:none}
+
+@container (max-width:1000px){
+ nav .lk{display:none}.menu{display:inline-flex}nav{gap:12px}
+ .hgrid{grid-template-columns:1fr;gap:20px}
+ .body{grid-template-columns:1fr;gap:0}
+ aside.act{display:none}
+ .pbar{padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+ .pin{padding:0 16px;gap:8px}
+ .pin .pt{font-size:13px;line-height:1.3}
+ .pin .btn{min-width:0;padding:0 14px;white-space:nowrap;font-size:15px}
+ .pbar.mkt .pin .btn{flex:1;padding:0 10px}
+ .pbar.mkt .pin .gold{flex:1;padding:0 16px}
+ .pbar.mkt .pin .btn.ghost:not(.al):not(.bk){flex:0 0 100%;order:-1;margin-bottom:2px}
+ .pin{flex-wrap:wrap}
+ .body,.rel,.hero>.wrap{padding-right:80px!important}
+ .pin .al{flex:none;width:48px;padding:0;justify-content:center;margin:0!important}
+ .pin .al span{display:none}
+ .mcard{padding:22px 18px 0}
+ .pin .pt{flex:0 0 100%;margin:0 0 2px;order:-1}
+ .pin .bk,.pbar.mkt .pin .bk{flex:none;width:48px;padding:0;justify-content:center;margin:0}
+ .pin .bk span{display:none}
+ .pbar.own .pin .gold{flex:1}
+ .pin .dsk{display:none}
+ .mrow{display:flex!important;gap:8px;margin:0 0 20px}
+}
+.mrow{display:none}
+.mrow button{flex:1;min-height:48px;border:1px solid var(--line);border-radius:8px;background:#fff;font:600 15px "Source Sans 3",sans-serif;color:var(--ink)}
+@container (max-width:600px){
+ .wrap{padding:0 20px}
+ header .top{height:64px}
+ .hero{padding-block:16px 28px}.hero h1{font-size:32px}.sal{font-size:24px}.place{font-size:16px}
+ .photo{max-width:none;justify-self:stretch}.rail{right:12px}.map{aspect-ratio:4/3}
+ .body{padding-block:28px 40px}
+ .sec h2{font-size:22px}
+ .dl{grid-template-columns:1fr 1fr}.dl dd{text-align:right}
+ .prose,.where.how{font-size:17px}
+ .row b{grid-column:auto}
+ .spons{padding:0 8px}.row,.spons .row{grid-template-columns:48px minmax(0,1fr);gap:8px;padding:14px 0}.row .ph{width:48px;height:48px}.row h3{font-size:17px;line-height:21px}.row p.emp{font-size:13px;line-height:18px}.row p.plc,.row p.plc b{font-size:14px;line-height:19px}
+ .meta-line{flex-direction:column}
+ footer .cols{grid-template-columns:1fr 1fr}footer .cols>div:first-child{grid-column:1/-1}
+}
+.tok button{width:32px;height:32px}
+.ah .mx{width:44px;height:44px}
+.mx{width:44px;height:44px}
+.lsw button{min-height:44px}
+.opt span{min-height:44px}
+.chips a{min-height:44px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.pbar a:focus-visible,.pbar button:focus-visible,.rail .rb:focus-visible,header a:focus-visible,header button:focus-visible{outline-color:var(--gold)}
+.stage:not(.phone) .rail-wrap{top:max(72px,calc(100vh - 560px))}
+@media (max-width:500px){.stage.phone{padding:0}.stage.phone .frame{border:0;border-radius:0;max-width:none;height:100vh}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.rail-wrap{transition:opacity .2s}.rail-wrap.off{opacity:0;pointer-events:none;visibility:hidden}
+.leavedemo{font:600 14px "Source Sans 3",sans-serif;min-height:40px;padding:0 14px;border:1px dashed #8a8f96;border-radius:8px;background:#fff;color:#0d1b2a;cursor:pointer}
+.leave{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);opacity:0;width:min(560px,calc(100vw - 32px));background:#fff;border:1px solid #c9a84c;border-radius:6px;box-shadow:0 18px 50px rgba(13,27,42,.22);padding:22px 22px 14px;z-index:60;transition:transform .25s ease,opacity .25s ease;box-sizing:border-box}
+.leave.on{transform:translate(-50%,0);opacity:1}
+.leave[data-k=own] .mkt,.leave[data-k=market] .own{display:none}
+.leave[hidden]{display:none}
+.leave h3{margin:0 40px 4px 0;font:600 20px/1.25 Archivo,sans-serif;color:#0d1b2a}
+.leave p{margin:0 0 14px;color:#4f5b66;font-size:15px}
+.lvf{display:flex;gap:8px}.lvf input{flex:1;min-width:0;height:48px;border:1px solid #d8d3c8;border-radius:6px;padding:0 14px;font:16px "Source Sans 3",sans-serif}
+.lvf .btn{min-height:48px;flex:none}
+.lvc{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:14px;color:#3d4756}.lvc input{width:20px;height:20px;margin-top:1px;flex:none;accent-color:#0d1b2a}
+.lvfoot{display:flex;justify-content:space-between;margin-top:8px}.lvfoot .lnk{min-height:44px;font-weight:600}.lvfoot .mutd{color:#4f5b66}
+.lvx{all:unset;cursor:pointer;position:absolute;top:10px;right:10px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#0d1b2a;border-radius:50%}
+.stage.phone .leave{left:0;right:0;width:auto;transform:translateY(24px);border-radius:14px 14px 0 0;border-width:1px 0 0;padding:20px 16px 10px}
+.stage.phone .leave.on{transform:none}
+@media (prefers-reduced-motion:reduce){.leave{transition:none}}
+.mcard,.ab,.leave{overscroll-behavior:contain}
+.askback{position:fixed;inset:0;z-index:59;background:rgba(13,27,42,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.askback[hidden]{display:none}
+
+#site:not(.acc) .acc-only{display:none!important}#site.acc .guest-only{display:none!important}
+.cmpcard{max-width:560px}
+.cmpsum{display:flex;align-items:baseline;gap:10px;margin:6px 0 14px}.cmpsum b{font-size:26px;color:var(--navy)}.cmpsum span{color:var(--mut)}
+.cmpbar{height:8px;border-radius:99px;background:#e7e2d4;overflow:hidden;margin-bottom:16px}.cmpbar i{display:block;height:100%;width:66%;background:var(--navy)}
+.cmplist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.cmplist li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.cmplist .ic{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.cmplist .ok .ic{background:#e3efe6;color:#1f6b3a}.cmplist .no .ic{background:#f6e9d2;color:#8a5a12}
+.cmplist b{display:block;font-size:15px}.cmplist small{color:var(--mut);font-size:13.5px}
+.cmplist .fix{min-height:40px;padding:0 14px;font-size:14px}
+.cmpnote{color:var(--mut);font-size:13.5px;margin:12px 0 0}
+.cmpact{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;padding-bottom:24px}
+.hcmp{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;margin-top:22px;border:1.5px solid var(--gold);border-radius:8px;color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+.hcmp:hover{background:var(--gold);color:var(--navy)}.hcmp:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.hsel{margin:10px 0 0;max-width:46ch;color:rgba(255,255,255,.72);font-size:14px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>arbeidmatch.no - job details, industrial editorial</b>
+  <div class="seg" id="kind" role="group" aria-label="Job kind">
+    <button data-k="own" aria-pressed="true">Our job</button>
+    <button data-k="market" aria-pressed="false">Market job</button>
+  </div>
+  <div class="seg" id="flow" role="group" aria-label="Our job type">
+    <button data-f="stf" aria-pressed="true">Staffing</button>
+    <button data-f="rec" aria-pressed="false">Recruitment</button>
+  </div>
+  <div class="seg" id="vw" role="group" aria-label="Width">
+    <button data-w="desk" aria-pressed="true">Desktop 1440</button>
+    <button data-w="phone" aria-pressed="false">Phone 390</button>
+  </div>
+  <button class="leavedemo" id="leaveDemo" type="button">Leaving the page</button>
+  <div class="seg" id="who" role="group" aria-label="Visitor"><button data-who="guest" aria-pressed="false">No account</button><button data-who="acc" aria-pressed="true">Has a profile</button></div>
+</div>
+<div class="stage" id="stage"><div class="frame s" id="site" data-kind="own" data-flow="stf" data-l="en">
+
+<div class="rail-wrap"><div class="rail own"><span class="rb" role="img" aria-label="[n] views"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></i><b>[n]</b></span><button class="rb" type="button" aria-label="Like"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></svg></i><b>[n]</b></button><button class="rb" type="button" aria-label="Share"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></i><b>Share</b></button><button class="rb" type="button" aria-label="Save"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></i><b>Save</b></button><button class="rb ask" type="button" data-ask aria-label="Help chat: automatic answers about this job" title="Help chat is online: automatic answers about this job"><i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#0d1b2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M19.5 19v.5a2.5 2.5 0 0 1-2.5 2.5h-3"/></svg></i><b>Help chat</b></button></div><div class="rail mkt"><span class="rb" role="img" aria-label="[n] views"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></i><b>[n]</b></span><button class="rb" type="button" aria-label="Interested"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></svg></i><b>[n]</b></button><button class="rb" type="button" aria-label="Send"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></i><b>Send</b></button><button class="rb" type="button" aria-label="Keep"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></i><b>Keep</b></button><button class="rb" type="button" aria-label="Pass"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></i><b>Pass</b></button><button class="rb ask" type="button" data-ask aria-label="Help chat: automatic answers about this job" title="Help chat is online: automatic answers about this job"><i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#0d1b2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M19.5 19v.5a2.5 2.5 0 0 1-2.5 2.5h-3"/></svg></i><b>Help chat</b></button></div></div>
+<header>
+  <div class="wrap top">
+    <a class="logo" href="#"><img src="img/emblem.png" alt="">ArbeidMatch</a>
+    <nav aria-label="Main">
+      <a class="lk" href="#">For employers</a>
+      <a class="lk" href="#" aria-current="page">For candidates</a>
+      <a class="lk" href="#">About</a>
+      <a class="lk" href="#">Contact</a>
+      <a class="lk" href="#">Log in</a>
+      <span class="lang" role="group" aria-label="Language"><a href="#" aria-current="true">EN</a><a href="#" lang="nb">NO</a></span>
+      <button class="menu" aria-label="Menu"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </nav>
+  </div>
+  <div class="sub"><div class="wrap"><a href="#">Overview</a><a href="#" aria-current="page">Open jobs</a><a href="#">Life in Norway</a><a href="#">Questions</a><a href="#">Support</a></div></div>
+</header>
+
+<section class="hero"><div class="wrap">
+  
+  <div class="hgrid">
+    <div>
+      <p class="kicker own">Construction · <span class="stf">Employed by ArbeidMatch</span><span class="rec">Employed by network partner</span></p>
+      <p class="kicker mkt">Construction · Local employer</p>
+      <h1 class="own">Tiler</h1>
+      <h1 class="mkt">Machine operator</h1>
+      <p class="no own">Norwegian: Flislegger</p>
+      <p class="no mkt">Norwegian: Anleggsmaskinfører</p>
+      <p class="place"><svg class="flag" viewBox="0 0 22 16" role="img" aria-label="Norway"><rect width="22" height="16" fill="#BA0C2F"/><path d="M6 0h4v16H6zM0 6h22v4H0z" fill="#fff"/><path d="M7 0h2v16H7zM0 7h22v2H0z" fill="#00205B"/></svg><span class="own">Trondheim, Norway</span><span class="mkt">Tana, Finnmark, Norway</span></p>
+      <p class="sal own">297 NOK/hour<small>For a skilled worker with a trade certificate, under equal treatment on the project. Without a trade certificate: salary according to documented relevant experience.</small></p>
+      <p class="sal mkt">Salary agreed with the employer</p>
+      <div class="salq mkt"><a href="#">What is the legal minimum?</a><a href="#">What is typical?</a></div>
+      <button class="hcmp" type="button" data-compare><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h1"/><path d="m15 18 2 2 4-4"/></svg>Compare with my profile</button>
+      <p class="hsel">Comparing or applying starts the process; the job is yours only when the employer offers it to you after the interview.</p>
+    </div>
+    <div class="photo own"><img src="img/tiler-live.webp" alt="A tiler levelling a floor"></div>
+    <div class="photo mkt"><img src="gen/machine-operator.jpg" alt="A machine operator at work"></div>
+  </div>
+</div></section>
+
+<div class="wrap body">
+  <main>
+
+    <section class="sec">
+      <h2>Job details</h2>
+      <dl class="dl own">
+        <dt>Hours</dt><dd>37.5 per week</dd>
+        <dt>Start</dt><dd>As soon as possible</dd>
+        <dt>Contract</dt><dd><span class="stf">Permanent</span><span class="rec">Set by the employer</span></dd>
+        <dt>Employer</dt><dd><span class="stf">ArbeidMatch employs you directly<small>Staffing: we place you with the client</small></span><span class="rec">Our client employs you<small>Recruitment: we present you to the client</small></span></dd>
+        <dt>Who can apply</dt><dd>EU and EEA citizens<small>With a passport or national ID card</small></dd>
+        <dt>Where</dt><dd>Trondheim, Trøndelag<small><a href="#where" class="tomap">See on the map</a></small></dd>
+      </dl>
+      <dl class="dl mkt">
+        <dt>Employment</dt><dd>Temporary</dd>
+        <dt>Hours</dt><dd>Full time, Monday to Friday</dd>
+        <dt>Language</dt><dd>Norwegian required</dd>
+        <dt>Positions</dt><dd>2</dd>
+        <dt>Housing and travel</dt><dd>Not specified in the advert</dd>
+        <dt>Where</dt><dd>Tana, Finnmark<small><a href="#where" class="tomap">See on the map</a></small></dd>
+      </dl>
+    </section>
+
+    <section class="sec own clip split">
+      <div class="teaser prose">
+        <h2><span class="stf">ArbeidMatch is hiring a tiler in Trondheim</span><span class="rec">Our client is hiring a tiler in Trondheim</span></h2>
+        <p>We are looking for a tiler for an assignment with one of our clients in Trondheim. Needed: 1, possibly more.</p>
+      </div>
+      <button class="more" type="button" aria-expanded="false"><span>View more</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><p class="nohear en">Not heard from us after you applied? <button type="button" class="lnk" data-contact="application">Contact us</button> and we tell you where your application stands.</p><p class="nohear nb">Har du ikke hørt fra oss etter at du søkte? <button type="button" class="lnk" data-contact="application">Kontakt oss</button>, så forteller vi hvor søknaden din står.</p>
+      <div class="rest">
+      <div class="lsw" role="group" aria-label="Advert language"><button aria-pressed="true" data-l="en">English</button><button aria-pressed="false" data-l="no">Norsk</button></div>
+      <div class="prose en">
+        <h2><span class="stf">ArbeidMatch is hiring a tiler in Trondheim</span><span class="rec">Our client is hiring a tiler in Trondheim</span></h2>
+        <p>We are looking for a tiler for an assignment with one of our clients in Trondheim. Needed: 1, possibly more.</p>
+        <h3>We offer</h3>
+        <ul><li class="stf">Permanent employment with ArbeidMatch Norge AS (staffing agency)</li><li class="rec">Employment directly with our client, on the client's terms</li><li>Salary at least equal to the client's own employees in the same work, overtime +50 % / +100 %</li><li>HMS card and protective equipment from us</li><li>Holiday pay 10.2 %</li><li>Occupational pension (OTP) 2 %</li></ul>
+        <p>You arrange travel and housing yourself. We can help with both on certain terms.</p>
+        <h3>We are looking for someone who</h3>
+        <ul><li>has a trade certificate as a tiler or recent relevant experience from the same type of work</li><li>can communicate in English, Norwegian is an advantage</li><li>is an EU/EEA citizen</li><li>a driving licence is an advantage, but not a requirement</li></ul>
+        <p>We prioritise applicants with verified references from previous employers.</p>
+        <details class="acc how"><summary>How it works</summary>
+        <ol class="stf"><li>Press Apply.</li><li>No profile yet? Create one.</li><li>Fill in your profile and send your application.</li><li>We read every application and contact those who fit the job.</li><li>We arrange an interview.</li><li>If you are chosen, you receive a job offer.</li><li>We send you the employment contract.</li><li>We send you the arrival details and you confirm them.</li><li>You start work.</li></ol><ol class="rec"><li>Press Apply.</li><li>No profile yet? Create one.</li><li>Fill in your profile and send your application.</li><li>We check your profile and your references.</li><li>We present your profile to our client without your name or contact details.</li><li>If the client is interested, we arrange an interview with them.</li><li>The employer sends you a job offer and the employment contract.</li><li>We help you with the details of your arrival.</li><li>You start work.</li></ol></details>
+      </div>
+      <div class="prose nb" lang="nb">
+        <h2><span class="stf">ArbeidMatch ansetter flislegger i Trondheim</span><span class="rec">Vår kunde ansetter flislegger i Trondheim</span></h2>
+        <p>Vi søker flislegger for oppdrag hos en av våre kunder i Trondheim. Behov for 1, eventuelt flere.</p>
+        <h3>Vi tilbyr</h3>
+        <ul><li class="stf">Fast ansettelse i ArbeidMatch Norge AS (bemanningsforetak)</li><li class="rec">Ansettelse direkte hos vår kunde, på kundens vilkår</li><li>Lønn minst som kundens egne ansatte i samme arbeid, overtid +50 % / +100 %</li><li>HMS-kort og verneutstyr fra oss</li><li>Feriepenger 10,2 %</li><li>Tjenestepensjon (OTP) 2 %</li></ul>
+        <p>Reise og bolig ordner du selv. Vi kan hjelpe med begge deler på visse vilkår.</p>
+        <h3>Vi ser etter deg som</h3>
+        <ul><li>har fagbrev som flislegger eller nylig relevant erfaring fra samme type arbeid</li><li>kan kommunisere på engelsk, norsk er en fordel</li><li>er EU/EØS-borger</li><li>førerkort er en fordel, men ikke et krav</li></ul>
+        <p>Vi prioriterer søkere med verifiserte referanser fra tidligere arbeidsgiver.</p>
+        <details class="acc how"><summary>Slik går det til</summary>
+        <ol class="stf"><li>Trykk på Apply.</li><li>Har du ingen profil ennå? Lag en.</li><li>Fyll ut profilen din og send søknaden.</li><li>Vi leser alle søknadene og kontakter dem som passer til jobben.</li><li>Vi avtaler et intervju.</li><li>Blir du valgt, får du et jobbtilbud.</li><li>Vi sender deg arbeidskontrakten.</li><li>Vi sender deg detaljene for ankomsten, og du bekrefter dem.</li><li>Du starter i jobben.</li></ol><ol class="rec"><li>Trykk på Apply.</li><li>Har du ingen profil ennå? Lag en.</li><li>Fyll ut profilen din og send søknaden.</li><li>Vi sjekker profilen din og referansene dine.</li><li>Vi presenterer profilen din for kunden vår uten navn eller kontaktopplysninger.</li><li>Hvis kunden er interessert, avtaler vi et intervju med dem.</li><li>Arbeidsgiveren sender deg et jobbtilbud og arbeidskontrakten.</li><li>Vi hjelper deg med detaljene for ankomsten din.</li><li>Du starter i jobben.</li></ol></details>
+      </div>
+            <details class="acc how where" id="where-own"><summary>Where the job is</summary>
+      <p class="where-line own"><span>Trondheim, Trøndelag, Norway</span><a href="https://www.openstreetmap.org/?mlat=63.4305&amp;mlon=10.3951#map=12/63.4305/10.3951" target="_blank" rel="noopener">Open in maps</a></p>
+      <div class="map own"><img src="img/map-trondheim.png" alt="Map of Trondheim with a pin on the town" loading="lazy"></div>
+      <p class="map-note">The pin marks the place named in the advert.</p>
+      </details>
+      </div>
+    </section>
+
+    <section class="sec mkt clip">
+      <h2>About the position</h2>
+      <div class="fold">
+      <div class="prose">
+        <p>The mine is located in beautiful surroundings, with good hiking opportunities and proximity to hunting and fishing. The employer has a strong focus on creating a good working environment for its employees and hopes you can become the new colleague.</p>
+        <p>Working hours will be Monday to Friday. There is no possibility for shift work in this position.</p>
+      </div>
+      <details class="acc" open><summary>The work</summary><div class="prose"><ul><li>Operating dumpers</li><li>Wheel loaders</li><li>Other construction machinery as needed</li><li>Loading</li><li>Unloading and handling of quartz material</li><li>Daily inspection</li><li>Simple maintenance of machinery</li><li>Other tasks related to daily operations</li></ul></div></details>
+      <details class="acc" open><summary>What the employer asks for</summary><div class="prose"><ul><li>Has experience with construction machinery</li><li>Preferably has machine operator licences M2, M4 and M6</li><li>Has good technical understanding</li><li>Focus on health, safety and environment</li><li>Is independent</li><li>Reliable</li><li>Cooperative</li><li>Must have fluent Norwegian, spoken and written</li></ul></div></details>
+      <details class="acc" open><summary>What the employer offers</summary><div class="prose"><ul><li>New and modern machinery from Zeppelin Cat</li><li>Varied work tasks and a good working environment</li><li>Competitive salary</li><li>Working conditions</li><li>Opportunities for professional and personal development</li><li>Training</li><li>Skills development</li><li>Accommodation options for commuters</li></ul></div></details>
+            <details class="acc how mhow"><summary>How it works</summary><h4 class="hsub">Apply directly to the employer</h4><ol><li>Press Apply at the employer.</li><li>Follow the employer's original advert on how to apply.</li><li>The interview, the job offer and the contract come from the employer.</li></ol><h4 class="hsub">Apply through us</h4><ol><li>Press Check fit.</li><li>Answer the questions. We show what fits and what is missing.</li><li>Add what is missing, if anything.</li><li>Press Recommend me.</li><li>We contact you with the next steps.</li></ol></details><details class="acc how where" id="where-mkt"><summary>Where the job is</summary>
+      <p class="where-line mkt"><span>Tana, Finnmark, Norway</span><a href="https://www.openstreetmap.org/?mlat=70.1970&amp;mlon=28.1880#map=11/70.1970/28.1880" target="_blank" rel="noopener">Open in maps</a></p>
+      <div class="map mkt"><img src="img/map-tana.png" alt="Map of Tana with a pin on the town" loading="lazy"></div>
+      <p class="map-note">The pin marks the place named in the advert.</p>
+      </details>
+      </div>
+      <button class="more" type="button" aria-expanded="false"><span>View more</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <p style="color:var(--mut);font-size:15px;margin:14px 0 0">This is a translation of the employer's Norwegian advert. If the translation differs, the original advert prevails. <a href="#">Check source</a></p>
+    </section>
+
+    <section class="sec">
+      <div class="meta-line own"><span>Reference AM-J-2026-694DD</span><a href="#">See every open job</a></div>
+      <div class="meta-line mkt"><span>Job ID M-16095, from the employer's own advert</span><a href="#">Report this advert</a></div>
+    </section>
+
+    <section class="sec mkt">
+      <div class="box"><p>This job asks for Norwegian. We can recommend online Norwegian courses.</p><a class="btn ghost" href="#" style="min-height:44px">Find courses</a></div>
+    </section>
+    <section class="sec mkt">
+      <h2>How ArbeidMatch can recommend you</h2>
+      <p class="prose" style="margin:0">With a reference from your last supervisor and a complete profile, ArbeidMatch can present you to the employer with your experience and certificates already verified.</p>
+      <ol class="steps"><li>Check fit shows which requirements you meet</li><li>Create your profile with your trade, certificates and last supervisor</li><li>With every requirement met, press Recommend me</li></ol>
+    </section>
+  </main>
+
+
+</div>
+
+<section class="wrap rel">
+  <h2 class="own">More tiler jobs</h2>
+  <h2 class="mkt">More machine operator jobs</h2>
+  <div class="own">
+    <section class="spons"><div class="sph">Sponsored</div>
+    <a class="row" href="#"><div class="ph"><img src="img/tiler-live.webp" alt=""></div><div><h3>Tiler <span class="trial">Test</span></h3><p class="emp"><span>ArbeidMatch Norge AS</span></p><p class="plc"><span>[Place]</span><b>[Salary]</b></p></div></a>
+    </section>
+    <a class="row ph-row" href="#"><div class="ph">[photo]</div><div><h3>[Our staffing tiler job]</h3><p class="emp"><span>Employed by ArbeidMatch</span></p><p class="plc"><span>[Place]</span><b>[Salary]</b></p></div></a>
+    <a class="row" href="#"><div class="ph"><img src="img/tiler-live.webp" alt=""></div><div><h3>Tiler</h3><p class="emp"><span>Employed by network partner</span></p><p class="plc"><span>Kjeller</span><b>320 NOK/hour</b></p></div></a>
+    <a class="row ph-row" href="#"><div class="ph">[photo]</div><div><h3>[Tiler advert from the market]</h3><p class="emp"><span>Local employer</span></p><p class="plc"><span>[Place]</span><b>[Salary]</b></p></div></a>
+    <div class="chips"><a href="#">Tiler jobs</a><a href="#">Jobs in Trondheim</a><a href="#">See every open job</a></div>
+  </div>
+  <div class="mkt">
+    <section class="spons"><div class="sph">Sponsored</div>
+    <a class="row" href="#"><div class="ph"><img src="gen/machine-operator.jpg" alt=""></div><div><h3>Machine operator <span class="trial">Test</span></h3><p class="emp"><span>ArbeidMatch Norge AS</span></p><p class="plc"><span>[Place]</span><b>[Salary]</b></p></div></a>
+    </section>
+    <a class="row ph-row" href="#"><div class="ph">[photo]</div><div><h3>[Our staffing machine operator job]</h3><p class="emp"><span>Employed by ArbeidMatch</span></p><p class="plc"><span>[Place]</span><b>[Salary]</b></p></div></a>
+    <a class="row ph-row" href="#"><div class="ph">[photo]</div><div><h3>[Our recruitment machine operator job]</h3><p class="emp"><span>Employed by network partner</span></p><p class="plc"><span>[Place]</span><b>[Salary]</b></p></div></a>
+    <a class="row" href="#"><div class="ph"><img src="gen/machine-operator.jpg" alt=""></div><div><h3>Machine operator</h3><p class="emp"><span>Local employer</span></p><p class="plc"><span>Tromsø, Troms</span><b>Salary agreed</b></p></div></a>
+    <a class="row" href="#"><div class="ph"><img src="gen/machine-operator.jpg" alt=""></div><div><h3>Machine operator</h3><p class="emp"><span>Local employer</span></p><p class="plc"><span>Bodø, Nordland</span><b>Salary agreed</b></p></div></a>
+    <a class="row" href="#"><div class="ph"><img src="gen/machine-operator.jpg" alt=""></div><div><h3>Machine operator</h3><p class="emp"><span>Local employer</span></p><p class="plc"><span>Lillestrøm, the Oslo area</span><b>Salary agreed</b></p></div></a>
+    <div class="chips"><a href="#">Machine operator jobs</a><a href="#">Jobs in Finnmark</a><a href="#">See every open job</a></div>
+  </div>
+</section>
+
+<div class="askback" id="lvback" hidden></div>
+<aside class="leave" id="leave" hidden aria-labelledby="lvH">
+  <button class="lvx" type="button" data-lvclose aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  <h3 id="lvH"><span class="own">New tiler jobs by e-mail</span><span class="mkt">New machine operator jobs by e-mail</span></h3>
+  <p><span class="own">Tiler, Trondheim and 50 km around.</span><span class="mkt">Machine operator, Finnmark.</span> Change it any time.</p>
+  <form class="lvf" onsubmit="return false"><input type="email" placeholder="Your e-mail" aria-label="Your e-mail" autocomplete="email"><button class="btn gold" type="submit">Get alerts</button></form>
+  <label class="lvc"><input type="checkbox"><span>Send me these job e-mails. I can stop them with one click in every e-mail.</span></label>
+  <div class="lvfoot"><button type="button" class="lnk" data-lvmore>More choices</button><button type="button" class="lnk mutd" data-lvclose>No thanks</button></div>
+</aside>
+<div class="askback" id="askback" hidden></div>
+<aside class="askp" id="askp" hidden aria-label="Questions about this job">
+  <div class="ah"><div><b>Help chat <em class="botb">Automatic</em></b><span>Write in any language. Answers only from what is on arbeidmatch.no.</span></div><button class="mx" type="button" data-askclose aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="ab">
+    <div class="sug"><button type="button">How do I apply?</button><button type="button">What is the salary?</button><button type="button">Which languages do I need?</button><button type="button">Is housing included?</button><button type="button">Who employs me?</button></div>
+    <div class="own"><div class="who"><span class="guest">Client</span><span class="user">[First name] · 23.12.2026 11:02</span></div><div class="q">What is the salary?</div>
+    <div class="bwho">Help chat · <span class="user">23.12.2026 </span>11:02</div><div class="a">297 NOK per hour with a trade certificate as a tiler. Overtime is paid +50 % and +100 %.<a href="#">See it in the advert</a></div>
+    <div class="who"><span class="guest">Client</span><span class="user">[First name] · 23.12.2026 11:02</span></div><div class="q">Is housing included?</div>
+    <div class="bwho">Help chat · <span class="user">23.12.2026 </span>11:02</div><div class="a">You arrange travel and housing yourself. We can help with both on certain terms.<a href="#">Read the terms</a></div>
+    <div class="who"><span class="guest">Client</span><span class="user">[First name] · 23.12.2026 11:03</span></div><div class="q">Pot aplica dacă vorbesc doar română?</div>
+    <div class="bwho">Help chat · <span class="user">23.12.2026 </span>11:03</div><div class="a">Prin noi aplici doar dacă vorbești engleză, norvegiană, daneză sau suedeză. Acest anunț cere engleză, iar norvegiana e un avantaj. Nu cere explicit altă limbă, deci româna singură nu ajunge.<a href="#">Vezi cerințele din anunț</a></div>
+    </div><div class="mkt"><div class="who"><span class="guest">Client</span><span class="user">[First name] · 23.12.2026 11:03</span></div><div class="q">What is the salary?</div>
+    <div class="bwho">Help chat · <span class="user">23.12.2026 </span>11:03</div><div class="a">The advert gives no salary. It says the salary is agreed with the employer.<a href="#">See it in the advert</a></div>
+    <div class="who"><span class="guest">Client</span><span class="user">[First name] · 23.12.2026 11:04</span></div><div class="q">Pot aplica dacă vorbesc doar română?</div>
+    <div class="bwho">Help chat · <span class="user">23.12.2026 </span>11:04</div><div class="a">Nu pentru acest job. Anunțul cere norvegiană.<a href="#">Vezi cerințele din anunț</a></div>
+    </div><div class="who"><span class="guest">Client</span><span class="user">[First name] · 23.12.2026 11:05</span></div><div class="q">Who employs me?</div>
+    <div class="bwho">Help chat · <span class="user">23.12.2026 </span>11:05</div><div class="a"><span class="own"><span class="stf">This is a staffing job: ArbeidMatch employs you and places you with our client.</span><span class="rec">This is a recruitment job: we present you to our client, and the client employs you.</span></span><span class="mkt">This is an advert from another employer. Apply directly to them, or press Check fit and Recommend me to apply through us.</span><a href="#">Read How it works</a></div>
+    <div class="who"><span class="guest">Client</span><span class="user">[First name] · 23.12.2026 11:05</span></div><div class="q">Can I bring my family?</div>
+    <div class="bwho">Help chat · <span class="user">23.12.2026 </span>11:05</div><div class="a">The site does not say this directly. If your partner also works in a trade, each of you creates a profile, and we present you for the right jobs. Family benefits in Norway are decided by NAV.<a href="#">Questions and answers</a><a href="#">Guide: NAV for EU/EEA workers</a></div>
+    <div class="who"><span class="guest">Client</span><span class="user">[First name] · 23.12.2026 11:06</span></div><div class="q">What is the weather like in Oslo?</div>
+    <div class="bwho">Help chat · <span class="user">23.12.2026 </span>11:06</div><div class="a">I answer only questions about our jobs, applying and working in Norway with us.</div>
+    <div class="who"><span class="guest">Client</span><span class="user">[First name] · 23.12.2026 11:06</span></div><div class="q">Can I start on the 5th instead of the 1st?</div>
+    <div class="bwho">Help chat · <span class="user">23.12.2026 </span>11:06</div><div class="a">That is agreed for each job and is not on the site. Send us a message.<button type="button" class="lnk askct" data-contact="job">Contact us</button></div>
+    <p class="srcs">Answers come from: this advert, Questions and answers, Life in Norway guides, salary pages and For candidates.</p>
+    <p class="lang-rule">Applications need English, Norwegian, Danish or Swedish, unless the advert asks for another language.</p>
+    <p class="anote">For your own application, use <button type="button" class="lnk" data-contact="application">Contact us</button>.</p>
+  </div>
+  <div class="af"><input type="text" placeholder="Ask in any language" aria-label="Your question"><button class="btn gold" type="button" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div>
+</aside>
+<div class="modal" id="cmplogin" hidden>
+  <div class="mback" data-close></div>
+  <div class="mcard cmpcard" role="dialog" aria-modal="true" aria-labelledby="clH">
+    <button class="mx" type="button" aria-label="Close" data-close><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <h2 id="clH">Log in to compare</h2>
+    <p class="msub">Log in and we show how your profile fits this job: what matches and what to add.</p>
+    <div class="cmpact"><a class="btn ghost" href="#">Create a profile</a><a class="btn gold" href="#">Log in</a></div>
+  </div>
+</div>
+<div class="modal" id="compare" hidden>
+  <div class="mback" data-close></div>
+  <div class="mcard cmpcard" role="dialog" aria-modal="true" aria-labelledby="cmpH">
+    <button class="mx" type="button" aria-label="Close" data-close><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <h2 id="cmpH">Your profile and this job</h2>
+    <p class="msub"><span class="cjob">Tiler, Trondheim</span></p>
+    <div class="cmpsum"><b>[n] of [n]</b><span>requirements met</span></div>
+    <div class="cmpbar"><i></i></div>
+    <ul class="cmplist">
+      <li class="ok"><span class="ic">&#10003;</span><div><b>Trade</b><small>Tiler, in your profile</small></div><span></span></li>
+      <li class="ok"><span class="ic">&#10003;</span><div><b>Language</b><small>English, the level the advert asks</small></div><span></span></li>
+      <li class="ok"><span class="ic">&#10003;</span><div><b>Start date</b><small>You can start by the job's start</small></div><span></span></li>
+      <li class="no"><span class="ic">!</span><div><b>Certificate</b><small>[Certificate the advert asks] is not in your profile</small></div><button class="btn ghost fix" type="button">Add</button></li>
+      <li class="no"><span class="ic">!</span><div><b>Reference</b><small>No verified reference yet</small></div><button class="btn ghost fix" type="button">Add</button></li>
+    </ul>
+    <p class="cmpnote">Only you see this. It shows what makes your application stronger. Applying starts the process; the job is yours only when the employer offers it to you after the interview.</p>
+    <div class="cmpact"><a class="btn ghost" href="#">Edit profile</a><a class="btn gold cown" href="#">Apply</a><a class="btn gold cmkt" href="#">Recommend me</a></div>
+  </div>
+</div>
+<div class="modal" id="contact" hidden>
+  <div class="mback" data-close></div>
+  <div class="mcard ct" role="dialog" aria-modal="true" aria-labelledby="ctH">
+    <button class="mx" type="button" aria-label="Close" data-close><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <h2 id="ctH">Contact us</h2>
+    <p class="msub">We reply by e-mail.</p>
+    <label class="cf"><span>Subject</span>
+      <span class="selw"><select id="ctTopic" required>
+        <option value="" disabled selected>Choose a subject</option>
+        <option value="application">I applied and have not heard back</option>
+        <option value="job">A question about this job</option>
+        <option value="profile">Help with my profile or sign-in</option>
+        <option value="travel">Arrival and starting work</option>
+        <option value="general">A general question</option>
+        <option value="site">Something on the site is not working</option>
+      </select></span></label>
+    <p class="ctx" id="ctCtx" hidden>About <b><span class="own">Tiler, Trondheim</span><span class="mkt">Machine operator, Tana</span></b></p>
+    <label class="cf"><span>Message</span><textarea rows="4"></textarea></label>
+    <label class="cf"><span>E-mail</span><input type="email" placeholder="name@example.com" autocomplete="email"></label>
+    <p class="mnote">We use your message and e-mail only to reply. <a href="#">Privacy</a></p>
+    <div class="cfoot"><button class="tbtn" type="button" data-close>Cancel</button><button class="btn gold" type="button">Send message</button></div>
+  </div>
+</div>
+<div class="modal" id="alerts" hidden>
+  <div class="mback" data-close></div>
+  <div class="mcard" role="dialog" aria-modal="true" aria-labelledby="alH">
+    <button class="mx" type="button" aria-label="Close" data-close><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <h2 id="alH">Job alerts</h2>
+    <p class="msub">Choose what we send you. We start from this job.</p>
+    <fieldset><legend>Role</legend><div class="combo own" data-items="[&quot;Restaurant and hotel&quot;, &quot;Cleaner&quot;, &quot;Mechanic&quot;, &quot;Electrician&quot;, &quot;Driver&quot;, &quot;Plumber&quot;, &quot;Carpenter&quot;, &quot;Warehouse worker&quot;, &quot;Production worker&quot;, &quot;Roofer&quot;, &quot;Machine operator&quot;, &quot;Welder&quot;, &quot;Concrete worker&quot;, &quot;Tiler&quot;, &quot;Bricklayer&quot;, &quot;Painter&quot;, &quot;Scaffolder&quot;, &quot;Construction helper&quot;, &quot;Insulation worker&quot;, &quot;Construction worker&quot;]" data-sel="[&quot;Tiler&quot;]"><div class="cbox"><span class="tokens"></span><input type="text" placeholder="Add a role, e.g. welder" aria-label="Roles" role="combobox" aria-expanded="false" autocomplete="off"><svg class="cchev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><div class="cpanel" role="listbox" hidden></div></div><div class="combo mkt" data-items="[&quot;Restaurant and hotel&quot;, &quot;Cleaner&quot;, &quot;Mechanic&quot;, &quot;Electrician&quot;, &quot;Driver&quot;, &quot;Plumber&quot;, &quot;Carpenter&quot;, &quot;Warehouse worker&quot;, &quot;Production worker&quot;, &quot;Roofer&quot;, &quot;Machine operator&quot;, &quot;Welder&quot;, &quot;Concrete worker&quot;, &quot;Tiler&quot;, &quot;Bricklayer&quot;, &quot;Painter&quot;, &quot;Scaffolder&quot;, &quot;Construction helper&quot;, &quot;Insulation worker&quot;, &quot;Construction worker&quot;]" data-sel="[&quot;Machine operator&quot;]"><div class="cbox"><span class="tokens"></span><input type="text" placeholder="Add a role, e.g. welder" aria-label="Roles" role="combobox" aria-expanded="false" autocomplete="off"><svg class="cchev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><div class="cpanel" role="listbox" hidden></div></div></fieldset>
+    <fieldset><legend>Country</legend><div class="opts"><label class="opt"><input type="checkbox" name="acountry" value="Norway" checked><span>Norway</span></label><label class="opt"><input type="checkbox" name="acountry" value="Denmark"><span>Denmark</span></label><label class="opt"><input type="checkbox" name="acountry" value="Sweden"><span>Sweden</span></label></div></fieldset>
+    <fieldset><legend>City</legend><div class="combo own city" data-items="[[&quot;Trondheim&quot;, &quot;Norway&quot;], [&quot;Oslo&quot;, &quot;Norway&quot;], [&quot;Bergen&quot;, &quot;Norway&quot;], [&quot;Stavanger&quot;, &quot;Norway&quot;], [&quot;Kristiansand&quot;, &quot;Norway&quot;], [&quot;Tromsø&quot;, &quot;Norway&quot;], [&quot;Drammen&quot;, &quot;Norway&quot;], [&quot;Fredrikstad&quot;, &quot;Norway&quot;], [&quot;Sandnes&quot;, &quot;Norway&quot;], [&quot;Bodø&quot;, &quot;Norway&quot;], [&quot;Ålesund&quot;, &quot;Norway&quot;], [&quot;Tønsberg&quot;, &quot;Norway&quot;], [&quot;Moss&quot;, &quot;Norway&quot;], [&quot;Haugesund&quot;, &quot;Norway&quot;], [&quot;Skien&quot;, &quot;Norway&quot;], [&quot;Arendal&quot;, &quot;Norway&quot;], [&quot;Hamar&quot;, &quot;Norway&quot;], [&quot;Lillehammer&quot;, &quot;Norway&quot;], [&quot;Molde&quot;, &quot;Norway&quot;], [&quot;Harstad&quot;, &quot;Norway&quot;], [&quot;Alta&quot;, &quot;Norway&quot;], [&quot;Tana&quot;, &quot;Norway&quot;], [&quot;Kjeller&quot;, &quot;Norway&quot;], [&quot;Lillestrøm&quot;, &quot;Norway&quot;], [&quot;Copenhagen&quot;, &quot;Denmark&quot;], [&quot;Aarhus&quot;, &quot;Denmark&quot;], [&quot;Odense&quot;, &quot;Denmark&quot;], [&quot;Aalborg&quot;, &quot;Denmark&quot;], [&quot;Esbjerg&quot;, &quot;Denmark&quot;], [&quot;Stockholm&quot;, &quot;Sweden&quot;], [&quot;Gothenburg&quot;, &quot;Sweden&quot;], [&quot;Malmö&quot;, &quot;Sweden&quot;], [&quot;Uppsala&quot;, &quot;Sweden&quot;], [&quot;Västerås&quot;, &quot;Sweden&quot;]]" data-sel="[&quot;Trondheim&quot;]"><div class="cbox"><span class="tokens"></span><input type="text" placeholder="Type a city" aria-label="Cities" role="combobox" aria-expanded="false" autocomplete="off"><svg class="cchev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><div class="cpanel" role="listbox" hidden></div></div><div class="combo mkt city" data-items="[[&quot;Trondheim&quot;, &quot;Norway&quot;], [&quot;Oslo&quot;, &quot;Norway&quot;], [&quot;Bergen&quot;, &quot;Norway&quot;], [&quot;Stavanger&quot;, &quot;Norway&quot;], [&quot;Kristiansand&quot;, &quot;Norway&quot;], [&quot;Tromsø&quot;, &quot;Norway&quot;], [&quot;Drammen&quot;, &quot;Norway&quot;], [&quot;Fredrikstad&quot;, &quot;Norway&quot;], [&quot;Sandnes&quot;, &quot;Norway&quot;], [&quot;Bodø&quot;, &quot;Norway&quot;], [&quot;Ålesund&quot;, &quot;Norway&quot;], [&quot;Tønsberg&quot;, &quot;Norway&quot;], [&quot;Moss&quot;, &quot;Norway&quot;], [&quot;Haugesund&quot;, &quot;Norway&quot;], [&quot;Skien&quot;, &quot;Norway&quot;], [&quot;Arendal&quot;, &quot;Norway&quot;], [&quot;Hamar&quot;, &quot;Norway&quot;], [&quot;Lillehammer&quot;, &quot;Norway&quot;], [&quot;Molde&quot;, &quot;Norway&quot;], [&quot;Harstad&quot;, &quot;Norway&quot;], [&quot;Alta&quot;, &quot;Norway&quot;], [&quot;Tana&quot;, &quot;Norway&quot;], [&quot;Kjeller&quot;, &quot;Norway&quot;], [&quot;Lillestrøm&quot;, &quot;Norway&quot;], [&quot;Copenhagen&quot;, &quot;Denmark&quot;], [&quot;Aarhus&quot;, &quot;Denmark&quot;], [&quot;Odense&quot;, &quot;Denmark&quot;], [&quot;Aalborg&quot;, &quot;Denmark&quot;], [&quot;Esbjerg&quot;, &quot;Denmark&quot;], [&quot;Stockholm&quot;, &quot;Sweden&quot;], [&quot;Gothenburg&quot;, &quot;Sweden&quot;], [&quot;Malmö&quot;, &quot;Sweden&quot;], [&quot;Uppsala&quot;, &quot;Sweden&quot;], [&quot;Västerås&quot;, &quot;Sweden&quot;]]" data-sel="[&quot;Tana&quot;]"><div class="cbox"><span class="tokens"></span><input type="text" placeholder="Type a city" aria-label="Cities" role="combobox" aria-expanded="false" autocomplete="off"><svg class="cchev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><div class="cpanel" role="listbox" hidden></div></div>
+      <label class="sel"><span>Distance from the city</span><select><option>Only the city</option><option>Within 10 km</option><option>Within 25 km</option><option selected>Within 50 km</option><option>Within 100 km</option></select></label>
+      <label class="cons" style="padding:10px 0 0"><input type="checkbox"><span>Anywhere in the chosen countries</span></label></fieldset>
+    <fieldset><legend>Employment</legend><div class="opts"><label class="opt"><input type="checkbox" checked><span>Permanent</span></label><label class="opt"><input type="checkbox" checked><span>Temporary</span></label><label class="opt"><input type="checkbox" checked><span>Project</span></label><label class="opt"><input type="checkbox"><span>Seasonal</span></label></div></fieldset>
+    <fieldset><legend>Language</legend><div class="opts own"><label class="opt"><input type="checkbox" checked><span>English works</span></label><label class="opt"><input type="checkbox"><span>Norwegian required</span></label></div><div class="opts mkt"><label class="opt"><input type="checkbox" checked><span>English works</span></label><label class="opt"><input type="checkbox" checked><span>Norwegian required</span></label></div></fieldset>
+    <fieldset><legend>Employer</legend><div class="opts"><label class="opt"><input type="checkbox" checked><span>Employed by ArbeidMatch</span></label><label class="opt"><input type="checkbox" checked><span>Employed by network partner</span></label><label class="opt"><input type="checkbox" checked><span>Local employer</span></label></div></fieldset>
+    <fieldset><legend>Salary expectation <small>(optional)</small></legend><div class="salrow"><input type="number" inputmode="numeric" min="0" placeholder="At least" aria-label="Lowest salary you accept"><select aria-label="Salary unit"><option selected>NOK per hour</option><option>NOK per month</option><option>NOK per year</option></select></div><label class="cons" style="padding:10px 0 0"><input type="checkbox" checked><span>Include adverts that show no salary</span></label></fieldset>
+    <fieldset><legend>How often</legend><div class="opts"><label class="opt"><input type="radio" name="freq" checked><span>When a job opens</span></label><label class="opt"><input type="radio" name="freq"><span>Once a day</span></label><label class="opt"><input type="radio" name="freq"><span>Once a week</span></label></div></fieldset>
+    <label class="em"><span>E-mail</span><input type="email" placeholder="name@example.com" autocomplete="email"></label>
+    <label class="cons"><input type="checkbox"><span>Send me these job e-mails. I can stop them with one click in every e-mail.</span></label>
+    <div class="mfoot"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn gold" type="button">Start alerts</button></div>
+  </div>
+</div>
+
+<section class="helpbar"><div class="wrap"><div><b>Questions about a job or your application?</b><span>Write to us and pick what it is about.</span></div><button class="btn ghost" type="button" data-contact=""><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Contact us</span></button></div></section>
+<footer><div class="wrap">
+  <div class="cols">
+    <div><a class="logo" href="#" style="color:#fff;margin-bottom:16px"><img src="img/emblem.png" alt="">ArbeidMatch</a><address style="font-style:normal">ArbeidMatch Norge AS<br>Sverre Svendsens veg 38<br>7056 Ranheim</address></div>
+    <div><h4>For candidates</h4><a href="#">How it works</a><a href="#">Open jobs</a><a href="#">Life in Norway</a><a href="#" data-contact="">Contact us</a></div>
+    <div><h4>For employers</h4><a href="#">How we work</a><a href="#">Request candidates</a><a href="#">Forsprang</a></div>
+    <div><h4>Company</h4><a href="#">About</a><a href="#">Contact</a><a href="#">Privacy and terms</a></div>
+  </div>
+  <div class="legal">© 2026 ArbeidMatch Norge AS · Org.nr 935 667 089 MVA · Approved staffing agency, registered with the Norwegian Labour Inspection Authority</div>
+</div></footer>
+
+<div class="pbar own"><div class="pin"><button class="btn ghost al" type="button" data-alerts aria-label="Get job alerts by e-mail"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span>Get job alerts</span></button><p class="pt">We recruit continuously for these positions.</p><a class="btn ghost bk" href="index.html" aria-label="Back to open jobs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span>Back</span></a><a class="btn gold" href="#">Apply</a></div></div>
+<div class="pbar mkt"><div class="pin"><button class="btn ghost al" type="button" data-alerts aria-label="Get job alerts by e-mail"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span>Get job alerts</span></button><a class="btn ghost bk" href="index.html" aria-label="Back to open jobs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span>Back</span></a><a class="btn ghost" href="#">Apply at the employer</a><a class="btn gold" href="#">Check fit</a></div></div>
+</div></div>
+
+<script>
+{
+const site=document.getElementById('site'),stage=document.getElementById('stage');
+let w='desk';try{w=localStorage.getItem('amd-w')||w}catch(e){}
+function show(){stage.classList.toggle('phone',w==='phone');document.querySelectorAll('#vw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===w));try{localStorage.setItem('amd-w',w)}catch(e){}}
+document.getElementById('vw').addEventListener('click',e=>{const b=e.target.closest('button');if(b){w=b.dataset.w;show()}});
+document.getElementById('flow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;site.dataset.flow=b.dataset.f;document.querySelectorAll('#flow button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+document.getElementById('kind').addEventListener('click',()=>setTimeout(()=>document.querySelector('.bar').classList.toggle('mk',site.dataset.kind==='market')));
+document.getElementById('kind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;site.dataset.kind=b.dataset.k;document.querySelectorAll('#kind button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+document.querySelector('.lsw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;site.dataset.l=b.dataset.l;document.querySelectorAll('.lsw button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+document.querySelectorAll('.clip .more').forEach(b=>b.addEventListener('click',()=>{const c=b.closest('.clip');const o=c.classList.toggle('open');b.setAttribute('aria-expanded',o);b.querySelector('span').textContent=o?'View less':'View more';if(!o)c.scrollIntoView({block:'start'})}));
+document.querySelectorAll('details.how').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)return;document.querySelectorAll('details.how').forEach(o=>{if(o!==d)o.open=false})}));
+document.querySelectorAll('.tomap').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const k=site.dataset.kind==='market'?'mkt':'own';const c=document.querySelector('.sec.'+k+'.clip');if(!c.classList.contains('open'))c.querySelector('.more').click();const w=document.getElementById('where-'+k);w.open=true;w.scrollIntoView({block:'start',behavior:'smooth'})}));
+const md=document.getElementById('alerts');
+function placeModal(){if(stage.classList.contains('phone')){md.style.position='absolute';md.style.top=site.scrollTop+'px';md.style.bottom='auto';md.style.height=site.clientHeight+'px'}else{md.style.position='';md.style.top='';md.style.bottom='';md.style.height=''}}
+function openM(){placeModal();md.hidden=false;syncLock();md.querySelector('.mx').focus()}
+function closeM(){md.hidden=true;syncLock();opener&&opener.focus()}
+const CK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const escH=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+md.querySelectorAll('.combo').forEach(cb=>{
+ const items=JSON.parse(cb.dataset.items),sel=new Set(JSON.parse(cb.dataset.sel));const inp=cb.querySelector('input'),pan=cb.querySelector('.cpanel'),tk=cb.querySelector('.tokens');const isCity=cb.classList.contains('city');let act=-1;
+ const name=i=>Array.isArray(i)?i[0]:i, ctry=i=>Array.isArray(i)?i[1]:null;
+ function chosenC(){return [...md.querySelectorAll('input[name=acountry]:checked')].map(i=>i.value)}
+ function tokens(){tk.innerHTML=[...sel].map(n=>`<span class="tok">${escH(n)}<button type="button" aria-label="Remove ${escH(n)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>`).join('');tk.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',e=>{e.stopPropagation();sel.delete([...sel][i]);tokens();if(!pan.hidden)render()}))}
+ function render(){const q=inp.value.trim().toLowerCase();const cs=chosenC();if(isCity&&!q){pan.innerHTML='<div class="cempty">Type the city you want, then pick it from the list.</div>';return}
+  const hit=i=>{const n=name(i).toLowerCase();return isCity?n.split(/[\s-]/).some(w=>w.startsWith(q)):n.includes(q)};let list=items.filter(i=>(!q||hit(i))&&(!isCity||cs.includes(ctry(i))));let h='',g=null;
+  list.forEach((i,k)=>{h+=`<div class="copt${k===act?' act':''}" role="option" data-n="${escH(name(i))}" aria-selected="${sel.has(name(i))}"><span>${escH(name(i))}${isCity?`<small class="cc">${ctry(i)}</small>`:''}</span>${CK}</div>`});
+  pan.innerHTML=h||'<div class="cempty">Nothing found with that name.</div>';pan.querySelectorAll('.copt').forEach(o=>o.addEventListener('mousedown',e=>{e.preventDefault();toggle(o.dataset.n)}))}
+ function toggle(n){sel.has(n)?sel.delete(n):sel.add(n);inp.value='';tokens();render()}
+ function open(){md.querySelectorAll('.combo.open').forEach(o=>{if(o!==cb)o.dispatchEvent(new Event('close'))});cb.classList.add('open');pan.hidden=false;inp.setAttribute('aria-expanded','true');act=-1;render()}
+ function close(){cb.classList.remove('open');pan.hidden=true;inp.setAttribute('aria-expanded','false');inp.value=''}
+ cb.addEventListener('close',close);cb.querySelector('.cbox').addEventListener('click',()=>{inp.focus();open()});inp.addEventListener('focus',open);inp.addEventListener('input',()=>{if(pan.hidden)open();act=0;render()});
+ inp.addEventListener('keydown',e=>{const os=[...pan.querySelectorAll('.copt')];if(e.key==='ArrowDown'){e.preventDefault();act=Math.min(os.length-1,act+1);render()}else if(e.key==='ArrowUp'){e.preventDefault();act=Math.max(0,act-1);render()}else if(e.key==='Enter'){e.preventDefault();if(os[act])toggle(os[act].dataset.n)}else if(e.key==='Escape'&&!pan.hidden){e.stopPropagation();close()}else if(e.key==='Backspace'&&!inp.value&&sel.size){sel.delete([...sel].pop());tokens();render()}});
+ inp.addEventListener('blur',()=>setTimeout(()=>{if(!cb.contains(document.activeElement))close()},120));
+ tokens();
+});
+md.querySelectorAll('input[name=acountry]').forEach(i=>i.addEventListener('change',()=>{const ok=[...md.querySelectorAll('input[name=acountry]:checked')].map(x=>x.value);md.querySelectorAll('.combo.city').forEach(cb=>{})}));
+
+const cm=document.getElementById('contact');let cOpener=null;
+function placeC(){if(stage.classList.contains('phone')){cm.style.position='absolute';cm.style.top=site.scrollTop+'px';cm.style.bottom='auto';cm.style.height=site.clientHeight+'px'}else{cm.style.position='';cm.style.top='';cm.style.bottom='';cm.style.height=''}}
+function openC(topic){placeC();const sel=document.getElementById('ctTopic');sel.value=topic||'';document.getElementById('ctCtx').hidden=!['application','job','travel'].includes(topic);cm.hidden=false;syncLock();cm.querySelector('.mx').focus()}
+function closeC(){cm.hidden=true;syncLock();cOpener&&cOpener.focus()}
+document.getElementById('ctTopic').addEventListener('change',e=>{document.getElementById('ctCtx').hidden=!['application','job','travel'].includes(e.target.value)});
+document.querySelectorAll('[data-contact]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();cOpener=b;openC(b.dataset.contact)}));
+cm.querySelectorAll('[data-close]').forEach(e=>e.addEventListener('click',closeC));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cm.hidden)closeC()});
+
+const askp=document.getElementById('askp');
+function placeAsk(){const bk=document.getElementById('askback');bk.hidden=askp.hidden;if(stage.classList.contains('phone')){if(bk.parentElement!==site)site.insertBefore(bk,site.firstChild);bk.style.position='absolute';bk.style.inset='auto';bk.style.left='0';bk.style.right='0';bk.style.top=site.scrollTop+'px';bk.style.height=site.clientHeight+'px'}else{if(bk.parentElement!==document.body)document.body.appendChild(bk);bk.style.cssText=''}
+if(stage.classList.contains('phone')){if(askp.parentElement!==site)site.appendChild(askp);askp.style.position='absolute';askp.style.bottom='auto';askp.style.top=(site.scrollTop+site.clientHeight-askp.offsetHeight)+'px'}else{if(askp.parentElement!==document.body)document.body.appendChild(askp);askp.style.position='';askp.style.top='';askp.style.bottom=''}}
+document.querySelectorAll('[data-ask]').forEach(b=>b.addEventListener('click',()=>{askp.dataset.k=site.dataset.kind;askp.dataset.f=site.dataset.flow;askp.hidden=!askp.hidden;placeAsk();lockAsk();if(!askp.hidden)askp.querySelector('input').focus()}));
+function syncLock(){const ids=['alerts','contact','askp','leave','compare','cmplogin'];const on=ids.some(i=>{const e=document.getElementById(i);return e&&!e.hidden});site.style.overflow=on?'hidden':'';document.documentElement.style.overflow=on?'hidden':'';document.body.style.overflow=on?'hidden':''}
+function lockAsk(){syncLock();document.getElementById('askback').hidden=askp.hidden}
+document.getElementById('askback').addEventListener('click',()=>{askp.hidden=true;lockAsk()});
+askp.querySelector('[data-askclose]').addEventListener('click',()=>{askp.hidden=true;lockAsk()});
+site.addEventListener('scroll',()=>{if(!askp.hidden)placeAsk()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!askp.hidden){askp.hidden=true;lockAsk()}});
+let opener=null;document.querySelectorAll('[data-alerts]').forEach(b=>b.addEventListener('click',()=>{opener=b;openM()}));
+md.querySelectorAll('[data-close]').forEach(e=>e.addEventListener('click',closeM));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!md.hidden)closeM()});
+show();
+(function(){const ft=document.querySelector('footer'),helpbar=document.querySelector('.helpbar');
+function railVis(){const root=stage.classList.contains('phone')?site.getBoundingClientRect():{top:0,bottom:innerHeight};
+ const tgt=(helpbar||ft).getBoundingClientRect();const off=tgt.top<root.bottom-90;
+ document.querySelectorAll('.rail-wrap').forEach(r=>r.classList.toggle('off',off))}
+site.addEventListener('scroll',railVis,{passive:true});addEventListener('scroll',railVis,{passive:true});addEventListener('resize',railVis);
+document.querySelectorAll('#vw button,#kind button').forEach(b=>b.addEventListener('click',()=>setTimeout(railVis,60)));railVis()})();
+function setWho(acc){document.querySelectorAll('#who [data-who]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.who==='acc')===acc)));document.getElementById('askp').classList.toggle('signed',acc);site.classList.toggle('acc',acc)}
+document.querySelectorAll('#who [data-who]').forEach(b=>b.addEventListener('click',()=>setWho(b.dataset.who==='acc')));setWho(true);
+(function(){const lv=document.getElementById('leave');let shown=false;
+function placeBk(){const bk=document.getElementById('lvback');bk.hidden=lv.hidden;if(stage.classList.contains('phone')){if(bk.parentElement!==site)site.insertBefore(bk,site.firstChild);bk.style.position='absolute';bk.style.inset='auto';bk.style.left='0';bk.style.right='0';bk.style.top=site.scrollTop+'px';bk.style.height=site.clientHeight+'px'}else{if(bk.parentElement!==document.body)document.body.appendChild(bk);bk.style.cssText=''}}
+function place(){placeBk();if(stage.classList.contains('phone')){if(lv.parentElement!==site)site.appendChild(lv);lv.style.position='absolute';const band=document.querySelector('.pbar:not([hidden])');const bh=band?band.offsetHeight:0;lv.style.bottom='auto';lv.style.top=(site.scrollTop+site.clientHeight-bh-lv.offsetHeight)+'px'}else{if(lv.parentElement!==document.body)document.body.appendChild(lv);lv.style.position='';lv.style.top='';lv.style.bottom=''}}
+function open(){lv.dataset.k=site.dataset.kind;if(!document.getElementById('askp').hidden||!md.hidden||!document.getElementById('contact').hidden)return;lv.hidden=false;place();syncLock();requestAnimationFrame(()=>lv.classList.add('on'));shown=true}
+function close(){lv.classList.remove('on');setTimeout(()=>{lv.hidden=true;placeBk();syncLock()},250)}
+document.getElementById('lvback').addEventListener('click',close);
+document.getElementById('leaveDemo').addEventListener('click',open);
+document.addEventListener('mouseout',e=>{if(!shown&&!e.relatedTarget&&e.clientY<=0)open()});
+lv.querySelectorAll('[data-lvclose]').forEach(b=>b.addEventListener('click',close));
+lv.querySelector('[data-lvmore]').addEventListener('click',()=>{close();setTimeout(()=>{opener=null;openM()},260)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!lv.hidden)close()});
+site.addEventListener('scroll',()=>{if(!lv.hidden)place()});})();
+}
+
+
+
+(function(){const cp=document.getElementById('compare');let back=null;
+function place(){if(stage.classList.contains('phone')){cp.style.position='absolute';cp.style.top=site.scrollTop+'px';cp.style.bottom='auto';cp.style.height=site.clientHeight+'px'}else{cp.style.position='';cp.style.top='';cp.style.bottom='';cp.style.height=''}}
+function open(e){back=e.currentTarget;if(!site.classList.contains('acc')){const lg=document.getElementById('cmplogin');for(const k of ['position','top','bottom','height'])lg.style[k]=cp.style[k];place2(lg);lg.hidden=false;syncLock();lg.querySelector('.mx').focus();return}const mk=site.dataset.kind==='market';cp.querySelector('.cown').style.display=mk?'none':'';cp.querySelector('.cmkt').style.display=mk?'':'none';cp.querySelector('.cjob').textContent=mk?'Machine operator, Tana':'Tiler, Trondheim';place();cp.hidden=false;syncLock();cp.querySelector('.mx').focus()}
+function close(){cp.hidden=true;document.getElementById('cmplogin').hidden=true;syncLock();back&&back.focus()}
+function place2(el){if(stage.classList.contains('phone')){el.style.position='absolute';el.style.top=site.scrollTop+'px';el.style.bottom='auto';el.style.height=site.clientHeight+'px'}else{el.style.position='';el.style.top='';el.style.bottom='';el.style.height=''}}
+document.getElementById('cmplogin').querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close));
+document.querySelectorAll('[data-compare]').forEach(b=>b.addEventListener('click',open));
+cp.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(!cp.hidden||!document.getElementById('cmplogin').hidden))close()});})();
+</script>
+</body>
+</html>
