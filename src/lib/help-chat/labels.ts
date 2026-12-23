@@ -30,7 +30,7 @@ export function answerLabel(viewer: ChatViewer, at: Date): string {
 }
 
 /** DO 8: at most this many questions per visitor in the window, counted in the tab. */
-export const RATE_LIMIT = { max: 20, windowMs: 5 * 60 * 1000 } as const;
+export const RATE_LIMIT = { max: 40, windowMs: 10 * 60 * 1000 } as const;
 
 /** The times still inside the window, and whether one more question may be asked. */
 export function rateCheck(times: number[], now: number): { allowed: boolean; kept: number[] } {

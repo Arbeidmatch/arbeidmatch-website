@@ -275,7 +275,8 @@ body:has(.ams.jd){padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   /* As drawn in the frozen mockup: on a phone Apply at the employer takes its own line over the other three. */
   .jd-pbar.mkt .jd-pin>.ghost:not(.al):not(.bk){flex:0 0 100%;order:-1;margin-bottom:2px}
   .jd-mcard{padding:22px 18px 0}
-  .jd-askp{left:0;right:0;width:auto;bottom:0;max-height:620px;border-radius:16px 16px 0 0}
+  /* ORDER 1287: above the cookie bar while it is shown, so the question field stays in reach. */
+  .jd-askp{left:0;right:0;width:auto;bottom:var(--ck-h,0px);max-height:min(620px,calc(100dvh - 24px - var(--ck-h,0px)));border-radius:16px 16px 0 0}
   .jd-leave{left:0;right:0;width:auto;transform:translateY(24px);border-radius:14px 14px 0 0;border-width:1px 0 0;padding:20px 16px 10px;bottom:calc(var(--jd-band,112px) + var(--ck-h,0px))}
   .jd-leave.on{transform:none}
   body:has(.ams.jd){padding-bottom:calc(112px + env(safe-area-inset-bottom))}
