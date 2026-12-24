@@ -15,7 +15,7 @@ import { useHomeLang } from "./homeLang";
  * ORDER 1310 (mockup approved 23 December 2026, docs/mockups/front-page-2026-12-23):
  * the top of the front page splits visitors at once. A company opens the request
  * sheet in one press, an agency gets its own step in the same band (its own AI
- * assistant puts the client order in our advert form, or it goes on without AI), a candidate goes
+ * assistant presents ArbeidMatch, or it goes on without AI), a candidate goes
  * straight to /jobs. The NO/EN switch in the header changes this part and the
  * launch message the assistants open with.
  */
@@ -33,10 +33,10 @@ const T = {
     back: "Tilbake",
     agLabel: "For rekrutterings- og bemanningsbyråer",
     agH1a: "La din egen AI",
-    agH1b: "legge inn kundens bestilling",
-    agLede: "Lim inn bestillingen fra kunden. AI-en stiller bare spørsmålene som mangler og fyller ut annonseskjemaet vårt. Dere sjekker og sender selv.",
-    curious: "Legg inn en bestilling",
-    free: "Ingenting diktes opp · Ingen e-post · Ingenting sendes uten dere",
+    agH1b: "presentere ArbeidMatch",
+    agLede: "Velg en assistent og få en vurdering av hvilke tjenester som passer byrået ditt, hva de koster og når de lønner seg.",
+    curious: "Jeg er nysgjerrig, vis meg mer",
+    free: "Gratis presentasjon · Ingen registrering hos oss · Uforpliktende",
     noAi: "Har du ingen AI-assistent?",
     dl: "Last ned en her.",
     ns: "(Ikke sponset)",
@@ -45,7 +45,7 @@ const T = {
     m2: "Be oss finne kandidater",
     m3: "For timebasert rekruttering avtaler vi prisen per arbeidet time med dere på forespørsel.",
     pickH: "Velg assistenten din",
-    pickP: "Den åpnes i en ny fane med stegene klare.",
+    pickP: "Den åpnes i en ny fane med presentasjonen vår klar.",
     dlH: "Last ned en AI-assistent",
     dlP: "Velg en. Siden åpnes hos leverandøren.",
     opens: "åpnes i en ny fane",
@@ -63,10 +63,10 @@ const T = {
     back: "Back",
     agLabel: "For recruitment and staffing agencies",
     agH1a: "Let your AI",
-    agH1b: "place your client's order",
-    agLede: "Paste the order from your client. The AI asks only what is missing and fills in our job ad form. You check it and send it yourselves.",
-    curious: "Place an order",
-    free: "Nothing invented · No e-mails · Nothing sent without you",
+    agH1b: "introduce ArbeidMatch",
+    agLede: "Choose your assistant to explore our services, compare costs and see what makes sense for your agency.",
+    curious: "I’m curious, show me more",
+    free: "Free presentation · No ArbeidMatch account or commitment",
     noAi: "Don’t have an AI assistant?",
     dl: "Download one here.",
     ns: "(Not sponsored)",
@@ -75,7 +75,7 @@ const T = {
     m2: "Ask us to find candidates",
     m3: "For hourly recruitment we agree the price per hour worked with you on request.",
     pickH: "Choose your assistant",
-    pickP: "It opens in a new tab with the steps ready.",
+    pickP: "It opens in a new tab with our presentation ready.",
     dlH: "Download an AI assistant",
     dlP: "Pick one. The page opens at the provider.",
     opens: "opens in a new tab",
