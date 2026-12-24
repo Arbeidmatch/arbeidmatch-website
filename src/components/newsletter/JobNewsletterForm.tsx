@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { TRADES } from "@/lib/trades";
+import { signUpForAlerts } from "@/lib/job-alerts-signup";
 
 /** defaultTrade: the trade chosen on the job list (ORDER 689); one the sign-up does not offer is ignored. */
 export default function JobNewsletterForm({ defaultTrade }: { defaultTrade?: string } = {}) {
@@ -18,21 +19,17 @@ export default function JobNewsletterForm({ defaultTrade }: { defaultTrade?: str
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
-    try {
-      const response = await fetch("/api/newsletter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: form.get("email"), trade: form.get("trade"), notifyConsent: form.get("notifyConsent") === "on", dataConsent: form.get("dataConsent") === "on", website: form.get("website") }),
-        signal: AbortSignal.timeout(15000),
-      });
-      const result = await response.json();
-      if (!response.ok || result.success !== true) throw new Error("signup_failed");
-      setSaved(true);
-    } catch {
-      setError("We could not confirm your signup. Please try again.");
-    } finally {
-      setBusy(false);
-    }
+    // ORDER 1308 (CP-3): through the shared sign-up, so the job page's leave prompt knows this visitor signed up.
+    const result = await signUpForAlerts({
+      email: String(form.get("email") ?? ""),
+      trade: String(form.get("trade") ?? ""),
+      notifyConsent: form.get("notifyConsent") === "on",
+      dataConsent: form.get("dataConsent") === "on",
+      website: String(form.get("website") ?? ""),
+    });
+    if (result.ok) setSaved(true);
+    else setError("We could not confirm your signup. Please try again.");
+    setBusy(false);
   }
 
   if (saved) return <div role="status" className="mt-8 rounded-lg border border-[#C9A84C]/40 bg-[#C9A84C]/10 p-6"><h3 className="text-lg font-semibold text-white">You are signed up for job alerts.</h3><p className="mt-3 text-sm leading-relaxed text-white/75">We will email you when we publish new jobs in your selected trade. You can unsubscribe using the link in each job alert.</p><Link href="/jobs" className="mt-4 inline-flex min-h-11 items-center font-semibold text-[#C9A84C]">Browse current jobs →</Link></div>;

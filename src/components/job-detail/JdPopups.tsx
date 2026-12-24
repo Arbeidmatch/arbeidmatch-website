@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 
+import { SITE_PATHS } from "@/components/site/siteNav";
+import { signUpForAlerts } from "@/lib/job-alerts-signup";
 import {
   ALERTS_SUBSCRIBED_KEY,
   LEAVE_SHOWN_KEY,
@@ -20,11 +22,11 @@ import { JdContact } from "./JdContact";
 /**
  * ORDER 1285, DO 11, 12, 13: the popups of the job page.
  *
- * Job alerts (the envelope in the band, More choices in the leave prompt): as drawn, Role first, then country,
- * city typed and picked from the ticked countries, distance, employment, language, employer, salary expectation,
- * how often, e-mail and an unticked consent. Until the subscriber model of the alerts order lands, saving writes
- * only the fields the existing subscription holds (the trade and the e-mail, with the ticked consent) through
- * /api/newsletter; the other choices are not stored and nothing new is sent.
+ * Job alerts (the envelope in the band, More choices in the leave prompt). ORDER 1308 (CP-1, CP-2): until the
+ * subscriber model of the alerts order stores more, the window asks only what the existing subscription keeps -
+ * one trade and the e-mail - with the two consents of the Job alerts sheet, and says that a new trade replaces the
+ * one an address already has (/api/newsletter keeps one alert per e-mail). Country, city, distance, employment,
+ * language, employer, salary and how often come back with that order.
  *
  * The leave prompt rises from the bottom when the visitor seems to leave (leave-rules.ts). The Help chat shell
  * opens and closes and points to Contact us; with the switch on (ORDER 1287) it answers (JdHelpChat).
@@ -34,17 +36,6 @@ import { JdContact } from "./JdContact";
 const JdHelpChat = dynamic(() => import("./JdHelpChat").then((m) => m.JdHelpChat), { ssr: false });
 
 const ROLES = TRADES.map((t) => t.name);
-const COUNTRIES = ["Norway", "Denmark", "Sweden"] as const;
-const CITIES: ReadonlyArray<readonly [string, (typeof COUNTRIES)[number]]> = [
-  ["Trondheim", "Norway"], ["Oslo", "Norway"], ["Bergen", "Norway"], ["Stavanger", "Norway"], ["Kristiansand", "Norway"],
-  ["Tromsø", "Norway"], ["Drammen", "Norway"], ["Fredrikstad", "Norway"], ["Sandnes", "Norway"], ["Bodø", "Norway"],
-  ["Ålesund", "Norway"], ["Tønsberg", "Norway"], ["Moss", "Norway"], ["Haugesund", "Norway"], ["Skien", "Norway"],
-  ["Arendal", "Norway"], ["Hamar", "Norway"], ["Lillehammer", "Norway"], ["Molde", "Norway"], ["Harstad", "Norway"],
-  ["Alta", "Norway"], ["Tana", "Norway"], ["Kjeller", "Norway"], ["Lillestrøm", "Norway"], ["Strømmen", "Norway"],
-  ["Fyresdal", "Norway"], ["Copenhagen", "Denmark"], ["Aarhus", "Denmark"], ["Odense", "Denmark"], ["Aalborg", "Denmark"],
-  ["Esbjerg", "Denmark"], ["Stockholm", "Sweden"], ["Gothenburg", "Sweden"], ["Malmö", "Sweden"], ["Uppsala", "Sweden"],
-  ["Västerås", "Sweden"],
-];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 type Ctx = {
@@ -52,30 +43,39 @@ type Ctx = {
   trade: string | null;
   city: string | null;
   refId: string;
+  /** ORDER 1308 (CP-9): the Contact us preset of this page (the own page asks about the application). */
+  contactPreset?: string;
   /** ORDER 1287: the Help chat answers only with its switch on; off, the button opens the Contact us shell. */
   chat?: { on: boolean; facts: JobFacts };
 };
 
-async function saveAlert(email: string, trade: string): Promise<string | null> {
-  try {
-    const res = await fetch("/api/newsletter", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email.trim(), trade, notifyConsent: true, dataConsent: true, website: "" }),
-    });
-    const body = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string };
-    if (res.ok && body.success) {
-      try {
-        window.localStorage.setItem(ALERTS_SUBSCRIBED_KEY, String(Date.now()));
-      } catch {
-        /* the prompt may show again; nothing else depends on it */
-      }
-      return null;
-    }
-    return body.error || "We could not save your alerts. Please try again.";
-  } catch {
-    return "We could not save your alerts. Please try again.";
-  }
+async function saveAlert(email: string, trade: string, notifyConsent: boolean, dataConsent: boolean): Promise<string | null> {
+  const r = await signUpForAlerts({ email, trade, notifyConsent, dataConsent });
+  return r.ok ? null : r.error;
+}
+
+const REPLACES = "If this address already gets job alerts, this trade replaces the earlier one.";
+
+/** The two consents of the Job alerts sheet (CandidateSheets.tsx), in the same words. */
+function Consents({ cls, notify, setNotify, data, setData }: { cls: string; notify: boolean; setNotify: (v: boolean) => void; data: boolean; setData: (v: boolean) => void }) {
+  return (
+    <>
+      <label className={cls}>
+        <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+        <span>E-mail me new jobs in my trade. I can unsubscribe at any time.</span>
+      </label>
+      <label className={cls}>
+        <input type="checkbox" checked={data} onChange={(e) => setData(e.target.checked)} />
+        <span>
+          I agree that ArbeidMatch stores my e-mail and trade to provide these alerts. Read the{" "}
+          <a href={SITE_PATHS.privacy} target="_blank" rel="noopener">
+            privacy notice
+          </a>
+          .
+        </span>
+      </label>
+    </>
+  );
 }
 
 const X = (
@@ -182,7 +182,8 @@ function LeavePrompt({ ctx, close, more }: { ctx: Ctx; close: () => void; more: 
   const ref = useRef<HTMLElement>(null);
   const [on, setOn] = useState(false);
   const [email, setEmail] = useState("");
-  const [consent, setConsent] = useState(false);
+  const [notify, setNotify] = useState(false);
+  const [dataOk, setDataOk] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -195,9 +196,10 @@ function LeavePrompt({ ctx, close, more }: { ctx: Ctx; close: () => void; more: 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!EMAIL.test(email.trim())) return setError("Write a valid e-mail address.");
-    if (!consent) return setError("Tick the box to get the e-mails.");
+    if (!notify || !dataOk) return setError("Tick both boxes to start the alerts.");
+    setError("");
     setBusy(true);
-    const why = await saveAlert(email, trade);
+    const why = await saveAlert(email, trade, notify, dataOk);
     setBusy(false);
     if (why) return setError(why);
     setDone(true);
@@ -214,20 +216,14 @@ function LeavePrompt({ ctx, close, more }: { ctx: Ctx; close: () => void; more: 
           <p role="status">Saved. We e-mail you new {trade.toLowerCase()} jobs. Every e-mail has a link to stop them.</p>
         ) : (
           <>
-            <p>
-              {trade}
-              {ctx.city ? `, ${ctx.city} and 50 km around` : ""}. Change it any time.
-            </p>
+            <p>{REPLACES}</p>
             <form className="jd-lvf" onSubmit={submit} noValidate>
               <input type="email" placeholder="Your e-mail" aria-label="Your e-mail" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} data-autofocus />
               <button className="jd-btn gold" type="submit" disabled={busy}>
                 Get alerts
               </button>
             </form>
-            <label className="jd-lvc">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-              <span>Send me these job e-mails. I can stop them with one click in every e-mail.</span>
-            </label>
+            <Consents cls="jd-lvc" notify={notify} setNotify={setNotify} data={dataOk} setData={setDataOk} />
             {error ? (
               <p className="jd-lverr" role="alert">
                 {error}
@@ -253,7 +249,7 @@ function LeavePrompt({ ctx, close, more }: { ctx: Ctx; close: () => void; more: 
 function HelpChatShell({ ctx, close }: { ctx: Ctx; close: () => void }) {
   const ref = useRef<HTMLElement>(null);
   usePopupLayer("ask", true, close, ref);
-  const preset = `about=${ctx.kind === "own" ? "A job I saw" : "A job I saw"}${ctx.refId ? `;job=${ctx.refId}` : ""}`;
+  const preset = ctx.contactPreset ?? `about=A job I saw${ctx.refId ? `;job=${ctx.refId}` : ""}`;
   return (
     <>
       <div className="jd-backdrop" onClick={close} aria-hidden="true" />
@@ -397,49 +393,25 @@ function Combo({
   );
 }
 
-function Chips({ options, name, type = "checkbox", initial }: { options: string[]; name: string; type?: "checkbox" | "radio"; initial: string[] }) {
-  return (
-    <div className="jd-opts">
-      {options.map((o) => (
-        <label key={o} className="jd-opt">
-          <input type={type} name={name} defaultChecked={initial.includes(o)} value={o} />
-          <span>{o}</span>
-        </label>
-      ))}
-    </div>
-  );
-}
-
 function AlertsModal({ ctx, close }: { ctx: Ctx; close: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   usePopupLayer("alerts", true, close, ref);
-  const [roles, setRoles] = useState<string[]>(ctx.trade ? [ctx.trade] : []);
-  const [countries, setCountries] = useState<string[]>(["Norway"]);
-  const knownCity = CITIES.some(([c]) => c === ctx.city);
-  const [cities, setCities] = useState<string[]>(ctx.city && knownCity ? [ctx.city] : []);
-  const [anywhere, setAnywhere] = useState(false);
+  const [roles, setRoles] = useState<string[]>(ctx.trade && ROLES.includes(ctx.trade) ? [ctx.trade] : []);
   const [email, setEmail] = useState("");
-  const [consent, setConsent] = useState(false);
+  const [notify, setNotify] = useState(false);
+  const [dataOk, setDataOk] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
-  const cityItems = CITIES.filter(([, c]) => countries.includes(c)).map(([name, note]) => ({ name, note }));
-
-  // Cities follow the ticked countries.
-  const setCountry = (c: string, on: boolean) => {
-    const next = on ? [...countries, c] : countries.filter((x) => x !== c);
-    setCountries(next);
-    setCities((cs) => cs.filter((name) => next.includes(CITIES.find(([n]) => n === name)?.[1] ?? "")));
-  };
 
   const start = async () => {
     setError("");
     const trade = roles.find((r) => ROLES.includes(r));
-    if (!trade) return setError("Choose at least one role.");
+    if (!trade) return setError("Choose a role.");
     if (!EMAIL.test(email.trim())) return setError("Write a valid e-mail address.");
-    if (!consent) return setError("Tick the box to get the e-mails.");
+    if (!notify || !dataOk) return setError("Tick both boxes to start the alerts.");
     setBusy(true);
-    const why = await saveAlert(email, trade);
+    const why = await saveAlert(email, trade, notify, dataOk);
     setBusy(false);
     if (why) return setError(why);
     setDone(trade);
@@ -462,79 +434,17 @@ function AlertsModal({ ctx, close }: { ctx: Ctx; close: () => void }) {
           </div>
         ) : (
           <>
-            <p className="jd-msub">Choose what we send you. We start from this job.</p>
+            <p className="jd-msub">New jobs in one role, by e-mail. {REPLACES}</p>
             <fieldset>
               <legend>Role</legend>
-              <Combo label="Roles" placeholder="Add a role, e.g. welder" items={ROLES.map((name) => ({ name }))} selected={roles} setSelected={setRoles} />
-            </fieldset>
-            <fieldset>
-              <legend>Country</legend>
-              <div className="jd-opts">
-                {COUNTRIES.map((c) => (
-                  <label key={c} className="jd-opt">
-                    <input type="checkbox" checked={countries.includes(c)} onChange={(e) => setCountry(c, e.target.checked)} />
-                    <span>{c}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend>City</legend>
-              <Combo label="Cities" placeholder="Type a city" items={cityItems} selected={cities} setSelected={setCities} emptyHint="Type the city you want, then pick it from the list." />
-              <label className="jd-sel">
-                <span>Distance from the city</span>
-                <select defaultValue="Within 50 km" disabled={anywhere}>
-                  {["Only the city", "Within 10 km", "Within 25 km", "Within 50 km", "Within 100 km"].map((o) => (
-                    <option key={o}>{o}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="jd-cons" style={{ padding: "10px 0 0" }}>
-                <input type="checkbox" checked={anywhere} onChange={(e) => setAnywhere(e.target.checked)} />
-                <span>Anywhere in the chosen countries</span>
-              </label>
-            </fieldset>
-            <fieldset>
-              <legend>Employment</legend>
-              <Chips name="jd-emp" options={["Permanent", "Temporary", "Project", "Seasonal"]} initial={["Permanent", "Temporary", "Project"]} />
-            </fieldset>
-            <fieldset>
-              <legend>Language</legend>
-              <Chips name="jd-lang" options={["English works", "Norwegian required"]} initial={ctx.kind === "market" ? ["English works", "Norwegian required"] : ["English works"]} />
-            </fieldset>
-            <fieldset>
-              <legend>Employer</legend>
-              <Chips name="jd-er" options={["Employed by ArbeidMatch", "Employed by network partner", "Local employer"]} initial={["Employed by ArbeidMatch", "Employed by network partner", "Local employer"]} />
-            </fieldset>
-            <fieldset>
-              <legend>
-                Salary expectation <small>(optional)</small>
-              </legend>
-              <div className="jd-salrow">
-                <input type="number" inputMode="numeric" min={0} placeholder="At least" aria-label="Lowest salary you accept" />
-                <select aria-label="Salary unit" defaultValue="NOK per hour">
-                  <option>NOK per hour</option>
-                  <option>NOK per month</option>
-                  <option>NOK per year</option>
-                </select>
-              </div>
-              <label className="jd-cons" style={{ padding: "10px 0 0" }}>
-                <input type="checkbox" defaultChecked />
-                <span>Include adverts that show no salary</span>
-              </label>
-            </fieldset>
-            <fieldset>
-              <legend>How often</legend>
-              <Chips name="jd-freq" type="radio" options={["When a job opens", "Once a day", "Once a week"]} initial={["When a job opens"]} />
+              {/* One role: the alert keeps one trade per e-mail, so a pick replaces the one before. */}
+              <Combo label="Roles" placeholder="Choose a role, e.g. welder" items={ROLES.map((name) => ({ name }))} selected={roles} setSelected={(v) => setRoles(v.slice(-1))} />
             </fieldset>
             <label className="jd-em">
               <span>E-mail</span>
               <input type="email" placeholder="name@example.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
-            <label className="jd-cons">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-              <span>Send me these job e-mails. I can stop them with one click in every e-mail.</span>
-            </label>
+            <Consents cls="jd-cons" notify={notify} setNotify={setNotify} data={dataOk} setData={setDataOk} />
             <div className="jd-mfoot">
               {error ? (
                 <p className="jd-merr" role="alert">

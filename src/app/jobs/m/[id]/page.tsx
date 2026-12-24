@@ -402,7 +402,7 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
         </div>
       </div>
 
-      <JdPopups kind="market" trade={trade} city={placePoint(job.place)?.name ?? null} refId={job.id} chat={{ on: chatOn, facts: chatFacts }} />
+      <JdPopups kind="market" trade={trade} city={placePoint(job.place)?.name ?? null} refId={job.id} contactPreset={contactPreset} chat={{ on: chatOn, facts: chatFacts }} />
     </main>
   );
 }

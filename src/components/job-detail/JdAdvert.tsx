@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { JdMap, MarketAdvertPayload, OwnAdvertPayload } from "@/lib/job-detail/advert-payload";
 import { jdTexts } from "@/lib/job-detail/texts";
+import { singleFlight } from "@/lib/job-detail/requests";
 import { JD_EVENT } from "./popup-layer";
 
 /**
@@ -44,37 +45,43 @@ export function JdAdvert({
   const sectionRef = useRef<HTMLElement>(null);
   const whereRef = useRef<HTMLDetailsElement>(null);
 
-  const load = useCallback(async (): Promise<boolean> => {
-    if (data) return true;
-    setBusy(true);
-    setFailed(false);
-    const key = `am-jd-more:${kind}:${refId}`;
-    let first = true;
-    try {
-      first = !window.sessionStorage.getItem(key);
-    } catch {
-      /* private mode: count it */
-    }
-    const q = new URLSearchParams({ kind, ref: refId, lang });
-    if (first) q.set("count", "1");
-    try {
-      const res = await fetch(`/api/job-advert?${q.toString()}`, { headers: { accept: "application/json" } });
-      if (!res.ok) throw new Error(String(res.status));
-      const body = (await res.json()) as Payload;
-      setData(body);
+  const dataRef = useRef<Payload | null>(null);
+  // ORDER 1308 (CP-6): one load in flight per visit; a second press (or See on the map) while it runs shares it,
+  // so the advert is fetched and counted once.
+  const [load] = useState(() =>
+    singleFlight(async (): Promise<boolean> => {
+      if (dataRef.current) return true;
+      setBusy(true);
+      setFailed(false);
+      const key = `am-jd-more:${kind}:${refId}`;
+      let first = true;
       try {
-        window.sessionStorage.setItem(key, "1");
+        first = !window.sessionStorage.getItem(key);
       } catch {
-        /* nothing to remember */
+        /* private mode: count it */
       }
-      return true;
-    } catch {
-      setFailed(true);
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, [data, kind, refId, lang]);
+      const q = new URLSearchParams({ kind, ref: refId, lang });
+      if (first) q.set("count", "1");
+      try {
+        const res = await fetch(`/api/job-advert?${q.toString()}`, { headers: { accept: "application/json" } });
+        if (!res.ok) throw new Error(String(res.status));
+        const body = (await res.json()) as Payload;
+        dataRef.current = body;
+        setData(body);
+        try {
+          window.sessionStorage.setItem(key, "1");
+        } catch {
+          /* nothing to remember */
+        }
+        return true;
+      } catch {
+        setFailed(true);
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    }),
+  );
 
   const toggle = async () => {
     if (open) {

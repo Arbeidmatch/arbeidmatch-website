@@ -392,7 +392,7 @@ export default async function StillingPage({ params }: Props) {
         </div>
       </div>
 
-      <JdPopups kind="own" trade={trade} city={point?.name ?? null} refId={reference ?? ""} chat={{ on: chatOn, facts: chatFacts }} />
+      <JdPopups kind="own" trade={trade} city={point?.name ?? null} refId={reference ?? ""} contactPreset={contactPreset} chat={{ on: chatOn, facts: chatFacts }} />
     </article>
   );
 }

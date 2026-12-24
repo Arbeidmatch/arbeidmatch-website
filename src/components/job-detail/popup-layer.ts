@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 
+import { holdPageScroll } from "@/lib/scroll-lock";
+
 /**
  * ORDER 1285, DO 13, his words of 23 December 2026: "verifica peste tot sa nu mearga scrollul pe spate daca iese
  * un popup" and "si la celelalte popupuri sa fie blurat in spate".
@@ -15,23 +17,13 @@ type Layer = { id: string; close: () => void; el: RefObject<HTMLElement | null> 
 
 const stack: Layer[] = [];
 const listeners = new Set<() => void>();
-let saved: { html: string; body: string; pad: string } | null = null;
+let release: (() => void) | null = null;
 
 function lock(on: boolean) {
-  const html = document.documentElement;
-  const body = document.body;
-  if (on && !saved) {
-    saved = { html: html.style.overflow, body: body.style.overflow, pad: body.style.paddingRight };
-    // The scrollbar's width is kept as padding, so the page does not jump sideways under the popup.
-    const bar = window.innerWidth - html.clientWidth;
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
-    if (bar > 0) body.style.paddingRight = `${bar}px`;
-  } else if (!on && saved) {
-    html.style.overflow = saved.html;
-    body.style.overflow = saved.body;
-    body.style.paddingRight = saved.pad;
-    saved = null;
+  if (on && !release) release = holdPageScroll();
+  else if (!on && release) {
+    release();
+    release = null;
   }
 }
 

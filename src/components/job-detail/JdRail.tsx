@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import { jdTexts } from "@/lib/job-detail/texts";
-import { JD_EVENT, emit } from "./popup-layer";
+import { JD_EVENT, anyPopupOpen, emit, onPopupsChanged } from "./popup-layer";
 
 /**
  * ORDER 1285, DO 9, his words of 23 December 2026: "acele butoane de save views si like si share tre sa fie ca pe
@@ -22,12 +22,15 @@ export function JdRail({ children, views, lang = "en", chatOnline = false }: { c
     const check = () => {
       const foot = document.querySelector(".jd-helpbar") ?? document.querySelector("footer");
       if (!foot) return;
-      setOff(foot.getBoundingClientRect().top < window.innerHeight - 90);
+      // ORDER 1308 (CP-4): never while a window is open, so the button it returns to stays on the page.
+      setOff(foot.getBoundingClientRect().top < window.innerHeight - 90 && !anyPopupOpen());
     };
     check();
+    const stop = onPopupsChanged(check);
     window.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);
     return () => {
+      stop();
       window.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
     };

@@ -1,11 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { Icon } from "@/components/site/Icon";
 import { RECOS_BASE } from "@/components/candidate-login/candidateLoginRules";
 import { candidateSignedIn, forgetCandidateSession } from "@/lib/candidateSession";
+import { latestOnly } from "@/lib/job-detail/requests";
+import { holdPageScroll } from "@/lib/scroll-lock";
 import { slugify } from "@/lib/market-jobs/filters";
 import { MARKET_TEXTS, fitQuestionText, fitRequirementLine, fitWindowLang, floorSourceText, marketLangHref, tradeName, type MarketLang } from "@/lib/market-jobs/i18n";
 import { marketJobPath, marketSignInPath, PASS_REASONS, PAY_WEEKS, payMonth, REPORT_REASONS, spacedNumber, type MarketEventInput, type PayAnswer, type PayWeek } from "@/lib/market-jobs/pure";
@@ -157,6 +160,10 @@ export function MarketViewBeacon({ id }: { id: string }) {
   return null;
 }
 
+const noSubscribe = () => () => {};
+const pageBody = () => document.body;
+const noBody = () => null;
+
 /**
  * A modal dialog on the native element: Escape closes it, focus moves in when
  * it opens and back to the button that opened it when it closes.
@@ -184,6 +191,9 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
       if (ours) window.history.back();
     };
   }, [open]);
+  // ORDER 1308 (CP-4): drawn on the page's body, so a window opened from the job page's rail stays visible when the
+  // rail steps aside for the footer; the site's wrapper class carries the window's styles there.
+  const host = useSyncExternalStore(noSubscribe, pageBody, noBody);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -193,28 +203,37 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
     } else if (!open && el.open) {
       el.close();
     }
+  }, [open, host]);
+  // ORDER 1308 (CP-5): the page behind does not scroll while the window is open.
+  useEffect(() => {
+    if (!open) return;
+    return holdPageScroll();
   }, [open]);
-  return (
-    <dialog
-      ref={ref}
-      className="mj-dlg"
-      aria-labelledby={titleId}
-      onClose={() => {
-        onClose();
-        if (opener.current instanceof HTMLElement) opener.current.focus();
-      }}
-      onClick={(e) => {
-        // A press on the backdrop (the dialog element itself, outside its panel) closes it.
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="mj-dlg-p">
-        <h2 id={titleId} className="mj-dlg-t">
-          {title}
-        </h2>
-        {children}
-      </div>
-    </dialog>
+  if (!host) return null;
+  return createPortal(
+    <div className="ams" style={{ display: "contents" }}>
+      <dialog
+        ref={ref}
+        className="mj-dlg"
+        aria-labelledby={titleId}
+        onClose={() => {
+          onClose();
+          if (opener.current instanceof HTMLElement) opener.current.focus();
+        }}
+        onClick={(e) => {
+          // A press on the backdrop (the dialog element itself, outside its panel) closes it.
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        <div className="mj-dlg-p">
+          <h2 id={titleId} className="mj-dlg-t">
+            {title}
+          </h2>
+          {children}
+        </div>
+      </dialog>
+    </div>,
+    host,
   );
 }
 
@@ -490,8 +509,11 @@ function FitDialog({
   const [state, setState] = useState<FitState>("idle");
   const [registering, setRegistering] = useState(false);
   const left = questions.filter((q) => answers[q.id] === undefined).length;
+  // ORDER 1308 (CP-7): every answer sends a check; only the reply to the newest one is shown.
+  const [gate] = useState(latestOnly);
 
   async function check(next: Record<string, boolean>) {
+    const tag = gate.next();
     if (questions.some((q) => next[q.id] === undefined)) {
       setState("idle");
       return;
@@ -504,9 +526,10 @@ function FitDialog({
         body: JSON.stringify({ answers: next }),
       });
       if (!res.ok) throw new Error(String(res.status));
-      setState((await res.json()) as FitAnswer);
+      const reply = (await res.json()) as FitAnswer;
+      if (gate.isLatest(tag)) setState(reply);
     } catch {
-      setState("failed");
+      if (gate.isLatest(tag)) setState("failed");
     }
   }
 

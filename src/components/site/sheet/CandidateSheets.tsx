@@ -17,6 +17,7 @@ import {
 } from "@/lib/candidateGate";
 import { BirthDateSelects } from "@/components/candidate-login/BirthDateSelects";
 import { TRADES } from "@/lib/trades";
+import { signUpForAlerts } from "@/lib/job-alerts-signup";
 
 import { AreaRow, ConsentSwitch, Done, Group, Hint, InputRow, NavRow, OptionRow, PrivacySwitch, Segmented } from "./rows";
 import type { SheetProps } from "./SheetHost";
@@ -73,20 +74,11 @@ export function AlertsSheet({ open, close }: SheetProps) {
     if (!notifyConsent || !dataConsent) return setError("Turn on both confirmations to start the alerts.");
     setError("");
     setStatus("sending");
-    try {
-      const response = await fetch("/api/newsletter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), trade, notifyConsent, dataConsent, website }),
-        signal: AbortSignal.timeout(15000),
-      });
-      const result = (await response.json().catch(() => ({}))) as { success?: boolean };
-      if (!response.ok || result.success !== true) throw new Error("signup_failed");
-      setStatus("done");
-    } catch {
-      setStatus("idle");
-      setError("We could not confirm your signup. Please try again.");
-    }
+    // ORDER 1308 (CP-3): through the shared sign-up, so the job page's leave prompt knows this visitor signed up.
+    const result = await signUpForAlerts({ email, trade, notifyConsent, dataConsent, website });
+    if (result.ok) return setStatus("done");
+    setStatus("idle");
+    setError("We could not confirm your signup. Please try again.");
   }
 
   return (

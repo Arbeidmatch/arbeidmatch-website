@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { Icon } from "@/components/site/Icon";
 import type { SiteLang } from "@/components/site/siteNav";
+import { holdPageScroll } from "@/lib/scroll-lock";
 
 /**
  * The glass sheet every form of the site rises in (ORDER 295): a title bar
@@ -36,15 +37,15 @@ export function SheetFrame({
   useEffect(() => {
     if (!open) return;
     openerRef.current = document.activeElement;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // ORDER 1308 (CP-5): html and body, so the job page (overflow-x:clip on html) does not scroll behind the sheet.
+    const release = holdPageScroll();
     const t = window.setTimeout(() => {
       const el = sheetRef.current?.querySelector<HTMLElement>(".sh-p.main input, .sh-p.main textarea, .sh-p.main button, .sh-p.main a, [data-close]");
       el?.focus({ preventScroll: true });
     }, 60);
     return () => {
       window.clearTimeout(t);
-      document.body.style.overflow = prev;
+      release();
       const opener = openerRef.current;
       if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
     };
