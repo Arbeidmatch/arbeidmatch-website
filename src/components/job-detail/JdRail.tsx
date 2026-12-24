@@ -36,6 +36,22 @@ export function JdRail({ children, views, lang = "en", chatOnline = false }: { c
     };
   }, []);
 
+  // ORDER 1308 (CP-8): the band's real height (the market band has an extra line on a phone), for the rail and the
+  // leave prompt that sit above it.
+  useEffect(() => {
+    const band = document.querySelector<HTMLElement>(".jd-pbar");
+    if (!band || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const set = () => root.style.setProperty("--jd-band", `${Math.round(band.getBoundingClientRect().height)}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(band);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--jd-band");
+    };
+  }, []);
+
   const v = typeof views === "number" && Number.isFinite(views) ? Math.max(0, Math.trunc(views)) : null;
   return (
     <div className={`jd-rail${off ? " off" : ""}`} aria-hidden={off || undefined}>
