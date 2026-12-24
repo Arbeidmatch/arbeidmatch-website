@@ -68,14 +68,16 @@ describe("the AI source pages and launch messages (ORDER 1310)", () => {
     for (const lang of ["no", "en"] as const) for (const a of ASSISTANTS) expect(launchUrl(a.base, lang).length, `${lang} ${a.name}`).toBeLessThan(2000);
   });
 
-  it("asks the agency's need, offers only our options with prices, one link per choice, no e-mails", () => {
+  it("asks the agency's need, promotes our job ads and recruitment with why they pay off, one link per choice, no e-mails", () => {
     for (const lang of ["no", "en"] as const) {
       const m = LAUNCH[lang];
-      for (const n of ["1.", "2.", "3.", "A.", "B.", "C."]) expect(m, `${lang} ${n}`).toMatch(new RegExp(`^${n.replace(".", "\\.")} `, "m"));
-      for (const link of ["arbeidmatch.no/annonse/skriv", "arbeidmatch.no/request", "arbeidmatch.no/contact"]) expect(m, `${lang} ${link}`).toContain(link);
-      expect(m, lang).not.toMatch(/paste|lim inn|#utkast/i);
+      for (const n of ["1.", "2.", "3.", "A.", "B."]) expect(m, `${lang} ${n}`).toMatch(new RegExp(`^${n.replace(".", "\\.")} `, "m"));
+      for (const link of ["arbeidmatch.no/annonse/skriv", "arbeidmatch.no/request"]) expect(m, `${lang} ${link}`).toContain(link);
+      expect(m, lang).not.toMatch(/paste|lim inn|#utkast|our clients|kundene våre|kundeoppdrag|client orders/i);
     }
     expect(LAUNCH.en).toMatch(/2 to 4 numbered choices/);
+    expect(LAUNCH.en).toMatch(/the one ordering from ArbeidMatch Norge AS\. Speak to us, the agency, as our adviser: show why its job ads and recruitment pay off for us/);
+    expect(LAUNCH.no).toMatch(/den som bestiller hos ArbeidMatch Norge AS\. Snakk til oss, byrået, som rådgiver: vis hvorfor annonsene og rekrutteringen lønner seg for oss/);
     expect(LAUNCH.en).toMatch(/never invent prices, numbers or promises, and write no e-mails or letters for us/);
     expect(LAUNCH.no).toMatch(/2 til 4 nummererte valg/);
     expect(LAUNCH.no).toMatch(/dikt aldri opp priser, tall eller løfter, og skriv ingen e-post eller brev for oss/);
