@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
-import { buildPageviewRow, cleanPath, visitorHash, visitorIp, type PageviewInput } from "@/lib/analytics/pageview";
+import { buildPageviewRow, cleanPath, postTagOf, visitorHash, visitorIp, type PageviewInput } from "@/lib/analytics/pageview";
 
 const baseHeaders: PageviewInput["headers"] = {
   origin: "https://www.arbeidmatch.no",
@@ -110,5 +110,24 @@ describe("device (ORDER 1060)", () => {
     const userAgent = "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X) Chrome/131.0 Mobile Safari/537.36 (compatible; Googlebot/2.1)";
     const row = buildPageviewRow({ headers: { ...baseHeaders, userAgent }, body: { path: "/" }, now, salt: "s" });
     expect(row).toMatchObject({ is_bot: true, device: null });
+  });
+});
+
+describe("the post a visit came from (ORDER 1064)", () => {
+  const landing = (q: string) => `https://www.arbeidmatch.no/stilling/x${q}`;
+  const row = (referer: string | null) => buildPageviewRow({ headers: { ...baseHeaders, referer }, body: { path: "/stilling" }, now, salt: "s" });
+
+  it("is read from the landing address and sent with the page view", () => {
+    expect(row(landing("?lang=ro&utm_content=post-1a2b3c4d5e6f&fbclid=abc"))?.post_tag).toBe("post-1a2b3c4d5e6f");
+    expect(row(landing(""))?.post_tag).toBeNull();
+    expect(row(null)?.post_tag).toBeNull();
+  });
+
+  it("drops a tag that is not one of ours, and carries nothing else of the address", () => {
+    for (const q of ["?utm_content=summer", "?utm_content=post-1a2b", "?utm_content=post-1A2B3C4D5E6F", "?utm_content=post-1a2b3c4d5e6f7", "?post=1a2b3c4d5e6f"])
+      expect(postTagOf(landing(q))).toBeNull();
+    expect(postTagOf("https://evil.example/?utm_content=post-1a2b3c4d5e6f")).toBeNull();
+    expect(postTagOf("not an address")).toBeNull();
+    expect(JSON.stringify(row(landing("?token=secret&utm_content=post-1a2b3c4d5e6f")))).not.toContain("secret");
   });
 });

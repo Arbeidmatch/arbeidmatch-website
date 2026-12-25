@@ -74,6 +74,22 @@ export function decodeCity(raw: string | null): string | null {
   }
 }
 
+/**
+ * ORDER 1064: the tag a link in one of our own posts carries
+ * (utm_content=post-<12 characters of the post's id>), read from the address the
+ * beacon was sent from. Anything else in that address is ignored; whether the
+ * post exists is checked where the row is stored.
+ */
+export function postTagOf(landing: string | null): string | null {
+  if (!landing || !isOurHost(hostOf(landing))) return null;
+  try {
+    const tag = new URL(landing).searchParams.get("utm_content") ?? "";
+    return /^post-[0-9a-f]{12}$/.test(tag) ? tag : null;
+  } catch {
+    return null;
+  }
+}
+
 export type PageviewRow = {
   host: string | null;
   path: string;
@@ -86,6 +102,8 @@ export type PageviewRow = {
   ai_crawler: string | null;
   /** ORDER 1060: the kind of device, never the signature; null for a bot and when it cannot be told. */
   device: DeviceKind | null;
+  /** ORDER 1064: the post of ours whose link opened this page; it names the post, never a person. */
+  post_tag: string | null;
 };
 
 export type PageviewInput = {
@@ -143,5 +161,6 @@ export function buildPageviewRow(input: PageviewInput): PageviewRow | null {
     ai_assistant: assistantFromReferrer(referrerHost),
     ai_crawler: aiCrawler,
     device: isBot ? null : deviceKind(ua),
+    post_tag: postTagOf(headers.referer),
   };
 }
