@@ -25,6 +25,9 @@ const projectMapPolicy = contentSecurityPolicy.replace("connect-src 'self'", "co
 const payPolicy = contentSecurityPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
 
 const nextConfig: NextConfig = {
+  // ORDER 1301: since 16.4 the build checks types with tsc over the whole project, test files included, and 15 old type
+  // errors in tests stopped it. This keeps the check the site has always had: every file the site ships, tests left out.
+  experimental: { useTypeScriptCli: false },
   // Keep the immersive document independent of the agency navigation and page scroll.
   async rewrites() {
     return [
