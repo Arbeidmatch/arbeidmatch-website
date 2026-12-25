@@ -103,6 +103,26 @@ export const fetchMarketJob = cache(async (id: string, token: string | null): Pr
   }
 });
 
+/**
+ * ORDER 1281: a public advert that gave way to the same job published with us.
+ * RecOS answers its 404 with the address of ours, only ever a page of our own
+ * job or of a firm's advert; null for every other missing job.
+ */
+export async function fetchMarketReplacement(id: string, token: string | null): Promise<string | null> {
+  try {
+    const res = await fetch(`${atsBaseUrl()}/api/public/market-jobs/${encodeURIComponent(id)}`, {
+      headers: previewHeaders(token),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (res.status !== 404) return null;
+    const path = ((await res.json()) as { replacedBy?: unknown }).replacedBy;
+    return typeof path === "string" && /^\/(?:stilling|jobb)\/[\w%.~-]+$/.test(path) ? path : null;
+  } catch {
+    return null;
+  }
+}
+
 export type MarketEventResult = { status: number; body: Record<string, unknown> };
 
 /**

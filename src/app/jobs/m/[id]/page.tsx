@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { fitDescription, fitTitle } from "@/lib/seo/meta-length";
 
 import { JobBackLink } from "@/components/jobs/JobBack";
@@ -27,7 +27,7 @@ import { placePoint } from "@/lib/job-detail/places";
 import { MARKET_HOW, jdTexts } from "@/lib/job-detail/texts";
 import "../../../job-detail.css";
 import { Icon } from "@/components/site/Icon";
-import { fetchMarketJob, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
+import { fetchMarketJob, fetchMarketReplacement, previewTokenFromCookies } from "@/lib/market-jobs/fetch";
 import {
   MARKET_LANG_TAG,
   MARKET_TEXTS,
@@ -164,7 +164,12 @@ export default async function MarketJobPage({ params, searchParams }: Props) {
   const { id } = await params;
   const query = await searchParams;
   const found = await load(id);
-  if (!found) notFound();
+  if (!found) {
+    // ORDER 1281: the same job is published with us, so an old link leads there. Not permanent: the advert comes back when ours closes.
+    const ours = isMarketId(id) ? await fetchMarketReplacement(id, await previewTokenFromCookies()) : null;
+    if (ours) redirect(ours);
+    notFound();
+  }
   const { job } = found;
   const lang = pageLang(query.lang, job);
   const t = MARKET_TEXTS[lang];

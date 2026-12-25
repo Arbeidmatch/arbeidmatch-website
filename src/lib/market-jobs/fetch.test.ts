@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 
-import { fetchMarketJob, fetchMarketJobs } from "./fetch";
+import { fetchMarketJob, fetchMarketJobs, fetchMarketReplacement } from "./fetch";
 
 const CARD = { id: "M-1", kind: "market", state: "open", privateTest: false };
 const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
@@ -49,6 +49,19 @@ describe("fetchMarketJobs: no jobs and no answer are two things (16 December 202
   it("keeps a private detail out of an anonymous response", async () => {
     net.mockResolvedValue(answer(200, { data: { ...CARD, privateTest: true } }));
     expect(await fetchMarketJob(CARD.id, null)).toBeNull();
+  });
+
+  it("ORDER 1281: a copy that gave way leads to our own page, and nowhere else", async () => {
+    net.mockResolvedValueOnce(answer(404, { error: "Not found", replacedBy: "/stilling/carpenter-1" }));
+    expect(await fetchMarketReplacement("M-1", null)).toBe("/stilling/carpenter-1");
+    for (const replacedBy of [undefined, "https://evil.example/stilling/x", "//evil.example", "/stilling/../admin", "/portal"]) {
+      net.mockResolvedValueOnce(answer(404, { error: "Not found", replacedBy }));
+      expect(await fetchMarketReplacement("M-1", null)).toBeNull();
+    }
+    net.mockResolvedValueOnce(answer(200, { data: CARD, replacedBy: "/stilling/x" }));
+    expect(await fetchMarketReplacement("M-1", null)).toBeNull();
+    net.mockRejectedValueOnce(new Error("down"));
+    expect(await fetchMarketReplacement("M-1", null)).toBeNull();
   });
 
   it("a timeout on both tries is not ok", async () => {
