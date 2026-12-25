@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { aiCrawlerName, assistantFromReferrer, type AiAssistant } from "@/lib/analytics/ai-referrer";
+import { deviceKind, type DeviceKind } from "@/lib/analytics/device";
 
 /**
  * One pageview row for ats_web_pageviews, built exactly as the ATS sink builds it.
@@ -83,6 +84,8 @@ export type PageviewRow = {
   city: string | null;
   ai_assistant: AiAssistant | null;
   ai_crawler: string | null;
+  /** ORDER 1060: the kind of device, never the signature; null for a bot and when it cannot be told. */
+  device: DeviceKind | null;
 };
 
 export type PageviewInput = {
@@ -122,6 +125,7 @@ export function buildPageviewRow(input: PageviewInput): PageviewRow | null {
 
   const ua = headers.userAgent ?? "";
   const aiCrawler = aiCrawlerName(ua);
+  const isBot = BOT_RE.test(ua) || Boolean(aiCrawler);
   const day = (input.now ?? new Date()).toISOString().slice(0, 10);
   const hash = visitorHash(visitorIp(headers.forwardedFor, headers.realIp), ua, day, input.salt ?? analyticsSalt());
   const referrerHost = typeof body?.ref === "string" ? hostOf(body.ref) : null;
@@ -133,10 +137,11 @@ export function buildPageviewRow(input: PageviewInput): PageviewRow | null {
     path,
     referrer_host: referrerHost,
     visitor_hash: hash,
-    is_bot: BOT_RE.test(ua) || Boolean(aiCrawler),
+    is_bot: isBot,
     country,
     city: decodeCity(headers.city),
     ai_assistant: assistantFromReferrer(referrerHost),
     ai_crawler: aiCrawler,
+    device: isBot ? null : deviceKind(ua),
   };
 }

@@ -98,3 +98,17 @@ describe("origin, host and place", () => {
     expect(row).toMatchObject({ host: "www.arbeidmatch.no", path: "/request", country: "NO", city: "Ålesund" });
   });
 });
+
+describe("device (ORDER 1060)", () => {
+  it("sends the kind and never the signature", () => {
+    const row = buildPageviewRow({ headers: baseHeaders, body: { path: "/" }, now, salt: "s" });
+    expect(row?.device).toBe("phone");
+    expect(JSON.stringify(row)).not.toContain("iPhone");
+  });
+
+  it("gives a bot no device, whatever phone it claims to be", () => {
+    const userAgent = "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X) Chrome/131.0 Mobile Safari/537.36 (compatible; Googlebot/2.1)";
+    const row = buildPageviewRow({ headers: { ...baseHeaders, userAgent }, body: { path: "/" }, now, salt: "s" });
+    expect(row).toMatchObject({ is_bot: true, device: null });
+  });
+});

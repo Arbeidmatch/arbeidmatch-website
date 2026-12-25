@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { deviceKind } from "@/lib/analytics/device";
 import { buildPageviewRow } from "@/lib/analytics/pageview";
 import { atsRelay } from "@/lib/atsRelay";
 
@@ -34,9 +35,10 @@ export async function POST(request: NextRequest) {
       const n = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 10000 ? v : null);
       const counts = { jobs_seen: n(b.jobs_seen), cards_seen: n(b.cards_seen), stop_index: n(b.stop_index) };
       const host = (request.headers.get("host") ?? "").split(":")[0].toLowerCase();
-      const isBot = /bot|crawl|spider|slurp|headless|lighthouse/i.test(request.headers.get("user-agent") ?? "");
+      const ua = request.headers.get("user-agent") ?? "";
+      const isBot = /bot|crawl|spider|slurp|headless|lighthouse/i.test(ua);
       if (host && counts.jobs_seen !== null && counts.cards_seen !== null && counts.stop_index !== null) {
-        await atsRelay("glimt_visit", { host, is_bot: isBot, ...counts });
+        await atsRelay("glimt_visit", { host, is_bot: isBot, device: isBot ? null : deviceKind(ua), ...counts });
       }
       return new NextResponse(null, { status: 204 });
     }
