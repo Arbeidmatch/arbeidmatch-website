@@ -99,9 +99,12 @@ patch("connection does six things: no firm facts, no register",
 patch("connection does six things: count", "Åtte ting, forklart kort", "Seks ting, forklart kort", 2);
 patch("connection does six things: count translated", '{"se":"Åtta saker, kort förklarade","dk":"Otte ting, kort forklaret","en":"Eight things, briefly explained"}',
   '{"se":"Sex saker, kort förklarade","dk":"Seks ting, kort forklaret","en":"Six things, briefly explained"}');
-patch("consent: the assistant writes this firm's draft, nothing else",
+patch("consent: what the yes covers (ORDER 1334)",
   '<ul class="aiok"><li>${t("Lage og endre utkast til annonser")}</li><li>${t("Se visninger og klikk for egne annonser")}</li><li>${t("Bruke annonser fra pakken dere har kjøpt, når dere bekrefter i Min side")}</li></ul>',
-  '<ul class="aiok"><li>${t("Skrive et utkast til annonse for dette firmaet, ikke noe annet")}</li></ul>');
+  '<ul class="aiok"><li>${t("Lagre utkast til annonser og forespørsler for firmaet")}</li><li>${t("Se status, visninger og klikk på firmaets egne annonser")}</li><li>${t("Hente priser og regler")}</li></ul>');
+patch("consent: what the assistant cannot do (ORDER 1334)",
+  '<ul class="aino"><li>${t("Ingen tilgang til andre firmaer, kandidater eller fakturaer")}</li><li>${t("Kan aldri publisere uten at vi har godkjent annonsen")}</li></ul>',
+  '<ul class="aino"><li>${t("Publisere, sende eller kjøpe noe")}</li><li>${t("Se kandidater, fakturaer eller andre firmaer")}</li></ul>');
 patch("paste the assistant's draft into the sheet", '<p class="aifree2">${t("Gratis: assistenten er deres egen.")}</p>',
   '<p class="aifree2">${t("Gratis: assistenten er deres egen.")}</p>${window.__aiPasteHtml?window.__aiPasteHtml():""}');
 patch("title", "<title>JobbOS în stil Glimt</title>",

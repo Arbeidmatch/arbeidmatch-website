@@ -7,6 +7,16 @@
 (() => {
   const A = window.__ai;
   if (!A) return;
+  // The yes sheet's lines in the page's other languages (ORDER 1334).
+  if (window.__t && window.__t.addTr) {
+    window.__t.addTr({
+      "Lagre utkast til annonser og forespørsler for firmaet": { se: "Spara utkast till annonser och förfrågningar för företaget", dk: "Gemme udkast til annoncer og forespørgsler for firmaet", en: "Save drafts of adverts and requests for the company" },
+      "Se status, visninger og klikk på firmaets egne annonser": { se: "Se status, visningar och klick på företagets egna annonser", dk: "Se status, visninger og klik på firmaets egne annoncer", en: "See the status, views and clicks of the company's own adverts" },
+      "Hente priser og regler": { se: "Hämta priser och regler", dk: "Hente priser og regler", en: "Look up prices and rules" },
+      "Publisere, sende eller kjøpe noe": { se: "Publicera, skicka eller köpa något", dk: "Udgive, sende eller købe noget", en: "Publish, send or buy anything" },
+      "Se kandidater, fakturaer eller andre firmaer": { se: "Se kandidater, fakturor eller andra företag", dk: "Se kandidater, fakturaer eller andre firmaer", en: "See candidates, invoices or other companies" },
+    });
+  }
   const top = window.top || window;
   const koble = new URLSearchParams(location.search).get("koble");
   const day = (v) => {

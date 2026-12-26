@@ -39,7 +39,9 @@ import {
 } from "@/lib/pay-conditions";
 
 import { COMPANY_KIND_LABEL_NB, companyKind } from "./companyKind";
-import { ConsentSwitch, Done, Group, Hint, InputRow, LinkRow, NavRow, OptionRow, StepperRow } from "./rows";
+import { RequestDraftGate } from "./RequestDraftGate";
+import { DRAFT_NUMBER, type OpenedDraft } from "./requestDraft";
+import { AreaRow, ConsentSwitch, Done, Group, Hint, InputRow, LinkRow, NavRow, OptionRow, StepperRow } from "./rows";
 import type { SheetProps } from "./SheetHost";
 import { SheetFrame } from "./SheetFrame";
 import { useSiteNumbers } from "@/components/NumbersProvider";
@@ -65,12 +67,16 @@ const STORE = "am-request-sheet-v1";
 /** The trades in the order the sheet lists them: health care last (the owner, 14 November 2026). */
 export const SHEET_TRADES = TRADES;
 
-/** The pop-up's answers: the quick request's, each role's number, and the person's name (ORDER 296). */
-type Answers = RaskAnswers & { roleCounts: Record<string, number>; fullName: string };
+/**
+ * The pop-up's answers: the quick request's, each role's number, the person's
+ * name (ORDER 296), and for a request the firm's assistant drafted its number,
+ * the language and the description (ORDER 1334).
+ */
+type Answers = RaskAnswers & { roleCounts: Record<string, number>; fullName: string; draft: string; language: string; description: string };
 type Sub = "company" | "trade" | "roles" | "when" | "county" | "town" | "pay" | null;
 type Phase = "rows" | "code" | "done";
 
-const EMPTY: Answers = { ...EMPTY_ANSWERS, answerMode: "rolle", roleCounts: {}, fullName: "" };
+const EMPTY: Answers = { ...EMPTY_ANSWERS, answerMode: "rolle", roleCounts: {}, fullName: "", draft: "", language: "", description: "" };
 
 function readStore(): Answers {
   try {
@@ -81,6 +87,40 @@ function readStore(): Answers {
   } catch {
     return EMPTY;
   }
+}
+
+/** Kept answers for a request opened without a draft: a draft opened earlier in the tab stays out of it. */
+export function withoutDraft(stored: Answers): Answers {
+  return stored.draft ? { ...EMPTY, fullName: stored.fullName, email: stored.email } : stored;
+}
+
+/** The assistant's draft as the sheet's answers; the person's own details and every confirmation are left to the person. */
+export function answersFromDraft(d: OpenedDraft, stored: Answers): Answers {
+  // Reloaded while the person was at it: what they changed stays.
+  if (stored.draft === d.number) return stored;
+  const c = d.content;
+  return {
+    ...EMPTY,
+    fullName: stored.fullName,
+    email: stored.email,
+    draft: d.number,
+    company: d.company,
+    trade: c.trade,
+    roles: c.roles,
+    otherRoleChosen: Boolean(c.otherRole),
+    otherRole: c.otherRole,
+    roleCounts: c.roleCounts,
+    when: c.when,
+    date: c.date,
+    county: c.county,
+    town: c.town,
+    payFrom: c.payFrom,
+    payTo: c.payTo,
+    payFromTouched: Boolean(c.payFrom),
+    benefits: c.benefits,
+    language: c.language,
+    description: c.description,
+  };
 }
 
 function clearStore() {
@@ -104,7 +144,7 @@ export function rolesLine(a: Pick<Answers, "roleCounts"> & RaskAnswers): string 
 }
 
 /** What is still missing, in the order the rows stand; null when the request can go. */
-export function requestProblem(a: Answers, floor: number | null): string | null {
+export function requestProblem(a: RaskAnswers & Pick<Answers, "roleCounts" | "fullName">, floor: number | null): string | null {
   if (!a.company) return "Velg firmaet fra Brønnøysundregistrene.";
   if (!a.trade) return "Velg bransje.";
   if (chosenRoles(a).length === 0) return "Legg til minst én rolle.";
@@ -305,7 +345,15 @@ function RolesPanel({ a, update, onAdded }: { a: Answers; update: (p: Partial<An
   );
 }
 
-export function RequestSheet({ open, close, preset, openSheet }: SheetProps) {
+/** The request; with a draft number in the preset, the draft is fetched for the signed-in firm first. */
+export function RequestSheet(props: SheetProps) {
+  const number = props.preset.draft ?? "";
+  const [draft, setDraft] = useState<OpenedDraft | null>(null);
+  if (DRAFT_NUMBER.test(number) && draft?.number !== number) return <RequestDraftGate open={props.open} close={props.close} number={number} onOpened={setDraft} />;
+  return <RequestForm {...props} draft={draft?.number === number ? draft : null} />;
+}
+
+function RequestForm({ open, close, preset, openSheet, draft }: SheetProps & { draft: OpenedDraft | null }) {
   // ORDER 302: the reply promise is RecOS's; with no value the footer line ends at the code.
   const replyDays = workingDays(num(useSiteNumbers(), "reply_promise_contact"), "no");
   const router = useRouter();
@@ -327,14 +375,19 @@ export function RequestSheet({ open, close, preset, openSheet }: SheetProps) {
   // The answers kept from an earlier opening, then what the button that opened the sheet chose.
   useEffect(() => {
     const stored = readStore();
+    if (draft) {
+      setA(answersFromDraft(draft, stored));
+      setHydrated(true);
+      return;
+    }
     const trade = SHEET_TRADES.find((t) => t.key === preset.trade)?.key;
-    let next = stored;
+    let next = withoutDraft(stored);
     if (trade && trade !== stored.trade) next = { ...next, trade, roles: [], otherRoleChosen: false, otherRole: "", roleCounts: {} };
     const role = preset.role && next.trade ? ROLES_BY_TRADE[next.trade as TradeKey].find((r) => r === preset.role) : undefined;
     if (role && !next.roles.includes(role)) next = { ...next, roles: [...next.roles, role], roleCounts: { ...next.roleCounts, [role]: 1 } };
     setA(next);
     setHydrated(true);
-  }, [preset.trade, preset.role]);
+  }, [preset.trade, preset.role, draft]);
 
   useEffect(() => {
     if (!hydrated || phase === "done") return;
@@ -376,7 +429,8 @@ export function RequestSheet({ open, close, preset, openSheet }: SheetProps) {
     const body = buildRaskPayload(payloadAnswers, token, floor);
     const pay = a.payFrom.trim() ? `${a.payFrom.trim()}${a.payTo.trim() && a.payTo.trim() !== a.payFrom.trim() ? `-${a.payTo.trim()}` : ""} kr/t` : "";
     const summary = [rolesLine(a), placeLine(a), whenLine(a).toLowerCase(), pay].filter(Boolean).join(", ");
-    return { ...body, full_name: a.fullName.trim().replace(/\s+/g, " ").slice(0, 120), job_summary: summary.slice(0, 1000) };
+    const more = a.draft ? [a.language.trim() && `Språk: ${a.language.trim()}`, a.description.trim()].filter(Boolean).join(". ") : "";
+    return { ...body, full_name: a.fullName.trim().replace(/\s+/g, " ").slice(0, 120), job_summary: [summary, more].filter(Boolean).join(". ").slice(0, 1000) };
   };
 
   const sendCode = async () => {
@@ -470,6 +524,10 @@ export function RequestSheet({ open, close, preset, openSheet }: SheetProps) {
       }
       // The ticket is spent, as the detailed wizard spends it after its own save.
       await fetch(`/api/verify-token?token=${encodeURIComponent(token)}`, { method: "DELETE" }).catch(() => null);
+      // The assistant's draft is used up: its link no longer opens.
+      if (a.draft) {
+        await fetch("/api/annonse/ai/foresporsel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sent: a.draft }) }).catch(() => null);
+      }
       setReference(typeof saved.referenceId === "string" ? saved.referenceId : "");
       clearStore();
       setPhase("done");
@@ -722,6 +780,12 @@ export function RequestSheet({ open, close, preset, openSheet }: SheetProps) {
             <NavRow icon="pin" label="Sted" value={placeLine(a) || "Velg"} onClick={() => setSub("county")} />
             <NavRow icon="chart" label="Lønn og vilkår" value={payValue} onClick={() => setSub("pay")} />
           </Group>
+          {a.draft ? (
+            <Group label="Fra utkastet">
+              <InputRow id="am-req-language" icon="msg" label="Språk" maxLength={80} value={a.language} onChange={(e) => update({ language: e.target.value })} />
+              <AreaRow id="am-req-description" label="Beskrivelse" rows={4} maxLength={500} value={a.description} onChange={(e) => update({ description: e.target.value })} />
+            </Group>
+          ) : null}
           <Group label="Kontakt">
             <InputRow
               id="am-req-name"

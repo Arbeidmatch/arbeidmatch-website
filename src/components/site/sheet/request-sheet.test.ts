@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_ANSWERS } from "@/components/rask-foresporsel/data";
 
 import { companyKind } from "./companyKind";
-import { requestProblem, rolesLine, SHEET_TRADES, totalPeople } from "./RequestSheet";
+import { answersFromDraft, requestProblem, rolesLine, SHEET_TRADES, totalPeople, withoutDraft } from "./RequestSheet";
 
 describe("the request sheet's company row (ORDER 295, stage 2)", () => {
   it("an industry code in division 78 is a staffing agency", () => {
@@ -59,6 +59,34 @@ describe("the request sheet's roles and order", () => {
     const withFirm = { ...base, company: { name: "Test AS", orgNumber: "123456789" } };
     expect(requestProblem(withFirm, null)).toBe("Velg bransje.");
     expect(requestProblem({ ...withFirm, trade: "bygg" }, null)).toBe("Legg til minst én rolle.");
+  });
+});
+
+describe("a request the firm's assistant drafted (ORDER 1334)", () => {
+  const blank = { ...EMPTY_ANSWERS, answerMode: "rolle" as const, roleCounts: {} as Record<string, number>, fullName: "", draft: "", language: "", description: "" };
+  const opened = {
+    number: "FO-000001",
+    company: { name: "Test AS", orgNumber: "123456789", industryCode: "78.200" },
+    content: {
+      trade: "bygg" as const, roles: ["Tømrer"], otherRole: "Glassmester", roleCounts: { Tømrer: 2, Glassmester: 1 }, when: "Så snart som mulig", date: "",
+      county: "Trøndelag", town: "Trondheim", payFrom: "260", payTo: "300", benefits: [], language: "Norsk", description: "Rekkehus.",
+    },
+  };
+
+  it("fills the rows and leaves the person's own details and every confirmation to the person", () => {
+    const a = answersFromDraft(opened, { ...blank, email: "test@test.invalid", equalTreatment: true, termsAccepted: true, privacyAccepted: true, trade: "horeca", roles: ["Kokk"] });
+    expect(rolesLine(a)).toBe("2 tømrer, 1 glassmester");
+    expect(a).toMatchObject({ company: opened.company, payFrom: "260", payFromTouched: true, language: "Norsk", description: "Rekkehus.", email: "test@test.invalid" });
+    expect([a.equalTreatment, a.privacyAccepted, a.termsAccepted, a.fullName]).toEqual([false, false, false, ""]);
+    expect(requestProblem(a, null)).toBe("Bekreft likebehandling for å gå videre.");
+  });
+
+  it("keeps what the person changed when the page is loaded again", () => {
+    const mine = { ...answersFromDraft(opened, blank), description: "Endret." };
+    expect(withoutDraft({ ...mine, email: "test@test.invalid" })).toMatchObject({ draft: "", description: "", trade: "", roles: [], email: "test@test.invalid" });
+    expect(withoutDraft(blank)).toBe(blank);
+    expect(answersFromDraft(opened, mine).description).toBe("Endret.");
+    expect(answersFromDraft({ ...opened, number: "FO-000002" }, mine).description).toBe("Rekkehus.");
   });
 });
 

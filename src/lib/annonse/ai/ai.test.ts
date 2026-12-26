@@ -6,7 +6,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({ getSupabaseAdminClient: () => null }));
 
 import { cleanAnswers, findOccupation, findPlace, missingFields } from "./form";
 import { metadata } from "./http";
-import { clientById, clientKey, documentClientUrl, kindOf, pkceOk, readClientDocument, validRedirect } from "./oauth";
+import { clientById, clientKey, documentClientUrl, kindOf, pkceOk, readClientDocument, redirectAllowed, validRedirect } from "./oauth";
 import { checkText, rulesFor } from "./rules";
 import { TOOLS } from "./tools";
 
@@ -26,6 +26,19 @@ describe("assistant connection: OAuth pieces", () => {
     expect(validRedirect("http://evil.example/cb")).toBeNull();
     expect(validRedirect("javascript:alert(1)")).toBeNull();
     expect(validRedirect("https://x.example/cb#frag")).toBeNull();
+  });
+
+  it("takes any port on a loopback address, and nothing else that differs", () => {
+    const reg = ["http://localhost/callback", "http://127.0.0.1/callback?a=1", "https://claude.ai/cb"];
+    expect(redirectAllowed(reg, "http://localhost:53124/callback")).toBe(true);
+    expect(redirectAllowed(reg, "http://127.0.0.1:8080/callback?a=1")).toBe(true);
+    expect(redirectAllowed(["http://[::1]:9/cb"], "http://[::1]:4000/cb")).toBe(true);
+    expect(redirectAllowed(reg, "https://claude.ai/cb")).toBe(true);
+    for (const bad of [
+      "http://localhost:53124/other", "http://127.0.0.1:8080/callback", "http://[::1]:8080/callback", "https://localhost:53124/callback",
+      "http://evil.example:53124/callback", "http://localhost.evil.example/callback", "http://localhost@evil.example/callback", "http://u:p@localhost:1/callback",
+      "https://claude.ai:8443/cb", "http://localhost:1/callback#x", "http://localhost:1/callback?b=2", "",
+    ]) expect(redirectAllowed(reg, bad), bad).toBe(false);
   });
 
   it("names the assistant from its registration", () => {
@@ -118,8 +131,8 @@ describe("assistant connection: the form's lists and checks", () => {
 });
 
 describe("assistant connection: the tools", () => {
-  it("are exactly the six that write the firm's draft, and only save_draft writes (ORDER 1275)", () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(["get_rules", "find_occupation", "find_place", "get_form_questions", "check_advert", "save_draft"]);
-    expect(TOOLS.filter((t) => t.annotations.readOnlyHint === false).map((t) => t.name)).toEqual(["save_draft"]);
+  it("are the six of ORDER 1275 and the three of ORDER 1334, and only the two drafts write", () => {
+    expect(TOOLS.map((t) => t.name)).toEqual(["get_rules", "find_occupation", "find_place", "get_form_questions", "check_advert", "save_draft", "get_ad_price", "get_advert_status", "save_request_draft"]);
+    expect(TOOLS.filter((t) => t.annotations.readOnlyHint === false).map((t) => t.name)).toEqual(["save_draft", "save_request_draft"]);
   });
 });

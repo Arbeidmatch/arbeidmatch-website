@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { siteLang, sitePath, type SiteLang } from "@/components/site/siteNav";
 import { MARKETING_COOKIE_SETTINGS_EVENT } from "@/lib/marketing-cookie-consent";
 
+import { DRAFT_NUMBER } from "./requestDraft";
 import { CookiesSheet, LoginSheet, MenuSheet, NotifySheet, PricesSheet } from "./sheets";
 
 /**
@@ -137,6 +138,12 @@ export function SheetHost({ children }: { children?: ReactNode }) {
   useEffect(() => {
     setShown(false);
   }, [pathname]);
+
+  // The link of a request the firm's assistant drafted (ORDER 1334): /?foresporsel=FO-123456.
+  useEffect(() => {
+    const draft = new URLSearchParams(window.location.search).get("foresporsel") ?? "";
+    if (DRAFT_NUMBER.test(draft)) open("request", { draft });
+  }, [open]);
 
   const ctx = useMemo(() => ({ open, close }), [open, close]);
   const Sheet = state ? SHEETS[state.id] : null;

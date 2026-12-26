@@ -35,7 +35,7 @@ export function metadata(origin: string) {
       token_endpoint_auth_methods_supported: ["none"],
       revocation_endpoint_auth_methods_supported: ["none"],
       // Refresh tokens are issued; ChatGPT reads offline_access here to keep the connection.
-      scopes_supported: ["adverts", "offline_access"],
+      scopes_supported: ["adverts", "insight", "requests", "offline_access"],
       client_id_metadata_document_supported: true,
     },
   };

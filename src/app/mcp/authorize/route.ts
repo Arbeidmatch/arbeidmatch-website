@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getRateLimitResult } from "@/lib/apiSecurity";
-import { clientById, openRequest, siteOrigin } from "@/lib/annonse/ai/oauth";
+import { clientById, openRequest, redirectAllowed, siteOrigin } from "@/lib/annonse/ai/oauth";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   const client = await clientById(String(p.get("client_id") ?? ""));
   const redirectUri = String(p.get("redirect_uri") ?? "");
   // An unknown assistant or address is never redirected to (RFC 6749 4.1.2.1).
-  if (!client || !client.redirect_uris.includes(redirectUri)) return page(origin, "Assistenten er ukjent. Koble den til på nytt fra assistenten.");
+  if (!client || !redirectAllowed(client.redirect_uris, redirectUri)) return page(origin, "Assistenten er ukjent. Koble den til på nytt fra assistenten.");
   const back = (error: string) => {
     const u = new URL(redirectUri);
     u.searchParams.set("error", error);

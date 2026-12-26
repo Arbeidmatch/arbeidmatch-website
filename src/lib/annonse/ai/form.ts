@@ -70,6 +70,12 @@ const ALLOWED = new Map(
 );
 const LIST_KEYS = new Set(FIELDS.filter((f) => f.kind === "many" || f.kind === "list").map((f) => f.key));
 
+/** Every bransje of the form (jobbos.department_tiers). */
+export const BRANSJER: readonly string[] = [
+  "Bil og verksted", "Bygg og anlegg", "Elektro", "Helse og omsorg", "Hotell, restaurant og service", "Håndverk",
+  "Industri og produksjon", "Landbruk, skog og fiske", "Metall og mekanisk", "Renhold og avfall", "Transport og logistikk",
+];
+
 /** The bransje the form files an occupation under (the page's depOf). */
 export function bransjeOf(code: string | undefined): string | null {
   if (!code || code === "Annet") return null;

@@ -63,7 +63,7 @@ export const GUIDE: Record<GuideLang, GuideText> = {
       sub: "Skriv eller si det som dere ville sagt det til en kollega. Assistenten følger reglene våre og spør hvis noe mangler.",
       steps: [
         ["Fortell hva dere trenger", "Yrke, sted, lønn, arbeidstid, oppstart og krav som førerkort eller sertifikater."],
-        ["Assistenten fyller ut", "Den finner riktig yrke og sted i våre lister, henter firmaopplysningene og svarer på spørsmålene i skjemaet."],
+        ["Assistenten fyller ut", "Den finner riktig yrke og sted i våre lister og svarer på spørsmålene i skjemaet."],
         ["Teksten blir sjekket", "Krav som ikke er lov i en annonse, for eksempel kjønn eller alder, blir rettet før utkastet er ferdig."],
         ["Dere sier ja", "Assistenten viser dere utkastet og lagrer det først når dere har sagt ja. Det får et nummer, AM-xxxxxx."],
       ],
@@ -84,7 +84,8 @@ export const GUIDE: Record<GuideLang, GuideText> = {
       sub: "Når annonsen er ute, kan dere spørre assistenten i stedet for å lete selv.",
       items: [
         ["Visninger og klikk", "Hvor mange som har sett annonsen og trykket på søk, totalt og de siste 7 dagene."],
-        ["Pakken deres", "Hvor mange annonser dere har igjen, og til når de gjelder."],
+        ["Status og pris", "Om annonsen er til kontroll eller ute, og hva en ny annonse koster."],
+        ["Be om kandidater", "Assistenten kan lagre et utkast til en forespørsel om rekruttering. Dere åpner det, leser det og sender det selv."],
         ["Min side", "Der ser dere hvilke assistenter som er koblet til, og kan koble dem fra med «Koble fra»."],
       ],
     },
@@ -93,7 +94,7 @@ export const GUIDE: Record<GuideLang, GuideText> = {
       sub: "Dere bestemmer hele veien.",
       items: [
         ["Bare utkast", "Assistenten lager og endrer utkast. Den kan ikke publisere, sende til kontroll eller kjøpe."],
-        ["Bare deres firma", "Koblingen ser bare deres egne annonser og opplysninger, ingen andres."],
+        ["Bare deres firma", "Koblingen ser bare deres egne annonser, ingen andres."],
         ["Ingen ekstra kostnad", "Dere bruker deres eget AI-abonnement. Hos oss koster koblingen ingenting."],
         ["Koble fra når dere vil", "Ett trykk på Min side, så har assistenten ikke lenger tilgang. Tilgangen stopper også av seg selv etter 90 dager uten bruk."],
       ],
@@ -127,7 +128,7 @@ export const GUIDE: Record<GuideLang, GuideText> = {
       sub: "Write or say it the way you would tell a colleague. The assistant follows our rules and asks if something is missing.",
       steps: [
         ["Say what you need", "Job title, place, pay, working hours, start date and requirements such as a driving licence or certificates."],
-        ["The assistant fills it in", "It finds the right job title and place in our lists, fetches your company details and answers the questions in the form."],
+        ["The assistant fills it in", "It finds the right job title and place in our lists and answers the questions in the form."],
         ["The text is checked", "Requirements that are not allowed in an advert, such as gender or age, are corrected before the draft is finished."],
         ["You say yes", "The assistant shows you the draft and saves it only after you have said yes. It gets a number, AM-xxxxxx."],
       ],
@@ -148,7 +149,8 @@ export const GUIDE: Record<GuideLang, GuideText> = {
       sub: "Once the advert is out, you can ask the assistant instead of looking it up yourselves.",
       items: [
         ["Views and clicks", "How many people have seen the advert and tapped apply, in total and over the last 7 days."],
-        ["Your package", "How many adverts you have left, and until when they are valid."],
+        ["Status and price", "Whether the advert is in review or live, and what a new advert costs."],
+        ["Ask for candidates", "The assistant can save a draft of a recruitment request. You open it, read it and send it yourselves."],
         ["My page", "There you see which assistants are connected, and can remove them with “Disconnect”."],
       ],
     },
@@ -157,7 +159,7 @@ export const GUIDE: Record<GuideLang, GuideText> = {
       sub: "You decide all the way.",
       items: [
         ["Only drafts", "The assistant creates and edits drafts. It cannot publish, send for review or buy."],
-        ["Only your company", "The connection sees only your own adverts and details, nobody else's."],
+        ["Only your company", "The connection sees only your own adverts, nobody else's."],
         ["No extra cost", "You use your own AI subscription. The connection costs nothing with us."],
         ["Disconnect whenever you like", "One tap on My page and the assistant no longer has access. Access also stops by itself after 90 days without use."],
       ],
@@ -191,7 +193,7 @@ export const GUIDE: Record<GuideLang, GuideText> = {
       sub: "Skriv eller säg det som ni skulle säga det till en kollega. Assistenten följer våra regler och frågar om något saknas.",
       steps: [
         ["Berätta vad ni behöver", "Yrke, ort, lön, arbetstid, start och krav som körkort eller certifikat."],
-        ["Assistenten fyller i", "Den hittar rätt yrke och ort i våra listor, hämtar företagets uppgifter och svarar på frågorna i formuläret."],
+        ["Assistenten fyller i", "Den hittar rätt yrke och ort i våra listor och svarar på frågorna i formuläret."],
         ["Texten kontrolleras", "Krav som inte är tillåtna i en annons, till exempel kön eller ålder, rättas innan utkastet är klart."],
         ["Ni säger ja", "Assistenten visar er utkastet och sparar det först när ni har sagt ja. Det får ett nummer, AM-xxxxxx."],
       ],
@@ -212,7 +214,8 @@ export const GUIDE: Record<GuideLang, GuideText> = {
       sub: "När annonsen är ute kan ni fråga assistenten i stället för att leta själva.",
       items: [
         ["Visningar och klick", "Hur många som har sett annonsen och tryckt på sök, totalt och de senaste 7 dagarna."],
-        ["Ert paket", "Hur många annonser ni har kvar och hur länge de gäller."],
+        ["Status och pris", "Om annonsen granskas eller är ute, och vad en ny annons kostar."],
+        ["Be om kandidater", "Assistenten kan spara ett utkast till en förfrågan om rekrytering. Ni öppnar det, läser det och skickar det själva."],
         ["Min sida", "Där ser ni vilka assistenter som är kopplade och kan koppla från dem med ”Koppla från”."],
       ],
     },
@@ -221,7 +224,7 @@ export const GUIDE: Record<GuideLang, GuideText> = {
       sub: "Ni bestämmer hela vägen.",
       items: [
         ["Bara utkast", "Assistenten skapar och ändrar utkast. Den kan inte publicera, skicka för granskning eller köpa."],
-        ["Bara ert företag", "Kopplingen ser bara era egna annonser och uppgifter, ingen annans."],
+        ["Bara ert företag", "Kopplingen ser bara era egna annonser, ingen annans."],
         ["Ingen extra kostnad", "Ni använder ert eget AI-abonnemang. Hos oss kostar kopplingen ingenting."],
         ["Koppla från när ni vill", "Ett tryck på Min sida, så har assistenten inte längre åtkomst. Åtkomsten stoppar också av sig själv efter 90 dagar utan användning."],
       ],
@@ -255,7 +258,7 @@ export const GUIDE: Record<GuideLang, GuideText> = {
       sub: "Skriv eller sig det, som I ville sige det til en kollega. Assistenten følger vores regler og spørger, hvis noget mangler.",
       steps: [
         ["Fortæl, hvad I har brug for", "Stilling, sted, løn, arbejdstid, start og krav som kørekort eller certifikater."],
-        ["Assistenten udfylder", "Den finder den rigtige stilling og det rigtige sted i vores lister, henter firmaets oplysninger og svarer på spørgsmålene i skemaet."],
+        ["Assistenten udfylder", "Den finder den rigtige stilling og det rigtige sted i vores lister og svarer på spørgsmålene i skemaet."],
         ["Teksten bliver tjekket", "Krav, der ikke er tilladt i en annonce, for eksempel køn eller alder, bliver rettet, før udkastet er færdigt."],
         ["I siger ja", "Assistenten viser jer udkastet og gemmer det først, når I har sagt ja. Det får et nummer, AM-xxxxxx."],
       ],
@@ -276,7 +279,8 @@ export const GUIDE: Record<GuideLang, GuideText> = {
       sub: "Når annoncen er ude, kan I spørge assistenten i stedet for selv at lede.",
       items: [
         ["Visninger og klik", "Hvor mange der har set annoncen og trykket på ansøg, i alt og de seneste 7 dage."],
-        ["Jeres pakke", "Hvor mange annoncer I har tilbage, og hvor længe de gælder."],
+        ["Status og pris", "Om annoncen er til kontrol eller ude, og hvad en ny annonce koster."],
+        ["Bed om kandidater", "Assistenten kan gemme et udkast til en forespørgsel om rekruttering. I åbner det, læser det og sender det selv."],
         ["Min side", "Der ser I, hvilke assistenter der er forbundet, og kan fjerne dem med »Afbryd«."],
       ],
     },
@@ -285,7 +289,7 @@ export const GUIDE: Record<GuideLang, GuideText> = {
       sub: "I bestemmer hele vejen.",
       items: [
         ["Kun udkast", "Assistenten laver og retter udkast. Den kan ikke udgive, sende til kontrol eller købe."],
-        ["Kun jeres firma", "Forbindelsen ser kun jeres egne annoncer og oplysninger, ingen andres."],
+        ["Kun jeres firma", "Forbindelsen ser kun jeres egne annoncer, ingen andres."],
         ["Ingen ekstra omkostninger", "I bruger jeres eget AI-abonnement. Hos os koster forbindelsen ingenting."],
         ["Afbryd, når I vil", "Ét tryk på Min side, så har assistenten ikke længere adgang. Adgangen stopper også af sig selv efter 90 dage uden brug."],
       ],

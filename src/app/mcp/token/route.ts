@@ -36,6 +36,6 @@ export async function POST(request: NextRequest) {
         : undefined;
   if (tokens === undefined) return aiJson({ error: "unsupported_grant_type" }, 400);
   if (!tokens) return aiJson({ error: "invalid_grant" }, 400);
-  return aiJson({ ...tokens, scope: "adverts" });
+  return aiJson(tokens);
 }
 export const OPTIONS = preflight;

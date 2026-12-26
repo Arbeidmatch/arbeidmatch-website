@@ -2,15 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 /**
- * ORDER 1275: a connected assistant writes this firm's draft and nothing else.
- * /mcp lists six tools, refuses the four removed ones by name, and save_draft
- * writes only for the firm of the token.
+ * A connected assistant does what the firm's yes covers and nothing else: a yes
+ * from before ORDER 1334 six tools, a new one nine, the four removed in ORDER
+ * 1275 never; and every tool reads and writes only for the firm of the token.
  */
 const db = vi.hoisted(() => ({ calls: [] as { op: string; table?: string; args?: unknown; filters: [string, unknown][] }[], row: null as unknown }));
+const yes = vi.hoisted(() => ({ scopes: ["adverts"] as string[] }));
 
 vi.mock("@/lib/apiSecurity", () => ({ getRateLimitResult: () => ({ limited: false }) }));
 vi.mock("@/lib/annonse/ai/oauth", () => ({
-  bearer: async (r: Request) => (r.headers.get("authorization") ? { grantId: "g1", accountId: "acc-1", firmId: "firm-1", clientId: "amc_x" } : null),
+  bearer: async (r: Request) => (r.headers.get("authorization") ? { grantId: "g1", accountId: "acc-1", firmId: "firm-1", clientId: "amc_x", scopes: yes.scopes } : null),
   siteOrigin: () => "https://www.arbeidmatch.no",
   touchGrant: async () => {},
 }));
@@ -46,9 +47,9 @@ const call = (body: unknown, token = true) =>
   }));
 
 describe("/mcp: the assistant writes this firm's draft, nothing else", () => {
-  beforeEach(() => { db.calls = []; db.row = null; });
+  beforeEach(() => { db.calls = []; db.row = null; yes.scopes = ["adverts"]; });
 
-  it("lists exactly six tools", async () => {
+  it("lists exactly six tools under an old yes", async () => {
     const r = await (await call({ jsonrpc: "2.0", id: 1, method: "tools/list" })).json();
     expect(r.result.tools.map((t: { name: string }) => t.name)).toEqual(["get_rules", "find_occupation", "find_place", "get_form_questions", "check_advert", "save_draft"]);
   });
@@ -58,6 +59,24 @@ describe("/mcp: the assistant writes this firm's draft, nothing else", () => {
     expect(r.error.code).toBe(-32602);
     expect(r.error.message).toMatch(/Not allowed/);
     expect(db.calls).toEqual([]);
+  });
+
+  it.each(["get_ad_price", "get_advert_status", "save_request_draft"])("under an old yes %s asks the firm to connect again and reads nothing", async (name) => {
+    const r = await (await call({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name, arguments: {} } })).json();
+    expect(r.result.isError).toBe(true);
+    expect(r.result.content[0].text).toMatch(/connect this assistant to ArbeidMatch again/);
+    expect(db.calls).toEqual([]);
+  });
+
+  it("lists nine tools under a new yes, without the scope, and speaks of prices only then", async () => {
+    const said = async () => (await (await call({ jsonrpc: "2.0", id: 7, method: "initialize", params: {} })).json()).result.instructions as string;
+    expect(await said()).not.toMatch(/get_ad_price|save_request_draft/);
+    yes.scopes = ["adverts", "insight", "requests"];
+    const r = await (await call({ jsonrpc: "2.0", id: 8, method: "tools/list" })).json();
+    expect(r.result.tools).toHaveLength(9);
+    expect(r.result.tools.slice(6).map((t: { name: string }) => t.name)).toEqual(["get_ad_price", "get_advert_status", "save_request_draft"]);
+    expect(r.result.tools.every((t: object) => !("scope" in t) && !("run" in t))).toBe(true);
+    expect(await said()).toMatch(/get_ad_price[\s\S]*save_request_draft[\s\S]*never publish, send or buy/);
   });
 
   it("refuses everything without a token", async () => {

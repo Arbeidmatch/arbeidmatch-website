@@ -4,19 +4,20 @@ import { randomBytes } from "node:crypto";
 
 import { jobbos, sha256 } from "@/lib/annonse/firmAccount";
 
-import { FIELDS, cleanAnswers, findOccupation, findPlace, missingFields } from "./form";
-import type { Caller } from "./oauth";
+import { BRANSJER, FIELDS, cleanAnswers, findOccupation, findPlace, missingFields } from "./form";
+import { adPrice, advertStatus } from "./insight";
+import type { Caller, Scope } from "./oauth";
+import { REQUEST_SCHEMA, saveRequestDraft } from "./requestDraft";
 import { checkText, rulesFor, type Country } from "./rules";
 
 /**
- * What the firm's assistant may do at arbeidmatch.no/mcp: write this firm's
- * draft, nothing else (his words, 22 December 2026: "sa nu poata face altceva
- * ai ul lor sa nu aiba acces la altceva"). Five tools read only the form's own
- * public lists and rules; save_draft writes a draft for the firm of the token
- * and never publishes, sends or spends anything: the firm opens it in the form
- * and sends it itself. Nothing about the firm, its adverts, figures or bundles
- * is read here (ORDER 1275 removed get_firm, find_firm_in_register,
- * get_advert_stats and get_bundle).
+ * What the firm's assistant may do at arbeidmatch.no/mcp. Under every yes: read
+ * the form's own public lists and rules and write this firm's draft advert
+ * (ORDER 1275: "sa nu poata face altceva ai ul lor sa nu aiba acces la
+ * altceva"). Under a yes given since 26 December 2026 (ORDER 1334) also: the
+ * price of an advert, the status and clicks of the firm's own adverts, and a
+ * draft of a recruitment request. Nothing here publishes, sends or spends, and
+ * nothing reads a candidate, an application, an invoice or another firm.
  */
 
 type Json = Record<string, unknown>;
@@ -26,6 +27,8 @@ export type Tool = {
   description: string;
   inputSchema: Json;
   annotations: Json;
+  /** The part of the firm's yes this tool needs. */
+  scope: Scope;
   run: (args: Json, caller: Caller, origin: string) => Promise<unknown>;
 };
 
@@ -86,6 +89,7 @@ export const TOOLS: Tool[] = [
     description: "The rules for a job advert in the country of the job: what an advert may not demand (age, gender and the like) and what it must have. Read before writing.",
     inputSchema: { type: "object", properties: { country: { type: "string", enum: ["no", "se", "dk"], description: "Country of the job." } }, required: ["country"] },
     annotations: readOnly,
+    scope: "adverts",
     run: async (a) => ({ country: country(a.country), rules: rulesFor(country(a.country)) }),
   },
   {
@@ -94,6 +98,7 @@ export const TOOLS: Tool[] = [
     description: "Finds the occupation in the official list the form uses (Norwegian names). Put the chosen code in advert.industry, e.g. [\"7115\"].",
     inputSchema: { type: "object", properties: { query: { type: "string", description: "A job title, e.g. tømrer, sveiser, kokk." } }, required: ["query"] },
     annotations: readOnly,
+    scope: "adverts",
     run: async (a) => ({ occupations: findOccupation(str(a.query, 80)) }),
   },
   {
@@ -102,6 +107,7 @@ export const TOOLS: Tool[] = [
     description: "Finds a Norwegian place by name or 4-digit postcode, with its municipality and postcode, from the postal service's public list. Use the place name in advert.places.",
     inputSchema: { type: "object", properties: { query: { type: "string", description: "A town or a postcode." } }, required: ["query"] },
     annotations: readOnly,
+    scope: "adverts",
     run: async (a) => ({ places: findPlace(str(a.query, 80)) }),
   },
   {
@@ -110,6 +116,7 @@ export const TOOLS: Tool[] = [
     description: "Every question of the advert form with its key, whether it is required, and the allowed values. Use these keys and values exactly in save_draft.",
     inputSchema: { type: "object", properties: {} },
     annotations: readOnly,
+    scope: "adverts",
     run: async () => ({ fields: FIELDS }),
   },
   {
@@ -118,6 +125,7 @@ export const TOOLS: Tool[] = [
     description: "Checks an advert before it is saved: sentences the rules do not allow (with what to write instead) and the required questions still empty.",
     inputSchema: { type: "object", properties: { advert: { type: "object", description: "The answers, keyed as get_form_questions says." } }, required: ["advert"] },
     annotations: readOnly,
+    scope: "adverts",
     run: async (a) => {
       const answers = cleanAnswers(a.advert);
       return { problems: checkText(answers), missing: missingFields(answers) };
@@ -137,7 +145,44 @@ export const TOOLS: Tool[] = [
       required: ["advert"],
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    scope: "adverts",
     run: saveDraft,
+  },
+  {
+    name: "get_ad_price",
+    title: "Hva en annonse koster",
+    description: "The price of one advert in NOK excluding VAT, for the packages Basis, Synlig and Maks. Give the bransje, or the occupation code from find_occupation. Quote prices only from here.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        country: { type: "string", description: "Country of the job: no, se or dk." },
+        bransje: { type: "string", enum: BRANSJER },
+        occupation: { type: "string", description: "Four-digit code from find_occupation, instead of bransje." },
+        days: { type: "integer", enum: [15, 30, 60, 90], description: "How long the advert is live." },
+      },
+      required: ["country", "days"],
+    },
+    annotations: readOnly,
+    scope: "insight",
+    run: adPrice,
+  },
+  {
+    name: "get_advert_status",
+    title: "Firmaets egne annonser",
+    description: "The connected firm's own adverts, drafts included, newest first: number, title, status, live dates, and views and apply clicks in total and for the last 7 days. Give an AM number for one advert.",
+    inputSchema: { type: "object", properties: { number: { type: "string", description: "Optional: AM-123456." } } },
+    annotations: readOnly,
+    scope: "insight",
+    run: advertStatus,
+  },
+  {
+    name: "save_request_draft",
+    title: "Et utkast til forespørsel om rekruttering",
+    description: "Saves a draft of a recruitment request to ArbeidMatch for the connected firm. Nothing is sent: a person at the firm opens the link, reads it, fills in their own contact details and sends it. Save only after the firm has said yes to the text. No names, e-mail addresses or phone numbers.",
+    inputSchema: REQUEST_SCHEMA,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    scope: "requests",
+    run: saveRequestDraft,
   },
 ];
 

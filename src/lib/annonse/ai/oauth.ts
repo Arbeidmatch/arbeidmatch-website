@@ -10,13 +10,25 @@ import { jobbos, sha256 } from "@/lib/annonse/firmAccount";
  * The firm's own assistant connects to arbeidmatch.no/mcp with OAuth 2.1
  * (authorization code with PKCE S256, dynamic client registration), written
  * here without a library (his toolkit rule). The firm says yes once, on Min
- * side; the assistant may then write draft adverts for that one firm. Codes and
- * tokens are kept only as sha256 (jobbos migration 026).
+ * side; the assistant may then do for that one firm what the yes covers (its
+ * scopes). Codes and tokens are kept only as sha256 (jobbos migration 026).
  */
 
 export type Kind = "claude" | "chatgpt" | "copilot" | "other";
 export const ACCESS_SECONDS = 60 * 60;
 const REFRESH_DAYS = 90;
+
+/**
+ * What a firm's yes covers (jobbos migration 031): draft adverts; prices and the
+ * status of its own adverts; a draft of a recruitment request. A yes given
+ * before 26 December 2026 covers adverts only, until the firm says yes again.
+ */
+export const SCOPES = ["adverts", "insight", "requests"] as const;
+export type Scope = (typeof SCOPES)[number];
+export function cleanScopes(raw: unknown): Scope[] {
+  const list = Array.isArray(raw) ? raw : [];
+  return SCOPES.filter((s) => list.includes(s));
+}
 const CODE_SECONDS = 60;
 const CLIENT = /^amc_[0-9a-f]{32}$/;
 const TOKEN = /^[0-9a-f]{64}$/;
@@ -59,13 +71,36 @@ export function validRedirect(raw: unknown): string | null {
     const u = new URL(s);
     if (u.hash) return null;
     if (u.protocol === "https:") return s;
-    if (u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname)) return s;
+    if (u.protocol === "http:" && LOOPBACK.includes(u.hostname)) return s;
     // Native apps may use their own scheme (RFC 8252); never javascript: or data:.
     if (/^[a-z][a-z0-9+.-]*\.[a-z0-9+.-]+:$/.test(u.protocol)) return s;
     return null;
   } catch {
     return null;
   }
+}
+
+const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
+/**
+ * Whether an assistant may be answered at this address: one it registered,
+ * exactly; or, for a program on the person's own machine (http on a loopback
+ * host), the registered one with any port, as it opens a free one each time
+ * (RFC 8252 section 7.3). Host, path and query stay the same.
+ */
+export function redirectAllowed(registered: string[], asked: string): boolean {
+  if (registered.includes(asked)) return true;
+  if (!validRedirect(asked)) return false;
+  const local = (raw: string): string | null => {
+    try {
+      const u = new URL(raw);
+      if (u.protocol !== "http:" || !LOOPBACK.includes(u.hostname) || u.username || u.password || u.hash) return null;
+      return `${u.hostname}${u.pathname}${u.search}`;
+    } catch {
+      return null;
+    }
+  };
+  const want = local(asked);
+  return want !== null && registered.some((r) => local(r) === want);
 }
 
 export const pkceOk = (verifier: string, challenge: string) =>
@@ -187,7 +222,7 @@ function withParams(uri: string, params: Record<string, string | null>): string 
   return u.toString();
 }
 
-/** "Tillat": the grant for this firm (one per assistant), and a one-time code back to the assistant. */
+/** "Tillat": the grant for this person at this firm (one per assistant; it never speaks for a colleague), and a one-time code back to the assistant. */
 export async function approveRequest(id: string, accountId: string, firmId: string, iss: string): Promise<string | null> {
   const req = await pendingRequest(id);
   const db = jobbos();
@@ -198,11 +233,16 @@ export async function approveRequest(id: string, accountId: string, firmId: stri
     .select("id")
     .eq("client_id", req.clientId)
     .eq("firm_id", firmId)
+    .eq("account_id", accountId)
     .is("revoked_at", null)
     .maybeSingle();
   let grantId = existing ? String((existing as { id: string }).id) : "";
-  if (!grantId) {
-    const { data, error } = await db.from("ai_grants").insert({ client_id: req.clientId, account_id: accountId, firm_id: firmId }).select("id").single();
+  // The yes given now covers what the sheet says now, for an assistant connected before too.
+  if (grantId) {
+    const { error } = await db.from("ai_grants").update({ scopes: [...SCOPES] }).eq("id", grantId);
+    if (error) return null;
+  } else {
+    const { data, error } = await db.from("ai_grants").insert({ client_id: req.clientId, account_id: accountId, firm_id: firmId, scopes: [...SCOPES] }).select("id").single();
     if (error || !data) return null;
     grantId = String((data as { id: string }).id);
   }
@@ -228,7 +268,7 @@ export async function denyRequest(id: string): Promise<string | null> {
   return withParams(req.redirectUri, { error: "access_denied", state: req.state });
 }
 
-async function issueTokens(grantId: string): Promise<{ access_token: string; refresh_token: string; token_type: "Bearer"; expires_in: number } | null> {
+async function issueTokens(grantId: string): Promise<{ access_token: string; refresh_token: string; token_type: "Bearer"; expires_in: number; scope: string } | null> {
   const db = jobbos();
   if (!db) return null;
   const access = newSecret();
@@ -238,8 +278,9 @@ async function issueTokens(grantId: string): Promise<{ access_token: string; ref
     { hash: sha256(refresh), kind: "refresh", grant_id: grantId, expires_at: new Date(Date.now() + REFRESH_DAYS * 86400 * 1000).toISOString() },
   ]);
   if (error) return null;
-  await db.from("ai_grants").update({ last_used_at: new Date().toISOString() }).eq("id", grantId);
-  return { access_token: access, refresh_token: refresh, token_type: "Bearer", expires_in: ACCESS_SECONDS };
+  const { data } = await db.from("ai_grants").update({ last_used_at: new Date().toISOString() }).eq("id", grantId).select("scopes").maybeSingle();
+  const scope = cleanScopes((data as { scopes?: unknown } | null)?.scopes).join(" ") || "adverts";
+  return { access_token: access, refresh_token: refresh, token_type: "Bearer", expires_in: ACCESS_SECONDS, scope };
 }
 
 type TokenRow = { hash: string; kind: string; grant_id: string; redirect_uri: string | null; challenge: string | null; expires_at: string; used_at: string | null; ai_grants: { client_id: string; revoked_at: string | null } | null };
@@ -287,7 +328,7 @@ export async function revokeToken(secret: string): Promise<void> {
   await db.from("ai_tokens").update({ expires_at: new Date().toISOString(), used_at: new Date().toISOString() }).eq("hash", sha256(secret));
 }
 
-export type Caller = { grantId: string; accountId: string; firmId: string; clientId: string };
+export type Caller = { grantId: string; accountId: string; firmId: string; clientId: string; admin: boolean; scopes: Scope[] };
 
 /** The firm an access token speaks for, while the token and its grant live. */
 export async function bearer(request: Request): Promise<Caller | null> {
@@ -297,16 +338,16 @@ export async function bearer(request: Request): Promise<Caller | null> {
   if (!db) return null;
   const { data } = await db
     .from("ai_tokens")
-    .select("expires_at,grant_id,ai_grants(account_id,firm_id,client_id,revoked_at)")
+    .select("expires_at,grant_id,ai_grants(account_id,firm_id,client_id,scopes,revoked_at)")
     .eq("hash", sha256(m[1].toLowerCase()))
     .eq("kind", "access")
     .maybeSingle();
-  const row = data as null | { expires_at: string; grant_id: string; ai_grants: { account_id: string; firm_id: string; client_id: string; revoked_at: string | null } | null };
+  const row = data as null | { expires_at: string; grant_id: string; ai_grants: { account_id: string; firm_id: string; client_id: string; scopes: unknown; revoked_at: string | null } | null };
   if (!row || !row.ai_grants || row.ai_grants.revoked_at || new Date(row.expires_at).getTime() <= Date.now()) return null;
   // The person who said yes must still belong to the firm.
   const { data: member } = await db.from("firm_members").select("role").eq("firm_id", row.ai_grants.firm_id).eq("account_id", row.ai_grants.account_id).maybeSingle();
   if (!member) return null;
-  return { grantId: row.grant_id, accountId: row.ai_grants.account_id, firmId: row.ai_grants.firm_id, clientId: row.ai_grants.client_id };
+  return { grantId: row.grant_id, accountId: row.ai_grants.account_id, firmId: row.ai_grants.firm_id, clientId: row.ai_grants.client_id, admin: (member as { role?: string }).role === "admin", scopes: cleanScopes(row.ai_grants.scopes) };
 }
 
 export async function touchGrant(grantId: string): Promise<void> {
