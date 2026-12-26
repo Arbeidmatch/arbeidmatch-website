@@ -28,6 +28,13 @@
       .then((r) => r.json())
       .catch(() => ({ ok: false }));
 
+  // On a phone the sheet stands at the end of a page longer than the screen: bring its buttons
+  // into view, once the frame has grown to its new height.
+  const showYes = () => {
+    if (!koble) return;
+    for (const wait of [50, 500]) setTimeout(() => document.querySelector(".aicons2 [data-aiok]")?.scrollIntoView({ block: "end" }), wait);
+  };
+
   const loadGrants = () =>
     fetch("/api/annonse/ai?grants=1", { cache: "no-store" })
       .then((r) => r.json())
@@ -35,6 +42,7 @@
         if (!r || !r.ok) return;
         window.__AIG = r.grants.map((g) => ({ id: g.id, kind: g.kind, name: g.name, date: day(g.created_at) }));
         A.setS([...new Set(r.grants.map((g) => g.kind))]);
+        showYes();
       })
       .catch(() => {});
   loadGrants();
@@ -43,7 +51,9 @@
     fetch(`/api/annonse/ai?koble=${encodeURIComponent(koble)}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((r) => {
-        if (r && r.ok) A.co(r.kind);
+        if (!r || !r.ok) return;
+        A.co(r.kind);
+        showYes();
       })
       .catch(() => {});
   }

@@ -147,7 +147,7 @@ const t3 = await tok({ grant_type: "authorization_code", code: new URL(yes3.redi
 access = t3.access_token;
 check("connected again", (await rpc("tools/list", {})).status === 200);
 const grants = await json(await fetch(`${BASE}/api/annonse/ai?grants=1`, { headers: { cookie: COOKIE } }));
-const g = (grants?.grants || []).find(Boolean);
+const g = (grants?.grants || []).at(-1); // oldest first: the one just made, not a grant kept from before
 check("Min side lists the connected assistant", !!g, g ? `${g.kind} ${g.created_at}` : "");
 const off = await json(await fetch(`${BASE}/api/annonse/ai`, { method: "POST", headers: { "Content-Type": "application/json", cookie: COOKIE }, body: JSON.stringify({ revoke: g?.id }) }));
 check("Koble fra", off?.ok === true);
